@@ -1040,6 +1040,12 @@ html[data-theme] body .mb-teacher-hints-toggle:has(input:disabled){cursor:not-al
    Do not dim read-only exercise answers or grading marks across the app. */
 html[data-theme] #teacher-app :is(.mb-builder-toolbar,.mb-builder-bottom-actions,.mb-material-control-heading,.mb-preview-tools-row) :is(button,select):is(:disabled,[aria-disabled="true"]){opacity:.5!important;}
 
+/* Keep the student-card menu readable over legacy light hover utilities. */
+html[data-theme="dark"] #native-student-detail .student-menu-wrap > [id^="menu-"] > button:is(:hover,:focus-visible){
+ background:var(--pp-dark-border-raised)!important;
+ filter:none!important;
+}
+
 /* Flat controls: use color, border and keyboard focus rather than elevation. */
 html[data-theme]{
  --pp-violet-hover-bg:#f2ecfa;--pp-violet-active-bg:#e6daf5;--pp-violet-hover-border:#a58acb;--pp-violet-active-border:#7953a6;--pp-violet-state-fg:#4e2a84;

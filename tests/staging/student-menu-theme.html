@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student actions · theme preview</title>
+<link rel="stylesheet" href="../../legacy/css/style.css">
+<link rel="stylesheet" href="../../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../../legacy/css/design-system.css">
+<style>
+/* The small subset of CDN utility styles used by the real menu markup. */
+*{box-sizing:border-box}body{margin:0;padding:16px}.hidden{display:none!important}.relative{position:relative}.absolute{position:absolute}.right-0{right:0}.top-full{top:100%}.z-30{z-index:30}
+.block{display:block}.w-full{width:100%}.w-56{width:14rem}.text-left{text-align:left}.py-2,.p-2{padding-block:.5rem}.px-3,.p-2{padding-inline:.75rem}
+.rounded-xl{border-radius:.75rem}.rounded-2xl{border-radius:1rem}.bg-white{background:white}.text-red-600{color:#dc2626}.border{border:1px solid var(--border-color)}
+button{transition:none!important;cursor:pointer;background:transparent;color:inherit;border:0;font:inherit}.hover\:bg-slate-100:hover{background:#f1f5f9}.hover\:bg-red-50:hover{background:#fef2f2}
+#native-student-detail{padding:1rem;border:1px solid var(--border-color);border-radius:1rem;max-width:780px}.native-selected-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#menu-test-pupil{padding:8px}.native-student-edit{min-width:40px}.preview-note{margin-bottom:20px}
+</style>
+<body>
+<h1>Student actions</h1>
+<p class="preview-note">Synthetic preview. Open the pencil menu and hover over <b>Edit Telegram settings</b>.
+<button type="button" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">Switch theme</button></p>
+<div id="teacher-app"><main id="tab-students"><section id="native-student-detail"></section></main></div>
+<p role="status" id="result"></p>
+<script src="../../legacy/js/students.js"></script>
+<script>
+const students=[{id:'test-pupil',name:'Test pupil'}], lessons=[], payments=[], lessonMembers=[], groups=[];
+const homeworkText=english=>english,esc=String,money=value=>value+' BYN',localISO=date=>date.toISOString().slice(0,10);
+openStudentEdit=(id,tab)=>{
+  document.getElementById('result').textContent=tab==='telegram'?'Telegram settings opened (preview only)':'Student info opened (preview only)';
+  toggleStudentMenu(id);
+};
+addToGroup=toggleArchive=removeStudent=()=>{};
+nativeSelectedStudentId='test-pupil';
+renderNativeStudentDetail();
+</script>
+</body></html>
