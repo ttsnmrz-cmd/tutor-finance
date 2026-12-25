@@ -60,6 +60,34 @@ try{
  paste(host.querySelector('.mb-rich-input'),'<p><em>Rich clipboard wins</em></p>','**different plain fallback**');
  check(saved.html.includes('<em>Rich clipboard wins</em>')&&!saved.value.includes('different plain fallback'),'rich clipboard precedence changed');
  paste(host.querySelector('.mb-rich-input'),'','**again**');check(saved.html.includes('<strong>again</strong>'),'literal shortcut affected next paste');
+ // The actual Tx toolbar must clear selected spoiler styling and an empty
+ // orphan left on its own line without touching unselected answers.
+ const spoilerCase='<p><span data-spoiler="true">Keep <strong>this</strong> hidden</span></p><p><span data-spoiler="true"><br></span></p><p><span data-spoiler="true">Other answer</span></p>';
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'clear-spoiler',label:'Text',value:'Keep this hidden\n\nOther answer',html:spoilerCase,onChange:(value,html)=>{saved={value,html}}})));
+ const spoilerEditor=host.querySelector('.mb-rich-input');
+ function clearAt(node,select){
+  spoilerEditor.focus();const range=document.createRange();range.selectNodeContents(node);if(!select)range.collapse(true);
+  getSelection().removeAllRanges();getSelection().addRange(range);
+  flushSync(()=>spoilerEditor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));
+  flushSync(()=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='Tx').click());
+ }
+ check(spoilerEditor.querySelectorAll('[data-spoiler]').length===3,'fixture requires an empty spoiler in the editor');
+ clearAt(spoilerEditor.children[1],false);
+ check(!spoilerEditor.children[1].querySelector('[data-spoiler]')&&spoilerEditor.children[1].querySelector('br'),'Tx must clear the empty spoiler and keep its line');
+ clearAt(spoilerEditor.querySelector('strong'),true);
+ check(spoilerEditor.children[0].textContent==='Keep this hidden'&&[...spoilerEditor.children[0].querySelectorAll('[data-spoiler]')].map(n=>n.textContent).join('|')==='Keep | hidden','Tx must reveal only the selected part');
+ check(spoilerEditor.children[2].querySelector('[data-spoiler]')?.textContent==='Other answer'&&saved.html.includes('Other answer'),'A neighboring answer lost its own spoiler');
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'multiline-spoiler',label:'Text',value:'',onChange:(value,html)=>{saved={value,html}}})));
+ paste(host.querySelector('.mb-rich-input'),'','||First line.\nSecond line.\nThird line.||');
+ check(host.querySelectorAll('.mb-rich-input [data-spoiler]').length===1&&host.querySelectorAll('.mb-rich-input [data-spoiler] br').length===2,'Plain Markdown must preserve a single spoiler across three lines');
+ const transcript={...saved};
+ flushSync(()=>root.render(React.createElement(FormattedText,{text:transcript.value,html:transcript.html})));
+ const reveal=host.querySelector('button.mb-text-spoiler');
+ check(reveal&&host.querySelectorAll('button.mb-text-spoiler').length===1&&reveal.getAttribute('aria-pressed')==='false','Transcript must render one reveal control');
+ flushSync(()=>reveal.click());
+ check(reveal.getAttribute('aria-pressed')==='true'&&reveal.textContent.includes('Third line.'),'One click must reveal the whole transcript');
+
+
  const noteScope='markup-current-fixture-'+crypto.randomUUID();
  flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:noteScope,open:true,onClose:()=>{}})));
  paste(host.querySelector('.mb-rich-input'),'','**Lesson notes** ==important== ||hint||');
