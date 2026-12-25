@@ -138,9 +138,19 @@ test('student card keeps its header, navigation and homework columns stable', {s
       const detail=page.locator('#native-student-detail');
       for(const theme of ['dark','light']){
         await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
-        let baseline;
+        let baseline,homeworkBadge;
+        const badgeStyle=el=>{
+          const css=getComputedStyle(el);
+          return [css.height,css.borderRadius,css.fontFamily,css.fontSize,css.fontWeight,css.lineHeight,css.padding,css.borderWidth];
+        };
         for(let i=0;i<5;i++){
           await detail.locator('.native-detail-tabs button').nth(i).click();
+          if(i===0)homeworkBadge=await detail.locator('.pp-homework-state').first().evaluate(badgeStyle);
+          if(i===1){
+            const badges=await detail.locator('.native-history-status').all();
+            assert.ok(badges.length>=2);
+            for(const badge of badges)assert.deepEqual(await badge.evaluate(badgeStyle),homeworkBadge,lang+' '+theme+' '+width);
+          }
           if(i===4)await detail.locator('.pp-diagnostic-history-row h4').waitFor();
           const geometry=await detail.evaluate(async el=>{
             await document.fonts.ready;
