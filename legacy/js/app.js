@@ -3438,7 +3438,7 @@ async function openStudentCabinet(){
 }
 
 function isPaymentStudentsLink(url){
- return url.pathname==='/students' && url.searchParams.get('from')==='payment' &&
+ return url.pathname.replace(/\/+$/,'')===TAB_PATHS.students && url.searchParams.get('from')==='payment' &&
    !['token','student','hwReview'].some(key=>url.searchParams.has(key));
 }
 function homeworkReviewIds(url){

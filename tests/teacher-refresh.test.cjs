@@ -67,6 +67,7 @@ test('Google login requests account selection after logout and never on session 
  let reloads=0;
  const requests=[];
  ctx.URL=URL;
+ ctx.TAB_PATHS={students:'/students'};
  ctx.location=new URL('https://profiprofit.com/');
  ctx.location.reload=()=>reloads++;
  auth.getSession=async()=>({data:{session},error:null});

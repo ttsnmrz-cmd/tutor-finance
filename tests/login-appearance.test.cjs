@@ -32,6 +32,7 @@ test('fresh sign-in preserves material and payment deep links and clears prior s
  for(const [url,expected] of [
   ['https://profiprofit.com/materials?lesson=p1&exercise=ex2&preview=1','https://profiprofit.com/materials?lesson=p1&exercise=ex2&preview=1'],
   ['https://profiprofit.com/students?from=payment','/students'],
+  ['https://profiprofit.com/students/?from=payment','/students'],
   ['https://profiprofit.com/students','/dashboard'],
   ['https://profiprofit.com/students?from=payment&token=secret','/dashboard'],
   ['https://profiprofit.com/materials','/dashboard'],
