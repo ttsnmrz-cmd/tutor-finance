@@ -159,6 +159,48 @@ export function handleListLevelKey(root:HTMLElement,event:{key:string;shiftKey:b
  return true;
 }
 
+// Native removeFormat clears browser styling, not our spoiler data attribute.
+function clearSpoilerFormatting(root:HTMLElement,selection:Selection){
+ if(!selection.rangeCount)return;
+ const range=selection.getRangeAt(0).cloneRange();
+ if(!root.contains(range.commonAncestorContainer))return;
+ let split=false;
+ for(const spoiler of Array.from(root.querySelectorAll<HTMLSpanElement>('span[data-spoiler="true"]')).reverse()){
+  if(spoiler.closest(atomic))continue;
+  // Empty wrappers can survive a cut and have no selectable text. Keep their
+  // children (including line breaks) but remove the orphaned spoiler marker.
+  if(!(spoiler.textContent||'').replace(/[\s\u200b\ufeff]/g,'')&&!spoiler.querySelector(atomic)){
+   spoiler.removeAttribute('data-spoiler');continue;
+  }
+  if(range.collapsed||!range.intersectsNode(spoiler))continue;
+  const startInside=spoiler.contains(range.startContainer),endInside=spoiler.contains(range.endContainer);
+  if(!startInside&&!endInside){spoiler.removeAttribute('data-spoiler');continue;}
+  const selected=document.createRange();selected.selectNodeContents(spoiler);
+  if(startInside)selected.setStart(range.startContainer,range.startOffset);
+  if(endInside)selected.setEnd(range.endContainer,range.endOffset);
+  if(selected.collapsed||!selected.toString().length)continue;
+  const before=selected.cloneRange();before.setEnd(selected.startContainer,selected.startOffset);before.setStart(spoiler,0);
+  const after=selected.cloneRange();after.setStart(selected.endContainer,selected.endOffset);after.setEnd(spoiler,spoiler.childNodes.length);
+  const hasContent=(part:Range)=>{
+   const fragment=part.cloneContents();
+   return !!fragment.textContent||!!fragment.querySelector('br,'+atomic);
+  };
+  const keepBefore=hasContent(before),keepAfter=hasContent(after);
+  if(!keepBefore&&!keepAfter){spoiler.removeAttribute('data-spoiler');continue;}
+  // A partial selection reveals only that text, not the rest of the answer.
+  for(const [part,keep,position] of [[after,keepAfter,'after'],[before,keepBefore,'before']] as const){
+   if(!keep)continue;
+   const side=spoiler.cloneNode(false) as HTMLSpanElement;side.append(part.extractContents());
+   if(position==='before')spoiler.before(side);else spoiler.after(side);
+  }
+  spoiler.removeAttribute('data-spoiler');
+  if(startInside)range.setStart(spoiler,0);
+  if(endInside)range.setEnd(spoiler,spoiler.childNodes.length);
+  split=true;
+ }
+ if(split){selection.removeAllRanges();selection.addRange(range);}
+}
+
 export function formatEditorSafely(root:HTMLElement,command:string,value?:string):boolean{
  const sel=getSelection(),range=sel?.rangeCount?sel.getRangeAt(0):null;
  if(!sel||!range||!root.contains(range.startContainer)||!root.contains(range.endContainer))return false;
@@ -196,6 +238,7 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
   // More complex/partial selections still use the native editor. Guard
   // against the known destructive browser behavior before committing.
   document.execCommand(command,false,value);
+  if(command==='removeFormat')clearSpoilerFormatting(root,sel);
  }}catch{failed=true;}
  try{
  if(failed||fingerprint(root)!==original){
