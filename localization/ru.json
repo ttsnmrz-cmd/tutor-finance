@@ -521,6 +521,7 @@
   "students.paymentAmount": "Сумма",
   "students.paymentDate": "Дата",
   "students.addPayment": "Внести оплату",
+  "students.lessonFilters": "Фильтры занятий",
   "students.filterDates": "Фильтр по датам занятий",
   "students.filterStatus": "Фильтр по статусу занятий",
   "students.allDates": "Все даты",

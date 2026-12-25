@@ -521,6 +521,7 @@
   "students.paymentAmount": "Amount",
   "students.paymentDate": "Date",
   "students.addPayment": "Add payment",
+  "students.lessonFilters": "Lesson filters",
   "students.filterDates": "Filter lesson dates",
   "students.filterStatus": "Filter lesson status",
   "students.allDates": "All dates",

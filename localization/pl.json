@@ -521,6 +521,7 @@
   "students.paymentAmount": "Kwota",
   "students.paymentDate": "Data",
   "students.addPayment": "Dodaj płatność",
+  "students.lessonFilters": "Filtry lekcji",
   "students.filterDates": "Filtruj daty zajęć",
   "students.filterStatus": "Filtruj status zajęć",
   "students.allDates": "Wszystkie daty",

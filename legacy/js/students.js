@@ -578,7 +578,7 @@ function nativeStudentPaymentRows(s,limit=Infinity){
   return items.slice(0,limit).map(p=>'<div class="native-history-row"><span>'+esc(p.date)+'</span><span></span><span></span><strong class="text-emerald-600">+'+money(p.amount)+'</strong></div>').join('')||'<p class="native-history-empty"><span data-student-message="students.noPayments">Платежей нет</span></p>';
 }
 let nativeDiagnosticProgressCleanup=null;
-function renderNativeStudentDetail(){
+function renderNativeStudentDetail({lessonFilterFocus=null}={}){
   nativeDiagnosticProgressCleanup?.();
   nativeDiagnosticProgressCleanup=null;
   const panel=document.getElementById('native-student-detail');
@@ -601,7 +601,13 @@ function renderNativeStudentDetail(){
   const nav='<div class="native-detail-tabs">'+tabs.map(([key,label,messageId])=>'<button type="button" class="'+(nativeStudentDetailTab===key?'is-active':'')+'" onclick="switchNativeStudentTab(\''+key+'\',this)">'+ '<span data-student-message="'+messageId+'">'+label+'</span></button>').join('')+'</div>';
   let content='';
   if(nativeStudentDetailTab==='lessons'){
-    content=lastLessonReport+'<p class="native-student-completed"><span data-student-message="students.completed">Completed lessons</span>: <strong>'+countConductedStudentLessons(st.ls)+'</strong></p><div class="native-lesson-filters"><select aria-label="Filter lesson dates" data-student-label="students.filterDates" onchange="nativeLessonDateFilter=this.value;renderNativeStudentDetail()"><option value="all" '+(nativeLessonDateFilter==='all'?'selected':'')+' data-student-message="students.allDates">All dates</option><option value="past" '+(nativeLessonDateFilter==='past'?'selected':'')+' data-student-message="students.past">Past</option><option value="upcoming" '+(nativeLessonDateFilter==='upcoming'?'selected':'')+' data-student-message="students.upcoming">Upcoming</option></select><select aria-label="Filter lesson status" data-student-label="students.filterStatus" onchange="nativeLessonStatusFilter=this.value;renderNativeStudentDetail()">'+[['all','All statuses','students.allStatuses'],['scheduled','Scheduled','lessonStatus.pending'],['conducted','Completed','lessonStatus.conducted'],['rescheduled','Rescheduled','lessonStatus.rescheduled'],['cancelled_charge','Cancelled · charged','students.cancelledCharged'],['cancelled_free','Cancelled · free','students.cancelledFree']].map(([v,t,key])=>'<option value="'+v+'" '+(nativeLessonStatusFilter===v?'selected':'')+'>'+(window.ppSharedMessage?.(key)??t)+'</option>').join('')+'</select></div><div class="native-history-scroll">'+nativeStudentLessonRows(s)+'</div>';
+    const filterCount=Number(nativeLessonDateFilter!=='all')+Number(nativeLessonStatusFilter!=='all');
+    const filterLabel=esc(window.ppSharedMessage?.('students.lessonFilters')??homeworkText('Lesson filters','Фильтры занятий'));
+    content=lastLessonReport+'<div class="native-lesson-toolbar"><p class="native-student-completed"><span data-student-message="students.completed">Completed lessons</span>: <strong>'+countConductedStudentLessons(st.ls)+'</strong></p>'+
+      '<details class="native-lesson-filter-wrap"'+(lessonFilterFocus?' open':'')+'><summary class="native-student-edit native-lesson-filter-toggle" title="'+filterLabel+'" aria-label="'+filterLabel+'" data-student-label="students.lessonFilters">'+
+      '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9m5 0h4M3 12h4m5 0h9M3 18h10m5 0h3M12 4v4M8 10v4m6 2v4"></path></svg>'+
+      (filterCount?'<span class="native-lesson-filter-count" aria-hidden="true">'+filterCount+'</span>':'')+
+      '</summary><div class="native-lesson-filters"><label><span data-student-message="students.filterDates">Dates</span><select data-lesson-filter="date" aria-label="Filter lesson dates" data-student-label="students.filterDates"><option value="all" '+(nativeLessonDateFilter==='all'?'selected':'')+' data-student-message="students.allDates">All dates</option><option value="past" '+(nativeLessonDateFilter==='past'?'selected':'')+' data-student-message="students.past">Past</option><option value="upcoming" '+(nativeLessonDateFilter==='upcoming'?'selected':'')+' data-student-message="students.upcoming">Upcoming</option></select></label><label><span data-student-message="students.filterStatus">Status</span><select data-lesson-filter="status" aria-label="Filter lesson status" data-student-label="students.filterStatus">'+[['all','All statuses','students.allStatuses'],['scheduled','Scheduled','lessonStatus.pending'],['conducted','Completed','lessonStatus.conducted'],['rescheduled','Rescheduled','lessonStatus.rescheduled'],['cancelled_charge','Cancelled · charged','students.cancelledCharged'],['cancelled_free','Cancelled · free','students.cancelledFree']].map(([v,t,key])=>'<option value="'+v+'" '+(nativeLessonStatusFilter===v?'selected':'')+'>'+(window.ppSharedMessage?.(key)??t)+'</option>').join('')+'</select></label></div></details></div><div class="native-history-scroll">'+nativeStudentLessonRows(s)+'</div>';
   }else if(nativeStudentDetailTab==='homework'){
     content='<div id="native-homework-panel" data-homework-student="'+id+'" data-homework-pending="'+id+'"></div>';
   }else if(nativeStudentDetailTab==='progress'){
@@ -624,6 +630,25 @@ function renderNativeStudentDetail(){
   }
   const report=panel.querySelector('[data-quick-report]');
   if(report)report.onclick=()=>void openLessonFeedback(String(lastLesson.id),s.id,report);
+  const filters=panel.querySelector('.native-lesson-filter-wrap');
+  if(filters){
+    const summary=filters.querySelector('summary');
+    filters.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!filters.open||event.defaultPrevented)return;
+      filters.open=false;
+      event.stopPropagation();
+      summary.focus();
+    });
+    for(const select of filters.querySelectorAll('[data-lesson-filter]')){
+      const filter=select.dataset.lessonFilter;
+      select.onchange=()=>{
+        if(filter==='date')nativeLessonDateFilter=select.value;
+        else nativeLessonStatusFilter=select.value;
+        renderNativeStudentDetail({lessonFilterFocus:filter});
+      };
+      if(lessonFilterFocus===filter)select.focus({preventScroll:true});
+    }
+  }
   if(nativeStudentDetailTab==='lessons'&&nativeLessonDateFilter==='all'&&nativeLessonStatusFilter==='all'){
     const today=localISO(new Date());
     const last=st.ls.filter(l=>String(l.date||'')<=today&&['conducted','completed','cancelled_charge','cancelled_free'].includes(String(l.status||'').toLowerCase())).sort((a,b)=>(String(b.date||'')+' '+String(b.time||'')).localeCompare(String(a.date||'')+' '+String(a.time||'')))[0];
@@ -657,6 +682,8 @@ function toggleStudentDetail(id){
 if(!window.__profiActionMenuOutsideHandler){
   window.__profiActionMenuOutsideHandler=true;
   document.addEventListener('click',event=>{
+    const filters=document.querySelector('.native-lesson-filter-wrap[open]');
+    if(filters&&!filters.contains(event.target))filters.open=false;
     if(event.target.closest('.student-menu-wrap, .group-menu-wrap, .student-sort-wrap'))return;
     document.querySelectorAll('[id^="menu-"], [id^="group-menu-"]').forEach(menu=>menu.classList.add('hidden'));
     document.getElementById('student-sort-menu')?.classList.add('hidden');
