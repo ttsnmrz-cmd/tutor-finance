@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
     try {
       const buttons = recipient.type === "student"
         ? await studentButtons(recipient.lang)
-        : telegramButtons(recipient.lang, [["studentCard", "https://profiprofit.com/students?from=payment"]]);
+        : telegramButtons(recipient.lang, [["studentList", "https://profiprofit.com/students?from=payment"]]);
       await send(recipient.chat, recipient.message, buttons);
       accepted = true;
     } catch {
