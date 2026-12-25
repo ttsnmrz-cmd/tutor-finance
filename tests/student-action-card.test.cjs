@@ -130,7 +130,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
         document.documentElement.style.fontSize=scale+'px';
         window.setLanguage(lang);
         homeworkRows.splice(0,homeworkRows.length,...['assigned','returned','submitted','reviewed','in_progress'].map((status,i)=>({
-          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:'2026-12-24'
+          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:'2026-12-24',active_ms:[null,720000,3600000,0,undefined][i]
         })));
         openPreviewStudents();
       },{lang,scale});
@@ -153,7 +153,14 @@ test('student card keeps its header, navigation and homework columns stable', {s
           if(i)continue;
           await detail.locator('.pp-homework-state').first().waitFor();
           const intervals=detail.locator('.pp-homework-interval');
-          assert.deepEqual(await intervals.allTextContents(),Array(5).fill('—'));
+          const unit=lang==='ru'?'мин':'min';
+          assert.deepEqual(await intervals.allTextContents(),['—','12 '+unit,'60 '+unit,'—','—']);
+          const timed=detail.locator('.pp-homework-interval[role=img]');
+          const hint=await timed.first().getAttribute('title');
+          if(lang==='ru')assert.equal(hint,'Активное время работы над заданием');
+          assert.ok((await timed.first().getAttribute('aria-label')).includes(hint));
+          const positions=await timed.evaluateAll(es=>es.map(e=>[...e.children].map(c=>c.getBoundingClientRect().left)));
+          assert.deepEqual(positions[0],positions[1]);
           const rows=await detail.locator('.pp-homework-list-row').evaluateAll(nodes=>nodes.map(node=>{
             const box=selector=>node.querySelector(selector).getBoundingClientRect();
             const badge=node.querySelector('.pp-homework-state'),s=getComputedStyle(badge);

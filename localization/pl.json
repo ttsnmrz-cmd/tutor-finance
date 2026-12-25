@@ -859,6 +859,7 @@
   "vocabulary.deleteWord": "Usuń słowo",
   "vocabulary.bulkHint": "Jedno słowo lub wyrażenie w wierszu. Format: słowo | [wymowa] | tłumaczenie. Słowa bez tłumaczenia można zapisać i uzupełnić później.",
   "homework.assigned": "Przydzielone",
+  "homework.activeTime": "Czas aktywnej pracy nad zadaniem",
   "homework.inProgressSince": "W trakcie od",
   "homework.submittedAt": "Oddano o",
   "homework.inProgress": "W trakcie",

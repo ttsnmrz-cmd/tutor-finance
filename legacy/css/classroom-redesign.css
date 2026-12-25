@@ -2800,10 +2800,15 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
 }
 #native-student-detail .pp-homework-interval {
  grid-area:interval;
- display:block!important;
+ display:grid!important;
+ grid-template-columns:1rem minmax(0,1fr);
+ gap:.25rem;
+ align-items:center;
+ overflow-wrap:anywhere;
  font-size:var(--pp-ui-caption);
  color:var(--text-secondary);
 }
+.pp-homework-interval svg {width:100%;height:auto}
 #teacher-app #native-student-detail .pp-homework-row>.pp-homework-date {
  grid-area:date;
  display:block!important;
