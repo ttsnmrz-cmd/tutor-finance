@@ -69,3 +69,10 @@ test('student assignment button reuses existing personal Student Link without ex
     assert.ok(!(await get(r)).text.includes(token));
   }
 });
+test('assignments never infer a missing notification language from another field',async()=>{
+  for (const lang of [null,'','de',undefined]){
+    let count=0;
+    await deliver('fixture',{...row,lang,status:'assigned',learning_language:'en'},async()=>{count++;return Response.json({ok:true})});
+    assert.equal(count,0);
+  }
+});

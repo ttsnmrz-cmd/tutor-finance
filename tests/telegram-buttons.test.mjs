@@ -1,51 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {stripTypeScriptTypes} from 'node:module';
-import {cabinetButtons, telegramButtons, teacherLanguages} from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
-
-const cabinet='https://profiprofit.com/?student=demo-student';
-const meet='https://meet.google.com/abc-defg-hij?authuser=1&hl=en';
-const lesson={id:'demo',teacher_id:'t',student_id:'demo-student',date:'2026-12-10',time:'12:10',timezone:'UTC',price:40,status:'pending'};
-class Clock extends Date {static now(){return Date.parse('2026-12-10T12:00:15Z')}}
-
-// Exercise the deployed entry points with local stand-ins for both network clients.
-async function simulate(name, body, lang, time=lesson.time, meeting=meet){
-  const source=readFileSync(new URL('../legacy/supabase/functions/'+name+'/index.ts',import.meta.url),'utf8');
-  const code=stripTypeScriptTypes(source.replace(/^import .*;$/gm,''));
-  const student={id:lesson.student_id,name:'Alex',native_language:lang,price:40,telegram_chat_id:101,
-    telegram_notify_1h:true,telegram_notify_10m:true,telegram_notify_payments:true,google_meet_url:meeting};
-  const tables={
-    lessons:[{...lesson,time}],students:[student],profiles:[{telegram_chat_id:202}],
-    teacher_appearance:[{language:lang}],lesson_members:[],payments:name==='notify-payment'?[{id:1,student_id:student.id,amount:80}]:[]
-  };
-  const db={
-    auth:{getUser:()=>({data:{user:{id:'t'}}})},rpc:()=>({data:{access_status:'active'}}),
-    from(table){
-      const rows=tables[table]??[{id:1,delivery_status:'sent'}];
-      return {
-        select(){return this},eq(){return this},in(){return this},gte(){return this},lte(){return this},
-        insert(){return this},upsert(){return this},update(){return this},
-        maybeSingle(){return {data:rows[0]}},then(resolve){resolve({data:rows})}
-      };
-    }
-  };
-  const messages=[];
-  let handler;
-  const deno={serve:fn=>handler=fn,env:{get:k=>k.startsWith('ENABLE_')?'true':'fixture'}};
-  const capture=async (url,options)=>{
-    assert.equal(url,'https://api.telegram.org/botfixture/sendMessage');
-    messages.push(JSON.parse(options.body));
-    return Response.json({ok:true,result:{message_id:1}});
-  };
-  new Function('Deno','createClient','fetch','Date','cabinetButtons','telegramButtons','teacherLanguages',code)(
-    deno,()=>db,capture,Clock,cabinetButtons,telegramButtons,teacherLanguages);
-  const response=await handler(new Request('https://example.test',{method:'POST',body:JSON.stringify(body),
-    headers:{'x-cron-secret':'fixture','x-telegram-bot-api-secret-token':'fixture'}}));
-  assert.equal(response.status,200);
-  for(const msg of messages)assert.doesNotMatch(msg.text,/https?:|<a href/);
-  return messages;
-}
+import {cabinetButtons, teacherLanguages} from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
+import {simulate, samples, cabinet, meet, lesson} from './telegram-fixture.mjs';
 
 for(const [lang,label,join] of [
   ['ru','Открыть кабинет','Войти в Google Meet'],
@@ -73,9 +29,8 @@ for(const [lang,label,join] of [
       assert.deepEqual(msgs[0].reply_markup.inline_keyboard,[account]);
     }
     const bot=await simulate('telegram-student-bot',{message:{chat:{id:101},text:'/start fixture'}},lang);
-    assert.deepEqual(bot.map(m=>m.chat_id),[101,101]);
-    assert.equal(bot[0].reply_markup,undefined);
-    assert.deepEqual(bot[1].reply_markup.inline_keyboard,[account]);
+    assert.deepEqual(bot.map(m=>m.chat_id),[101]);
+    assert.deepEqual(bot[0].reply_markup.inline_keyboard,[account]);
     const payment=await simulate('notify-payment',{payment_id:1},lang);
     assert.deepEqual(payment.map(m=>m.chat_id),[101,202]);
     for(const msg of payment)assert.deepEqual(msg.reply_markup.inline_keyboard,[account]);
@@ -86,7 +41,41 @@ test('Missing link and unavailable language preference',async()=>{
   assert.deepEqual(cabinetButtons('ru',null),{});
   let reads=0;
   const languageFor=teacherLanguages({from(){reads++;throw Error('offline')}});
-  assert.equal(await languageFor('teacher'),'ru');
-  assert.equal(await languageFor('teacher'),'ru');
+  assert.equal(await languageFor('teacher'),'en');
+  assert.equal(await languageFor('teacher'),'en');
   assert.equal(reads,1);
+});
+
+test('PL teacher, EN lesson: compare every captured student body with its single-language blocks',async()=>{
+  const texts={};
+  for(const lang of ['en','pl','ru']) texts[lang]=await samples(lang,lang);
+  const teacherMessages=events=>Object.values(events).flat().filter(m=>m.chat_id===202);
+  const baseline=teacherMessages(texts.pl);
+  assert.equal(baseline.length,6);
+  assert.match(baseline[0].text,/Zajęcia za 10 minut/);
+  assert.match(baseline[1].text,/Ujemne saldo/);
+  assert.match(baseline[2].text,/Zajęcia za godzinę/);
+  assert.match(baseline[3].text,/doładowanie konta/);
+  assert.match(baseline[4].text,/Rozpoczęto pracę domową/);
+  assert.match(baseline[5].text,/Praca domowa oddana/);
+  for(const msg of baseline)assert.doesNotMatch(msg.text,/Homework|Lesson|balance|[а-яЁё]/i);
+  for(const lang of ['en','pl','ru',null,'xx']){
+    const events=await samples(lang);
+    assert.deepEqual(teacherMessages(events),baseline);
+    for(const [type,all] of Object.entries(events)){
+      const student=all.filter(m=>m.chat_id===101);
+      if(!texts[lang] || ['in_progress','submitted'].includes(type)){
+        assert.equal(student.length,0);continue;
+      }
+      assert.equal(student.length,1,type);
+      const block=l=>texts[l][type].find(m=>m.chat_id===101);
+      const expected=lang==='en'?block('en').text:block('en').text+'\n\n'+block(lang).text;
+      assert.equal(student[0].text,expected,type);
+      assert.deepEqual(student[0].reply_markup,block(lang).reply_markup);
+      assert.ok((student[0].reply_markup?.inline_keyboard.length||0)<=1);
+    }
+  }
+  assert.deepEqual(await samples('pl','de'),texts.pl);
+  assert.deepEqual(await samples('ru',null),texts.ru);
+  assert.deepEqual(await samples('pl','en','xx'),await samples('pl','en','en'));
 });

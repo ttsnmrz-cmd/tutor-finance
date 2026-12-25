@@ -1,3 +1,4 @@
+import * as notices from "../_shared/telegramText.mjs";
 import { cabinetButtons } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-lesson-change
 // Sends schedule-change notifications only after an authenticated teacher explicitly confirms.
@@ -6,15 +7,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
-
-function formatDate(date: string, time: string) {
-  // The lesson date and time are already stored in the teacher's local timezone.
-  // Formatting them as UTC and converting again would shift the displayed time.
-  const [year, month, day] = date.split("-").map(Number);
-  const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long" })
-    .format(new Date(Date.UTC(year, month - 1, day, 12)));
-  return `${day} ${monthName} в ${time.slice(0, 5)}`;
-}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -88,7 +80,7 @@ Deno.serve(async (req) => {
     const studentIds = [...lessonsByStudent.keys()];
     if (!studentIds.length) return jsonResponse({ ok: true, results: invalid });
     const { data: students, error } = await db.from("students")
-      .select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
+      .select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_changes")
       .eq("teacher_id", user.id).in("id", studentIds);
     if (error) {
       console.error("Deleted-series students lookup failed", error);
@@ -101,29 +93,20 @@ Deno.serve(async (req) => {
         results.push({ student_id: studentId, sent: 0, failed: 0, skipped_count: 1, skipped: "no_students_found" });
         continue;
       }
-      if (!student.telegram_chat_id || student.telegram_notify_changes === false) {
+      if (!student.telegram_chat_id || !notices.supported(student.notification_language) || student.telegram_notify_changes === false) {
         results.push({ student_id: studentId, sent: 0, failed: 0, skipped_count: 1, skipped: "notifications_disabled" });
         continue;
       }
       const dates = (lessonsByStudent.get(studentId) || [])
         .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-      const first = dates[0];
-      const last = dates[dates.length - 1];
       const uniqueTimes = [...new Set(dates.map(x => x.time.slice(0, 5)))];
       const weekdayOrder = [1, 2, 3, 4, 5, 6, 0];
       const weekdays = [...new Set(dates.map(x => new Date(x.date + "T12:00:00Z").getUTCDay()))]
         .sort((a, b) => weekdayOrder.indexOf(a) - weekdayOrder.indexOf(b));
-      const enDays = weekdays.map(day => new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 4 + day, 12))));
-      const ruDays = weekdays.map(day => new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 4 + day, 12))));
-      const enDate = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "T12:00:00Z"));
-      const ruDate = (value: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "T12:00:00Z"));
-      const timeEn = uniqueTimes.length === 1 ? ` at ${uniqueTimes[0]}` : ` (times: ${uniqueTimes.join(", ")})`;
-      const timeRu = uniqueTimes.length === 1 ? ` в ${uniqueTimes[0]}` : ` (время: ${uniqueTimes.join(", ")})`;
-      const scheduleEn = `${enDays.join("/")}${timeEn}`;
-      const scheduleRu = `${ruDays.join("/")}${timeRu}`;
-      const message = `Hello, ${student.name || "there"}! ${dates.length} lessons have been removed from your schedule: ${scheduleEn}, ${enDate(first.date)}–${enDate(last.date)}.\n\nЗдравствуйте, ${student.name || ""}! Из вашего расписания удалено занятий: ${dates.length}. ${scheduleRu}, ${ruDate(first.date)}–${ruDate(last.date)}.`;
+      const message = notices.studentText(student, (lang: string) =>
+        notices.deleted(lang, dates, weekdays, uniqueTimes));
       try {
-        await send(student.telegram_chat_id, message, cabinetButtons(student.native_language, student.id));
+        await send(student.telegram_chat_id, message, cabinetButtons(student.notification_language, student.id));
         results.push({ student_id: studentId, sent: 1, failed: 0, skipped_count: 0, recipients: 1, lessons: dates.length });
       } catch (e) {
         console.error("Consolidated deletion notification failed", studentId, e);
@@ -146,7 +129,7 @@ Deno.serve(async (req) => {
         results.push({ lesson_id: item.id, sent: 0, failed: 0, skipped_count: 1, skipped: "invalid_deleted_snapshot" });
         continue;
       }
-      const { data, error } = await db.from("students").select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
+      const { data, error } = await db.from("students").select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_changes")
         .eq("teacher_id", user.id).in("id", item.student_ids);
       if (error) {
         console.error("Deleted-lesson students lookup failed", item.id, error);
@@ -183,7 +166,7 @@ Deno.serve(async (req) => {
           results.push({ lesson_id: item.id, sent: 0, failed: 0, skipped_count: 1, skipped: "no_lesson_members" });
           continue;
         }
-        const { data: students, error: studentsError } = await db.from("students").select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
+        const { data: students, error: studentsError } = await db.from("students").select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_changes")
           .eq("teacher_id", user.id).in("id", memberIds);
         if (studentsError) {
           console.error("Group students lookup failed", lesson.id, studentsError);
@@ -192,7 +175,7 @@ Deno.serve(async (req) => {
         }
         recipients = students || [];
       } else if (lesson.student_id) {
-        const { data: students, error: studentsError } = await db.from("students").select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
+        const { data: students, error: studentsError } = await db.from("students").select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_changes")
           .eq("teacher_id", user.id).eq("id", lesson.student_id);
         if (studentsError) {
           console.error("Student lookup failed", lesson.id, studentsError);
@@ -210,35 +193,18 @@ Deno.serve(async (req) => {
       }
     }
 
-    const dateTime = formatDate(lesson.date, lesson.time);
-    let message = "";
-    if (event === "created") message = `Hello! 👋\nA new lesson has been added to your schedule: ${dateTime}.\nSee you in class! 😊\n\nЗдравствуйте! 👋\nВ расписании появилось новое занятие: ${dateTime}.\nДо встречи! 😊`;
-    else if (event === "rescheduled") message = `Hello! 👋\nYour lesson has been rescheduled to ${dateTime}. No lesson fee will be deducted for this change.\n\nЗдравствуйте! 👋\nВаше занятие перенесено на ${dateTime}. Средства за это изменение списываться не будут.`;
-    else if (event === "cancelled") {
-      const charged = lesson.status === "cancelled_charge";
-      const paymentEn = charged ? "The lesson fee will be deducted from your balance." : "No lesson fee will be deducted.";
-      const paymentRu = charged ? "Стоимость занятия будет списана с вашего баланса." : "Средства за занятие списываться не будут.";
-      message = `Hello!\nYour lesson scheduled for ${dateTime} has been cancelled. ${paymentEn}\n\nЗдравствуйте!\nЗанятие, запланированное на ${dateTime}, отменено. ${paymentRu}`;
-    }
-    else if (event === "deleted") message = `Hello!\nYour lesson scheduled for ${dateTime} has been removed from the schedule.\n\nЗдравствуйте!\nЗанятие ${dateTime} удалено из расписания.`;
-    else message = `Hello! 👋\nYour lesson schedule has been updated: ${dateTime}.\n\nЗдравствуйте! 👋\nИнформация о занятии изменена: ${dateTime}.`;
-
     let sent = 0;
     let failed = 0;
     let skipped_count = 0;
     for (const student of recipients) {
-      if (!student.telegram_chat_id || student.telegram_notify_changes === false) { skipped_count++; continue; }
-      let studentMessage = message;
-      if (event === "cancelled") {
-        const charged = lesson.group_id
-          ? memberChargeByStudent.get(String(student.id)) !== false
-          : lesson.status === "cancelled_charge";
-        const paymentEn = charged ? "The lesson fee will be deducted from your balance." : "No lesson fee will be deducted.";
-        const paymentRu = charged ? "Стоимость занятия будет списана с вашего баланса." : "Средства за занятие списываться не будут.";
-        studentMessage = `Hello!\nYour lesson scheduled for ${dateTime} has been cancelled. ${paymentEn}\n\nЗдравствуйте!\nЗанятие, запланированное на ${dateTime}, отменено. ${paymentRu}`;
-      }
+      if (!student.telegram_chat_id || !notices.supported(student.notification_language) || student.telegram_notify_changes === false) { skipped_count++; continue; }
+      const charged = lesson.group_id
+        ? memberChargeByStudent.get(String(student.id)) !== false
+        : lesson.status === "cancelled_charge";
+      const studentMessage = notices.studentText(student, (lang: string) =>
+        notices.change(lang, event, lesson, charged));
       try {
-        await send(student.telegram_chat_id, studentMessage, cabinetButtons(student.native_language, student.id));
+        await send(student.telegram_chat_id, studentMessage, cabinetButtons(student.notification_language, student.id));
         sent++;
       } catch (e) {
         failed++;

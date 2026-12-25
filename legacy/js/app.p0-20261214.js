@@ -326,7 +326,7 @@ async function loadTeacherTimezone(userId){
     if(Array.isArray(rows)&&rows[0]){
       if(isValidTimezone(rows[0].timezone))timezone=rows[0].timezone;
       window.teacherProfile=rows[0];
-      if(notice)notice.value=rows[0].homework_telegram||'auto';
+      if(notice)notice.value=rows[0].homework_telegram==='off'?'off':'auto';
       window.currentTeacherName=String(rows[0].name||'').trim();
       const nameInput=document.getElementById('teacher-display-name');
       if(nameInput)nameInput.value=window.currentTeacherName;
@@ -606,7 +606,7 @@ function lessonPriceTotal(l){
 }
 async function loadData(){
   [students,lessons,payments,groups,lessonMembers]=await Promise.all([
-    db('/students?select=id,name,price,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance,google_meet_url,timezone,native_language,learning_language,english_variant'),
+    db('/students?select=id,name,price,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance,google_meet_url,timezone,notification_language,native_language,learning_language,english_variant'),
     db('/lessons?select=id,student,student_id,series_id,date,time,timezone,price,status,duration,group_id,comment'),
     db('/payments?select=id,student,student_id,amount,date'),
     db('/groups?select=id,name'),

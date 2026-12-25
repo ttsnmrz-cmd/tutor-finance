@@ -1466,6 +1466,8 @@
   "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?",
   "vocabulary.bulkProtected": "Pominąć słowa z osobnymi znaczeniami ({count})? Edytuj je osobno, aby zachować znaczenia.",
   "students.notifyHomeworkAssigned": "Powiadamiaj o przydzieleniu pracy domowej",
+  "students.notificationLanguage": "Język powiadomień",
+  "students.chooseNotificationLanguage": "Wybierz język powiadomień",
   "students.nativeLanguage": "Język ojczysty",
   "students.learningLanguage": "Język nauki",
   "students.nativeLanguageUnset": "Nie ustawiono",

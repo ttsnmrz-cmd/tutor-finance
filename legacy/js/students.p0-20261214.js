@@ -713,10 +713,16 @@ function ensureStudentMeetField(){
  label.append(input);price.closest('label').after(label);
 }
 function studentNativeLanguageField(id,value=''){
+ const notifications=id.endsWith('-notification-language');
  const learning=id.endsWith('-learning-language');
- const label=document.createElement('label');label.className='text-sm font-semibold';label.textContent=window.ppSharedMessage(learning?'students.learningLanguage':'students.nativeLanguage');
+ const label=document.createElement('label');label.className='text-sm font-semibold';label.textContent=window.ppSharedMessage(notifications?'students.notificationLanguage':learning?'students.learningLanguage':'students.nativeLanguage');
  const select=document.createElement('select');select.id=id;select.className='soft-input mt-1 w-full rounded-xl px-3 py-2';
- for(const [code,key] of [['','students.nativeLanguageUnset'],['ru','students.nativeLanguageRu'],['pl','students.nativeLanguagePl'],['en','students.nativeLanguageEn']]){
+ if(notifications){
+   label.style.gridColumn='1 / -1';
+   select.required=id==='add-student-notification-language';
+   if(!['ru','en','pl'].includes(value))value='';
+ }
+ for(const [code,key] of [['',notifications?'students.chooseNotificationLanguage':'students.nativeLanguageUnset'],['ru','students.nativeLanguageRu'],['pl','students.nativeLanguagePl'],['en','students.nativeLanguageEn']]){
   const option=document.createElement('option');if(learning&&(code==='ru'||(!code&&value)))continue;
   option.value=code;option.textContent=window.ppSharedMessage(key);select.append(option);
  }
@@ -737,10 +743,13 @@ async function openStudentEdit(id,tab='general'){
   const languages=document.getElementById('student-edit-languages')||document.createElement('div');
   languages.id='student-edit-languages';
   languages.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end';
+  document.getElementById('student-edit-notification-language')?.closest('label')?.remove();
   languages.replaceChildren(
     studentNativeLanguageField('student-edit-native-language',s.native_language),
-    studentNativeLanguageField('student-edit-learning-language',s.learning_language)
+    studentNativeLanguageField('student-edit-learning-language',s.learning_language),
+    studentNativeLanguageField('student-edit-notification-language',s.notification_language)
   );
+  if(tab==='telegram')document.getElementById('student-settings-telegram').prepend(languages.lastElementChild);
   document.getElementById('student-edit-price').closest('label').after(languages);
   document.getElementById('student-edit-meet').value=s.google_meet_url||'';
   document.getElementById('student-edit-telegram').value=s.telegram||'';
@@ -853,6 +862,7 @@ async function saveStudent(){
           price,
           telegram,
           google_meet_url,
+          notification_language:document.getElementById('student-edit-notification-language').value||null,
           native_language:document.getElementById('student-edit-native-language')?.value||null,
           learning_language:document.getElementById('student-edit-learning-language').value||null,
           english_variant:document.getElementById('student-edit-learning-language').value==='en'?(s.english_variant||'UK'):null,
@@ -1291,7 +1301,7 @@ function showAddForm(type){
         Добавить
       </button>
     </div>`;
-    c.querySelector('button[onclick="addStudent()"]').before(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'));
+    c.querySelector('button[onclick="addStudent()"]').before(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'),studentNativeLanguageField('add-student-notification-language'));
   }
 
   if(type==='group'){
@@ -1347,6 +1357,13 @@ async function addStudent(){
       );
     }
 
+    const notificationLanguage=document.getElementById('add-student-notification-language');
+    if(!['ru','en','pl'].includes(notificationLanguage.value)){
+      notificationLanguage.focus();
+      notificationLanguage.reportValidity();
+      return;
+    }
+
     const {
       data: { user },
       error: userError
@@ -1387,6 +1404,7 @@ async function addStudent(){
           price:40,
           group_id:gid||null,
           archived:false,
+          notification_language:notificationLanguage.value,
           native_language:document.getElementById('add-student-native-language')?.value||null,
           learning_language:document.getElementById('add-student-learning-language').value||null,
           english_variant:document.getElementById('add-student-learning-language').value==='en'?'UK':null,
