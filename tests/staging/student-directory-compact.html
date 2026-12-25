@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compact student directory</title>
+<link rel="stylesheet" href="../../legacy/css/style.css">
+<link rel="stylesheet" href="../../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../../legacy/css/design-system.css">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px}.hidden{display:none!important}.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}
+.flex-1{flex:1}.min-w-0{min-width:0}.mb-2{margin-bottom:8px}.font-semibold{font-weight:600}.font-bold{font-weight:700}
+button{color:inherit;background:transparent;border:0;cursor:pointer}h1,h2,h3,p{margin:0}.native-student-detail{padding:16px}
+</style>
+<body>
+<div id="teacher-app"><main id="teacher-main">
+<section id="tab-students">
+<div class="native-page-heading"><div><h1>Students</h1></div><button type="button" class="native-add-button" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">Switch theme</button></div>
+<div class="native-students-grid">
+<div class="app-card native-students-panel">
+<div class="native-student-list-tabs">
+<button id="native-tab-individual" onclick="switchNativeListTab('students')">Students</button>
+<button id="native-tab-groups" onclick="switchNativeListTab('groups')">Groups</button>
+</div>
+<div class="flex"><div class="student-sort-wrap"><h2>Students</h2><p>Select a student to view details</p></div></div>
+<div id="students-list"></div>
+<div class="native-groups-panel hidden"><div id="groups-list"></div></div>
+</div>
+<div id="native-student-detail" class="app-card native-student-detail"></div>
+</div>
+</section>
+</main></div>
+<script src="../../legacy/js/students.js"></script>
+<script>
+const groups=[{id:'sample-group',name:'Sample group'}], lessons=[], lessonMembers=[];
+const students=Array.from({length:10},(_,i)=>({id:String(i+1),name:i===7?'Student 8 with a particularly long display name':'Student '+(i+1),price:40,group_id:i%2===0?'sample-group':null}));
+const payments=[{student_id:'1',amount:40}];
+const esc=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[c]),money=v=>v+' BYN',localISO=d=>d.toISOString().slice(0,10),homeworkText=en=>en;
+renderStudents();
+</script>
+</body></html>

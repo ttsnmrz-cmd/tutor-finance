@@ -179,24 +179,16 @@ function renderStudents(){
 
 function studentRow(s){
   const st=studentStats(s);
-  const g=studentGroup(s.id);
   const isArchived=!!s.archived;
   const id=String(s.id);
-
-  return `<div class="native-student-row border rounded-2xl overflow-hidden mb-2 ${isArchived?'opacity-60':''} ${String(nativeSelectedStudentId)===id?'is-selected':''}" data-student-id="${esc(id)}">
-    <div onclick="toggleStudentDetail('${esc(id)}')" class="p-4 flex items-center gap-3 cursor-pointer hover:bg-slate-50">
-      <div class="flex-1 min-w-0">
-        <div class="font-semibold">${esc(s.name)}</div>
-        <div class="text-xs text-slate-400">${esc(g?.name||(window.ppSharedMessage?.('students.noGroup')??'без группы'))}${isArchived?' · архив':''}</div>
-      </div>
-
-      <div class="px-3 py-2 rounded-xl font-bold text-sm ${balanceClass(st.bal)}">
-        ${money(st.bal)}
-      </div>
-
-
-    </div>
-
+  const selected=String(nativeSelectedStudentId)===id;
+  const archiveLabel=window.ppSharedMessage?.('students.archived')??'Архив';
+  return `<div class="native-student-row border rounded-2xl overflow-hidden ${isArchived?'opacity-60':''} ${selected?'is-selected':''}" data-student-id="${esc(id)}">
+    <button type="button" aria-pressed="${selected}" onclick="toggleStudentDetail('${esc(id)}')" class="native-student-row-action flex cursor-pointer">
+      <span class="native-student-row-name font-semibold" title="${esc(s.name)}">${esc(s.name)}</span>
+      ${isArchived?`<span class="native-student-row-archive">${esc(archiveLabel)}</span>`:''}
+      <span class="native-student-row-balance rounded-xl font-bold ${balanceClass(st.bal)}">${money(st.bal)}</span>
+    </button>
   </div>`;
 }
 function studentLessonAttendance(l,s){
@@ -592,7 +584,11 @@ function renderNativeStudentDetail(){
   const panel=document.getElementById('native-student-detail');
   if(!panel)return;
   const s=students.find(x=>String(x.id)===String(nativeSelectedStudentId));
-  document.querySelectorAll('.native-student-row').forEach(row=>row.classList.toggle('is-selected',row.dataset.studentId===String(nativeSelectedStudentId)));
+  document.querySelectorAll('.native-student-row').forEach(row=>{
+    const selected=row.dataset.studentId===String(nativeSelectedStudentId);
+    row.classList.toggle('is-selected',selected);
+    row.querySelector('.native-student-row-action')?.setAttribute('aria-pressed',String(selected));
+  });
   if(!s){panel.innerHTML='<div class="native-student-empty"><span data-student-message="students.select">Выберите ученика</span></div>';return;}
   const st=studentStats(s);
   const id=esc(s.id);
