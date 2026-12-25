@@ -859,6 +859,7 @@
   "vocabulary.deleteWord": "Удалить слово",
   "vocabulary.bulkHint": "Одна запись на строку. Формат: слово | [транскрипция] | перевод. Можно сохранить слова без перевода и заполнить позже.",
   "homework.assigned": "Назначено",
+  "homework.submissionInterval": "От первого сохранения до последней сдачи, включая паузы",
   "homework.inProgressSince": "В работе с",
   "homework.submittedAt": "Сдана в",
   "homework.inProgress": "В процессе",

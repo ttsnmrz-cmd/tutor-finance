@@ -137,6 +137,12 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Add section defaults to the selected methodology; Custom shows a short list of common stages. Other methodology sections are opt-in via a collapsed Show all sections control. Custom section and Homework stay available; existing material structure is unchanged.
 - Private Teacher note cards use the same dedicated lilac surface in Builder and teacher Preview (including live lessons wherever teacher notes are available). Light: #EEE6F8; dark: #493B59. Ordinary exercise content remains neutral. Preview shows a compact full-width disclosure, closed by default, with the original violet teacher-note SVG icon followed directly by a one-line ellipsized summary, no visible label or chevron (localized accessible label and tooltip retained). Expanded text starts beside the same icon. Clicking anywhere on the card expands/collapses the static sanitized note, preserving bold, underline and semantic lists; never render interactive links, answer controls or shared answer state. Use 16px note text independent of exercise reading scale. Empty notes have no Preview card. Keep stored rich formatting and editing behavior unchanged in Builder. Student visibility and private-data projection must remain unchanged.
 
+### Teacher view of a student
+
+The five tabs share Source Sans 3, a stable header and navigation, and rem-based UI sizes for the heading, section labels, controls and captions. These tokens apply to the card UI only. Keep the S/M/L reading scale inside materials independent.
+
+Use a flexible homework title and aligned columns for the optional stopwatch and interval, assignment date, centered equal-size status and separate menu button. Keep the interval slot empty when unavailable. Stack metadata within narrow cards without horizontal scrolling.
+
 ### Material selection and homework history (approved 11 December 2026)
 
 - Material selection for calendar lessons and assigning homework uses the same searchable, scroll-bounded folder tree, library order and material numbers. The assignment variant exposes only materials with eligible homework sections and preserves separate section identity and exercise selection. Never substitute a device-native flat list for this hierarchy.
