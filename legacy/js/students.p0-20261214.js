@@ -552,7 +552,7 @@ function studentDetail(s){
     '</div>';
 }
 
-let nativeStudentDetailTab='overview';
+let nativeStudentDetailTab='homework';
 let nativeLessonDateFilter='all';
 let nativeLessonStatusFilter='all';
 function nativeStudentLessonRows(s,limit=Infinity,applyFilters=true){
@@ -592,25 +592,31 @@ function renderNativeStudentDetail(){
   if(!s){panel.innerHTML='<div class="native-student-empty"><span data-student-message="students.select">Выберите ученика</span></div>';return;}
   const st=studentStats(s);
   const id=esc(s.id);
-  const tabs=[['overview','Overview','students.overview'],['lessons','Lessons','students.lessons'],['notes',document.documentElement.lang==='ru'?'Заметки':'Notes','students.notes'],['payments','Payments','students.payments'],['homework','Homework','students.homework'],['progress','Learning progress','diagnostic.progress']];
-  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
+  const tabs=[['homework','Homework','students.homework'],['lessons','Lessons','students.lessons'],['payments','Payments','students.payments'],['notes','Notes','students.notes'],['progress','Learning progress','diagnostic.progress']];
+  const lastLesson=st.ls.filter(l=>l.status==='conducted').reduce((latest,l)=>
+    !latest||String(l.date)+' '+String(l.time||'')>String(latest.date)+' '+String(latest.time||'')?l:latest,null);
+  const primaryActions='<div class="native-student-quick-actions">'+
+    '<button type="button" class="native-add-button" data-quick-payment><span data-student-message="students.addPayment">Add payment</span></button>'+
+    (lastLesson&&typeof openLessonFeedback==='function'?'<button type="button" class="native-student-edit native-quick-report" data-quick-report title="'+esc(lastLesson.date)+'"><span data-student-message="students.lastLessonReport">Last lesson report</span></button>':'')+
+    '</div>';
+  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p><p class="native-student-balance"><span data-student-message="students.balance">Balance</span> <strong>'+money(st.bal)+'</strong></p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
   const nav='<div class="native-detail-tabs">'+tabs.map(([key,label,messageId])=>'<button type="button" class="'+(nativeStudentDetailTab===key?'is-active':'')+'" onclick="switchNativeStudentTab(\''+key+'\',this)">'+ '<span data-student-message="'+messageId+'">'+label+'</span></button>').join('')+'</div>';
   let content='';
-  if(nativeStudentDetailTab==='overview'){
-    content='<div class="native-overview-section"><div class="native-section-heading"><h3><span data-student-message="students.recentLessons">Recent lessons</span></h3><button onclick="switchNativeStudentTab(\'lessons\')" aria-label="View all records" data-student-label="students.viewRecords"><span data-student-message="students.viewAll">View all</span> <span aria-hidden="true">→</span></button></div>'+nativeStudentLessonRows(s,3,false)+'</div><div class="native-overview-section"><div class="native-section-heading"><h3><span data-student-message="students.recentPayments">Recent payments</span></h3><button onclick="switchNativeStudentTab(\'payments\')" aria-label="View all records" data-student-label="students.viewRecords"><span data-student-message="students.viewAll">View all</span> <span aria-hidden="true">→</span></button></div>'+nativeStudentPaymentRows(s,3)+'</div>';
-  }else if(nativeStudentDetailTab==='lessons'){
-    content='<div class="native-lesson-filters"><select aria-label="Filter lesson dates" data-student-label="students.filterDates" onchange="nativeLessonDateFilter=this.value;renderNativeStudentDetail()"><option value="all" '+(nativeLessonDateFilter==='all'?'selected':'')+' data-student-message="students.allDates">All dates</option><option value="past" '+(nativeLessonDateFilter==='past'?'selected':'')+' data-student-message="students.past">Past</option><option value="upcoming" '+(nativeLessonDateFilter==='upcoming'?'selected':'')+' data-student-message="students.upcoming">Upcoming</option></select><select aria-label="Filter lesson status" data-student-label="students.filterStatus" onchange="nativeLessonStatusFilter=this.value;renderNativeStudentDetail()">'+[['all','All statuses','students.allStatuses'],['scheduled','Scheduled','lessonStatus.pending'],['conducted','Completed','lessonStatus.conducted'],['rescheduled','Rescheduled','lessonStatus.rescheduled'],['cancelled_charge','Cancelled · charged','students.cancelledCharged'],['cancelled_free','Cancelled · free','students.cancelledFree']].map(([v,t,key])=>'<option value="'+v+'" '+(nativeLessonStatusFilter===v?'selected':'')+'>'+(window.ppSharedMessage?.(key)??t)+'</option>').join('')+'</select></div><div class="native-history-scroll">'+nativeStudentLessonRows(s)+'</div>';
+  if(nativeStudentDetailTab==='lessons'){
+    content='<p class="native-student-completed"><span data-student-message="students.completed">Completed lessons</span>: <strong>'+countConductedStudentLessons(st.ls)+'</strong></p><div class="native-lesson-filters"><select aria-label="Filter lesson dates" data-student-label="students.filterDates" onchange="nativeLessonDateFilter=this.value;renderNativeStudentDetail()"><option value="all" '+(nativeLessonDateFilter==='all'?'selected':'')+' data-student-message="students.allDates">All dates</option><option value="past" '+(nativeLessonDateFilter==='past'?'selected':'')+' data-student-message="students.past">Past</option><option value="upcoming" '+(nativeLessonDateFilter==='upcoming'?'selected':'')+' data-student-message="students.upcoming">Upcoming</option></select><select aria-label="Filter lesson status" data-student-label="students.filterStatus" onchange="nativeLessonStatusFilter=this.value;renderNativeStudentDetail()">'+[['all','All statuses','students.allStatuses'],['scheduled','Scheduled','lessonStatus.pending'],['conducted','Completed','lessonStatus.conducted'],['rescheduled','Rescheduled','lessonStatus.rescheduled'],['cancelled_charge','Cancelled · charged','students.cancelledCharged'],['cancelled_free','Cancelled · free','students.cancelledFree']].map(([v,t,key])=>'<option value="'+v+'" '+(nativeLessonStatusFilter===v?'selected':'')+'>'+(window.ppSharedMessage?.(key)??t)+'</option>').join('')+'</select></div><div class="native-history-scroll">'+nativeStudentLessonRows(s)+'</div>';
   }else if(nativeStudentDetailTab==='homework'){
-    content='<div id="native-homework-panel">Loading…</div>';
+    content='<div id="native-homework-panel" data-homework-student="'+id+'" data-homework-pending="'+id+'"></div>';
   }else if(nativeStudentDetailTab==='progress'){
     content='<div id="native-diagnostic-progress"></div>';
   }else if(nativeStudentDetailTab==='notes'){
     content='<div id="native-live-notes"></div>';
   }else{
-    content='<div class="native-section-heading"><h3><span data-student-message="students.payments">Payments</span></h3><button class="native-add-button" onclick="openStudentPayment(\''+id+'\')">+ <span data-student-message="students.addPayment">Add payment</span></button></div><div class="native-history-scroll">'+nativeStudentPaymentRows(s)+'</div>';
+    content='<div class="native-student-stats"><div><span data-student-message="students.received">Payments received</span><strong>'+money(st.income)+'</strong></div><div><span data-student-message="students.amountCharged">Amount charged</span><strong>'+money(st.expenses)+'</strong></div></div><div class="native-history-scroll">'+nativeStudentPaymentRows(s)+'</div>';
   }
-  const persistentStats='<div class="native-student-stats"><div><span><span data-student-message="students.balance">Balance</span></span><strong>'+money(st.bal)+'</strong></div><div><span><span data-student-message="students.received">Payments received</span></span><strong>'+money(st.income)+'</strong></div><div><span><span data-student-message="students.amountCharged">Amount charged</span></span><strong>'+money(st.expenses)+'</strong></div><div><span>'+(window.ppSharedMessage?.('students.completed')??homeworkText('Completed lessons','Проведённые занятия'))+'</span><strong>'+countConductedStudentLessons(st.ls)+'</strong></div></div>';
-  panel.innerHTML=head+persistentStats+nav+'<div class="native-detail-body">'+content+'</div>';
+  panel.innerHTML=head+primaryActions+nav+'<div class="native-detail-body">'+content+'</div>';
+  panel.querySelector('[data-quick-payment]').onclick=()=>openStudentPayment(s.id);
+  const report=panel.querySelector('[data-quick-report]');
+  if(report)report.onclick=()=>void openLessonFeedback(String(lastLesson.id),s.id,report);
   if(nativeStudentDetailTab==='lessons'&&nativeLessonDateFilter==='all'&&nativeLessonStatusFilter==='all'){
     const today=localISO(new Date());
     const last=st.ls.filter(l=>String(l.date||'')<=today&&['conducted','completed','cancelled_charge','cancelled_free'].includes(String(l.status||'').toLowerCase())).sort((a,b)=>(String(b.date||'')+' '+String(b.time||'')).localeCompare(String(a.date||'')+' '+String(a.time||'')))[0];
@@ -619,7 +625,7 @@ function renderNativeStudentDetail(){
     if(row&&scroller)scroller.scrollTop=Math.max(0,row.offsetTop-scroller.offsetTop);
   }
   if(nativeStudentDetailTab==='lessons'&&typeof loadLessonFeedbackBadges==='function')void loadLessonFeedbackBadges(panel.querySelector('.native-detail-body'),s.id);
-  if(nativeStudentDetailTab==='homework')renderNativeHomework(s.id);
+  if(nativeStudentDetailTab==='homework')loadVisibleNativeStudentHomework();
   if(nativeStudentDetailTab==='progress'){
     const target=panel.querySelector('#native-diagnostic-progress');
     if(typeof window.mountProfiProfitDiagnosticProgress==='function'){
@@ -631,12 +637,12 @@ function renderNativeStudentDetail(){
   if(nativeStudentDetailTab==='notes'&&typeof renderNativeLessonNotes==='function')renderNativeLessonNotes(s);
 }
 function switchNativeStudentTab(tab){
-  nativeStudentDetailTab=['overview','lessons','notes','payments','homework','progress'].includes(tab)?tab:'overview';
+  nativeStudentDetailTab=['homework','lessons','payments','notes','progress'].includes(tab)?tab:'homework';
   renderNativeStudentDetail();
 }
 function toggleStudentDetail(id){
   nativeSelectedStudentId=id;
-  nativeStudentDetailTab='overview';
+  nativeStudentDetailTab='homework';
   renderNativeStudentDetail();
 }
 
@@ -1577,8 +1583,15 @@ async function addPayment(){return submitPayment('add');}
 
 function switchStudentSettingsTab(tab){const modal=document.getElementById('student-modal');if(!modal)return;for(const name of ['general','telegram']){document.getElementById('student-settings-'+name)?.classList.toggle('hidden',name!==tab);modal.querySelector('[data-student-settings-tab="'+name+'"]')?.setAttribute('aria-pressed',String(name===tab));}}
 
+function loadVisibleNativeStudentHomework(){
+ const panel=document.querySelector('#tab-students:not(.hidden) #native-homework-panel[data-homework-pending]');
+ if(!panel||typeof db!=='function')return;
+ const studentId=panel.dataset.homeworkPending;
+ delete panel.dataset.homeworkPending;
+ void renderNativeHomework(studentId);
+}
 async function renderNativeHomework(studentId){
- const panel=document.getElementById('native-homework-panel');if(!panel)return;
+ const panel=document.getElementById('native-homework-panel');if(!panel||panel.dataset.homeworkStudent!==String(studentId))return;
  const ru=document.documentElement.lang==='ru',tr=(en,rus)=>ru?rus:en;
  try{
   const rows=await db('/homework_assignments?select=id,title,status,assigned_at,instructions,material_plan_id,section_id,material_snapshot&unassigned_at=is.null&student_id=eq.'+encodeURIComponent(studentId)+'&order=assigned_at.desc',{headers});
@@ -1587,7 +1600,16 @@ async function renderNativeHomework(studentId){
   panel.querySelector('[data-assign]').onclick=()=>openNativeHomeworkAssign(studentId);
   panel.querySelectorAll('[data-manage]').forEach(b=>b.onclick=()=>openHomeworkManage(studentId,rows.find(r=>r.id===b.dataset.manage))); 
   panel.querySelectorAll('[data-homework-id]').forEach(b=>b.onclick=()=>openNativeHomeworkReview(studentId,b.dataset.homeworkId));
- }catch(e){if(panel.isConnected)panel.textContent=String(e.message||e);}
+ }catch{
+  if(!panel.isConnected)return;
+  const message=document.createElement('p');message.setAttribute('role','status');
+  message.textContent=tr('Could not load homework.','Не удалось загрузить домашние задания.');
+  const retry=document.createElement('button');retry.type='button';
+  retry.className='native-add-button';
+  retry.textContent=window.ppSharedMessage?.('common.retry')??tr('Retry','Повторить');
+  retry.onclick=()=>void renderNativeHomework(studentId);
+  panel.replaceChildren(message,retry);
+ }
 }
 async function openNativeHomeworkAssign(studentId){
  const ru=document.documentElement.lang==='ru',tr=(en,rus)=>ru?rus:en;

@@ -706,6 +706,7 @@ function switchTab(t,options={}){
   if(t==='admin')return loadPlatformAdminDashboard();
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
+  if(t==='students'&&typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();
   if(t==='settings')void window.ppTeacherRules?.open(window.currentUser?.id);
 }
 window.addEventListener('popstate',()=>{

@@ -123,6 +123,12 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #tab-students .native-student-row-balance{padding:3px 8px;border-radius:10px}
 @media (pointer:coarse){#tab-students .native-student-row>.native-student-row-action{min-height:44px}}
 .native-selected-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+#tab-students #native-student-detail{min-height:0}
+#native-student-detail .native-selected-heading{margin-bottom:10px}
+#native-student-detail .native-student-balance{display:flex;align-items:baseline;gap:6px;color:inherit;margin-top:3px}
+#native-student-detail .native-student-quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#native-student-detail .native-quick-report{width:auto;height:auto;padding:6px 12px;min-height:38px;font-size:13px;font-weight:650}
+#native-student-detail .native-student-completed{font-size:13px;margin:0 0 8px}
 .native-selected-heading h2{font-size:25px;font-weight:750;color:#463656}
 .native-selected-heading p{font-size:12px;color:#8b7d96;margin-top:3px}
 .native-student-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:22px}
