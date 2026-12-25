@@ -21,7 +21,7 @@ async function renderNativeLessonNotes(student){
   const layout=document.createElement('div');layout.className='pp-history-split';
   const ru=document.documentElement.lang==='ru';
   const buttons=new Map();
-  const makeColumn=title=>{const col=document.createElement('section'),heading=document.createElement('h3'),list=document.createElement('div');heading.textContent=title;list.className='pp-history-list';col.append(heading,list);layout.append(col);return list;};
+  const makeColumn=title=>{const col=document.createElement('section'),heading=document.createElement('h3'),list=document.createElement('div');heading.textContent=title;list.className='pp-history-list native-divided-list';col.append(heading,list);layout.append(col);return list;};
   const lessons=makeColumn(ru?'Занятия':'Lessons'),details=makeColumn(ru?'Заметки':'Notes');
   const show=l=>{
     const note=ids.get(String(l.id));
