@@ -539,6 +539,7 @@ try{
   check(Math.abs((filterBox.top+filterBox.bottom)/2-(filterText.top+filterText.bottom)/2)<3&&filterText.left>=filterBox.right,theme+' completed filter checkbox is not aligned with its label');
   hwFilterDialog.close();hwFilterDialog.remove();
   const hwHistory=document.createElement('section');hwHistory.id='native-student-detail';hwHistory.style.cssText='position:fixed;left:0;top:0;width:min(680px,95vw);z-index:9999';hwHistory.innerHTML='<div class="pp-homework-list-row"><button class="native-history-row pp-homework-row"><strong class="pp-homework-title">Visitors — Company Structure & Professional Relationships</strong><span class="pp-homework-date">2026-12-11</span><span class="pp-homework-state">In progress</span></button><button data-manage>⋯</button></div><div class="pp-homework-list-row"><button class="native-history-row pp-homework-row"><strong class="pp-homework-title">Contacts</strong><span class="pp-homework-date">2026-11-27</span><span class="pp-homework-state">Reviewed</span></button><button data-manage>⋯</button></div>';
+  for(const row of hwHistory.querySelectorAll(".pp-homework-row"))row.dataset.statusLabels="Assigned\nIn progress\nSubmitted\nReturned\nReviewed";
   document.querySelector('#teacher-app').append(hwHistory);
   for(const width of ['min(680px,95vw)','280px']){
    hwHistory.style.width=width;
