@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {cabinetButtons, teacherLanguages} from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
+import {cabinetButtons, telegramButtons, teacherLanguages} from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
 
 const cabinet='https://profiprofit.com/?student=demo-student';
 const meet='https://meet.google.com/abc-defg-hij?authuser=1&hl=en';
@@ -38,8 +38,8 @@ async function simulate(name, body, lang, time=lesson.time, meeting=meet){
     messages.push(JSON.parse(options.body));
     return Response.json({ok:true,result:{message_id:1}});
   };
-  new Function('Deno','createClient','fetch','Date','cabinetButtons','teacherLanguages',code)(
-    deno,()=>db,capture,Clock,cabinetButtons,teacherLanguages);
+  new Function('Deno','createClient','fetch','Date','cabinetButtons','telegramButtons','teacherLanguages',code)(
+    deno,()=>db,capture,Clock,cabinetButtons,telegramButtons,teacherLanguages);
   const response=await handler(new Request('https://example.test',{method:'POST',body:JSON.stringify(body),
     headers:{'x-cron-secret':'fixture','x-telegram-bot-api-secret-token':'fixture'}}));
   assert.equal(response.status,200);
@@ -58,9 +58,9 @@ for(const [lang,label,join] of [
     assert.deepEqual([teacher.chat_id,debt.chat_id,student.chat_id],[202,202,101]);
     assert.equal(teacher.reply_markup,undefined);
     assert.deepEqual(debt.reply_markup.inline_keyboard,[account]);
-    assert.deepEqual(student.reply_markup.inline_keyboard,[[{text:join,url:meet}],account]);
+    assert.deepEqual(student.reply_markup.inline_keyboard,[[{text:join,url:meet}]]);
     const noMeet=await simulate('notify-lesson-reminders',{},lang,'12:10','https://example.test');
-    assert.deepEqual(noMeet.at(-1).reply_markup.inline_keyboard,[account]);
+    assert.equal(noMeet.at(-1).reply_markup,undefined);
     const hour=await simulate('notify-lesson-reminders',{},lang,'13:00');
     assert.equal(hour.length,2);
     for(const m of hour)assert.equal(m.reply_markup,undefined);

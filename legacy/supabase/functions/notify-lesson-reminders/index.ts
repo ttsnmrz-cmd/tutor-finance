@@ -1,4 +1,4 @@
-import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
+import { cabinetButtons, telegramButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-lesson-reminders
 // Required secrets:
 // TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
@@ -272,7 +272,7 @@ Deno.serve(async (req) => {
 
       try {
         await sendTelegram(student.telegram_chat_id, text, type === "10m"
-          ? cabinetButtons(student.native_language, encodeURIComponent(student.id), meet) : {});
+          ? telegramButtons(student.native_language, [["meet", meet]]) : {});
         sent++;
       } catch (error) {
         await db.from("telegram_lesson_reminders")
