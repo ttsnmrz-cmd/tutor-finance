@@ -67,11 +67,15 @@ try{
   await edit('Temporary','Escape');
   check(input.value===before&&document.querySelector('.mb-manual-save').disabled,'cancel on original title');
  }
+ const radius=button=>getComputedStyle(button).borderRadius;
+ check(radius(document.querySelector('.mb-manual-save'))==='12px','Builder text button radius');
  const initial=geometry();
  preview.click();
  const panel=await until(()=>document.querySelector('[data-compact-lesson-header]'));const title=panel.querySelector('h1'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
  check(geometry()===initial,'lesson header moved or path changed in preview');
  check(rect(builder)===slot,'Builder switch moved');
+ check(radius(tools.querySelector('.mb-teacher-prompts-button'))==='12px','Preview text button radius');
+ check(radius(tools.querySelector('.mb-fillers-toggle'))==='8px','Compact icon radius changed');
  check(!title.querySelector('button')&&getComputedStyle(title).cursor!=='pointer','title should be static');
  const header=document.querySelector('#teacher-header').getBoundingClientRect();
  const lesson=panel.getBoundingClientRect(),exercise=document.querySelector('#activity').getBoundingClientRect();
