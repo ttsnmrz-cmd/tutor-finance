@@ -19,6 +19,19 @@ export function message(row) {
     row.web_origin + '/?hwReview=' + row.student + '.' + row.assignment].join('\n');
 }
 
+const cabinetLabels={ru:'Открыть кабинет',en:'Open student cabinet',pl:'Otwórz panel ucznia'};
+function studentCabinetButton(row) {
+  // The token is the existing personal Student Link, never the public ID or the Telegram binding token.
+  // Leave the text-only fallback when no personal link exists; do not mint or rotate credentials here.
+  if(row.status!=='assigned'||typeof row.portal_token!=='string'||
+     !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(row.portal_token)||
+     typeof row.web_origin!=='string'||!/^https:\/\/[a-z0-9.-]+$/.test(row.web_origin))return {};
+  const url=new URL('/',row.web_origin);
+  url.searchParams.set('token',row.portal_token);
+  const text=Object.hasOwn(cabinetLabels,row.lang)?cabinetLabels[row.lang]:cabinetLabels.ru;
+  return {reply_markup:{inline_keyboard:[[{text,url:url.href}]]}};
+}
+
 // Only a definitive rejection can be retried safely. A timeout may mean delivery.
 export async function deliver(token, row, request = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
   try {
@@ -26,7 +39,7 @@ export async function deliver(token, row, request = fetch, wait = ms => new Prom
       const response = await request('https://api.telegram.org/bot' + token + '/sendMessage', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         signal: AbortSignal.timeout(6000),
-        body: JSON.stringify({chat_id: row.chat, text: message(row), disable_web_page_preview:true})
+        body: JSON.stringify({chat_id: row.chat, text: message(row), disable_web_page_preview:true,...studentCabinetButton(row)})
       });
       const result = await response.json();
       if (response.ok && result.ok) return 'sent';
