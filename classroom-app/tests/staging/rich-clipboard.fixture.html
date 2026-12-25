@@ -82,10 +82,10 @@ try{
  check(host.querySelectorAll('.mb-rich-input [data-spoiler]').length===1&&host.querySelectorAll('.mb-rich-input [data-spoiler] br').length===2,'Plain Markdown must preserve a single spoiler across three lines');
  const transcript={...saved};
  flushSync(()=>root.render(React.createElement(FormattedText,{text:transcript.value,html:transcript.html})));
- const reveal=host.querySelector('button.mb-text-spoiler');
- check(reveal&&host.querySelectorAll('button.mb-text-spoiler').length===1&&reveal.getAttribute('aria-pressed')==='false','Transcript must render one reveal control');
- flushSync(()=>reveal.click());
- check(reveal.getAttribute('aria-pressed')==='true'&&reveal.textContent.includes('Third line.'),'One click must reveal the whole transcript');
+ const transcriptReveal=host.querySelector('button.mb-text-spoiler');
+ check(transcriptReveal&&host.querySelectorAll('button.mb-text-spoiler').length===1&&transcriptReveal.getAttribute('aria-pressed')==='false','Transcript must render one reveal control');
+ flushSync(()=>transcriptReveal.click());
+ check(transcriptReveal.getAttribute('aria-pressed')==='true'&&transcriptReveal.textContent.includes('Third line.'),'One click must reveal the whole transcript');
 
 
  const noteScope='markup-current-fixture-'+crypto.randomUUID();
