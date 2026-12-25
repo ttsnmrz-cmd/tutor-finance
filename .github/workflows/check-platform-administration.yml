@@ -11,6 +11,7 @@ on:
       - 'legacy/supabase/functions/student-material-image/**'
       - 'tests/sql/platform-administration*.sql'
       - 'legacy/supabase/drafts/20261225_pp474_student_live_guard.sql'
+      - 'legacy/supabase/drafts/20261226_pp474_live_membership.sql'
       - 'legacy/supabase/drafts/20261209_planned_bingo_live_gateway.sql'
       - 'legacy/supabase/drafts/20261206_system_health_history*.sql'
       - 'tests/sql/system-health-history.sql'
@@ -40,6 +41,6 @@ jobs:
         env:
           DB_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for f in tests/sql/platform-administration-fixture.sql legacy/supabase/migrations/008_platform_monitoring.sql legacy/supabase/drafts/20261202_platform_administration.sql tests/sql/platform-administration.sql legacy/supabase/drafts/20261202_platform_live_dispatch.sql legacy/supabase/drafts/20261202_platform_storage_signing.sql tests/sql/platform-administration-live.sql legacy/supabase/drafts/20261209_planned_bingo_live_gateway.sql tests/sql/platform-administration-bingo.sql legacy/supabase/drafts/20261205_platform_admin_directory.sql tests/sql/platform-administration-directory.sql legacy/supabase/drafts/20261205_system_health.sql legacy/supabase/drafts/20261206_system_health_history.sql tests/sql/system-health-history.sql legacy/supabase/drafts/20261206_system_health_extra_quotas.sql tests/sql/system-health-extra-quotas.sql tests/sql/platform-administration-474-baseline.sql legacy/supabase/drafts/20261225_pp474_student_live_guard.sql tests/sql/platform-administration-474.sql; do
+          for f in tests/sql/platform-administration-fixture.sql legacy/supabase/migrations/008_platform_monitoring.sql legacy/supabase/drafts/20261202_platform_administration.sql tests/sql/platform-administration.sql legacy/supabase/drafts/20261202_platform_live_dispatch.sql legacy/supabase/drafts/20261202_platform_storage_signing.sql tests/sql/platform-administration-live.sql legacy/supabase/drafts/20261209_planned_bingo_live_gateway.sql tests/sql/platform-administration-bingo.sql legacy/supabase/drafts/20261205_platform_admin_directory.sql tests/sql/platform-administration-directory.sql legacy/supabase/drafts/20261205_system_health.sql legacy/supabase/drafts/20261206_system_health_history.sql tests/sql/system-health-history.sql legacy/supabase/drafts/20261206_system_health_extra_quotas.sql tests/sql/system-health-extra-quotas.sql tests/sql/platform-administration-474-baseline.sql legacy/supabase/drafts/20261225_pp474_student_live_guard.sql tests/sql/platform-administration-474.sql tests/sql/platform-administration-group-fixture.sql legacy/supabase/drafts/20261226_pp474_live_membership.sql tests/sql/platform-administration-group.sql; do
             docker exec -i "$DB_CONTAINER" psql -U postgres -d platform_test -v ON_ERROR_STOP=1 < "$f"
           done
