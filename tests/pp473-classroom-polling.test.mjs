@@ -42,7 +42,7 @@ for(const studentMode of [true,false]){
   let pending=true;
   const client={hasPending:()=>pending,retry:async()=>{retries++;},hasWritesPending:()=>pending,refresh:async allow=>{assert.equal(allow(),true);reads++;return {...state,answers:{fromServer:'value'}};}};
   let dispose;
-  env.run(effectSource,{useEffect:fn=>{dispose=fn();},serverEnabled:true,hydrated:true,snapshotReadOnly:false,finished:false,transport:{current:client},sharedTransport:{current:null},currentProgress:{current:state},lastState:{current:JSON.stringify(state)},studentMode,latestStudentPosition:{current:0},setStudentExercise:()=>{},setRemoteAnswers:()=>applied++,setPassedSteps:()=>{}});
+  env.run(effectSource,{hints:undefined,useEffect:fn=>{dispose=fn();},serverEnabled:true,hydrated:true,snapshotReadOnly:false,finished:false,transport:{current:client},sharedTransport:{current:null},currentProgress:{current:state},lastState:{current:JSON.stringify(state)},studentMode,latestStudentPosition:{current:0},setStudentExercise:()=>{},setRemoteAnswers:()=>applied++,setPassedSteps:()=>{}});
   // The actual effect hands cleanup to React.
   void dispose;
   await env.advance(1500);
@@ -174,4 +174,34 @@ test('missing combined endpoint is skipped on future ticks and an unavailable re
  assert.deepEqual(calls,['get_public_student_live_resources','notes','material','notes','material']);
  assert.deepEqual(rendered,['notes','notes']);
  assert.equal(material.version,'m0');
+});
+
+test('revision pilot coalesces bursts during a read, pauses hidden and catches up on reconnect',async()=>{
+ const env=environment(),hints={connected:true};
+ const state={answers:{},position:null,passed:[]};
+ let reads=0,release,dispose;
+ const client={hasPending:()=>false,retry:async()=>{reads++;},refresh:async()=>{
+  if(++reads===1)await new Promise(resolve=>{release=resolve;});
+  return null;
+ }};
+ env.run(effectSource,{hints,useEffect:fn=>{dispose=fn();},serverEnabled:true,hydrated:true,
+  snapshotReadOnly:false,finished:false,transport:{current:client},sharedTransport:{current:client},
+  currentProgress:{current:state},lastState:{current:JSON.stringify(state)}});
+ await env.advance(3999);
+ assert.equal(reads,0);
+ hints.read();hints.read();
+ const polling=env.advance(0);
+ assert.equal(reads,1);
+ hints.read();hints.read();
+ assert.equal(env.pending(),0);
+ release();await polling;
+ assert.equal(reads,2);
+ env.visible(false);hints.read();await env.advance(10000);
+ assert.equal(reads,2);
+ env.visible(true);env.online(false);env.online(true);hints.read();
+ await env.advance(0);
+ assert.equal(reads,3);
+ dispose();
+ assert.equal(hints.read,undefined);
+ assert.equal(env.pending(),0);
 });

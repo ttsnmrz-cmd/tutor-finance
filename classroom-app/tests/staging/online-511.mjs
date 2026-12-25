@@ -10,6 +10,8 @@ const report={checks:[],http:{},sockets:{},frames:{},failures:0};
 const full384=process.argv.includes('--full-384');
 const compare384=full384||process.argv.includes('--conditional-384');
 let sampling=false;
+const revision384=process.argv.includes('--revision-384');
+const pilot=revision384&&process.argv.includes('--hints');
 const idle=process.argv.includes('--idle-416');
 const verify=process.argv.includes('--verify-416');
 let phase='setup',browser,server,start,measured;
@@ -20,12 +22,12 @@ function monitor(c,role){
   const u=new URL(r.url);
   if(u.origin!==url)return;
   const name=u.pathname.split('/').pop();
-  const group=r.method==='OPTIONS'?'preflight':name.startsWith('platform_live_')?'live':name.includes('progress')?'progress':'other';
+  const group=r.method==='OPTIONS'?'preflight':name.startsWith('platform_live_')?'live':name.startsWith('pp384_')?'shared':name.includes('progress')?'progress':'other';
   const row=start?(report.http[group]??={requests:0,sent:0,decoded:0,transfer:0,failed:0}):null;
   if(row){row.requests++;row.sent+=Buffer.byteLength(r.postData||'');}
   if(row&&r.method!=='OPTIONS'){
    row.calls??={};
-   const rpc=['get_snapshot_progress_with_status','save_snapshot_progress','platform_live_dispatch','platform_live_receive','platform_live_topic'].includes(name)?name:'other';
+   const rpc=['pp384_read_transport','pp384_send_transport','pp384_publish_presentation','get_snapshot_progress_with_status','save_snapshot_progress','platform_live_dispatch','platform_live_receive','platform_live_topic'].includes(name)?name:'other';
    row.calls[rpc]=(row.calls[rpc]||0)+1;
   }
   const sample=sampling&&name==='pp384_read_transport'&&r.method==='POST'&&stats.sample.started<5?stats.sample:null;
@@ -99,6 +101,7 @@ try{
  const key=process.env.PP511_KEY;
  assert(email==='pp511-'+teacher+'@example.invalid'&&key.startsWith('sb_publishable_'));
  server=await createServer({configFile:false,
+  define:{'import.meta.env.PP384_HINTS':JSON.stringify(pilot)},
   logLevel:'silent',server:{host:'127.0.0.1',port:8775,strictPort:true,hmr:false}});
  await server.listen();
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:[...(process.env.PP511_SPKI?["--ignore-certificate-errors-spki-list="+process.env.PP511_SPKI]:[]),'--disable-background-networking']});
@@ -182,7 +185,12 @@ try{
   await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
    'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
  }
- if(compare384){
+ if(revision384){
+  phase='shared revision comparison';
+  assert(!compare384&&!idle);
+  const {compareShared}=await import('./shared-revision-416.mjs');
+  await compareShared({pilot,t,s,S,url,report,edit,expectAnswer,until,closeStudentSocket,navigations:()=>navigations});
+ }else if(compare384){
   report.mode=full384?'full':'conditional';
   const views=[t,s];
   phase='shared Check';
