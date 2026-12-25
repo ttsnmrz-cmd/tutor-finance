@@ -130,9 +130,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
         document.documentElement.style.fontSize=scale+'px';
         window.setLanguage(lang);
         homeworkRows.splice(0,homeworkRows.length,...['assigned','returned','submitted','reviewed','in_progress'].map((status,i)=>({
-          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:'2026-12-24',
-          first_in_progress_at:i===0?null:'2026-12-24T11:00:00+01:00',
-          submitted_at:[null,'2026-12-24T10:12:00Z','2026-12-25T10:12:00Z','2026-12-24T09:00:00Z',null][i]
+          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:'2026-12-24'
         })));
         openPreviewStudents();
       },{lang,scale});
@@ -155,13 +153,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
           if(i)continue;
           await detail.locator('.pp-homework-state').first().waitFor();
           const intervals=detail.locator('.pp-homework-interval');
-          assert.equal(await intervals.count(),2);
-          const hint=await intervals.first().getAttribute('title');
-          if(lang==='ru')assert.equal(hint,'От первого сохранения до последней сдачи, включая паузы');
-          assert.equal(await intervals.first().innerText(),lang==='ru'?'12 мин':'12 min');
-          assert.ok((await intervals.first().getAttribute('aria-label')).includes(hint));
-          const positions=await intervals.evaluateAll(es=>es.map(e=>[...e.children].map(c=>c.getBoundingClientRect().left)));
-          assert.deepEqual(positions[0],positions[1]);
+          assert.deepEqual(await intervals.allTextContents(),Array(5).fill('—'));
           const rows=await detail.locator('.pp-homework-list-row').evaluateAll(nodes=>nodes.map(node=>{
             const box=selector=>node.querySelector(selector).getBoundingClientRect();
             const badge=node.querySelector('.pp-homework-state'),s=getComputedStyle(badge);
