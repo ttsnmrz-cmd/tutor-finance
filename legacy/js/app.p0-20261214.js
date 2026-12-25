@@ -4082,6 +4082,86 @@ function ppCreateHomeworkSaver({base,initial=base,write,checkpoint,report,delay=
  store();if(dirty()){report('pending');schedule();}
  return {update,flush,dirty,close};
 }
+// One local inactivity timeout. Union of wall-clock spans on the server makes
+// overlapping windows, repeated checkpoints and ambiguous retries idempotent.
+function ppHomeworkActivity(host,studentId,assignmentId){
+ const idle=300000, prefix='pp-hw-time:v1:'+studentId+':'+assignmentId+':';
+ const queue=new Map(), listeners=new AbortController();
+ let start=null,last=null,timeout=null,resume=false;
+ try{
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(prefix))continue;
+   const span=JSON.parse(localStorage.getItem(key));
+   if(Array.isArray(span)&&span.length===2&&span.every(Number.isSafeInteger))queue.set(key,span);
+  }
+ }catch{/* Blocked storage still allows in-memory checkpoints. */}
+ function record(now){
+  if(start===null)return;
+  const end=Math.min(now,last+idle);
+  if(end>start){
+   const key=prefix+start+'-'+end;
+   const span=[start,end];
+   queue.set(key,span);
+   try{localStorage.setItem(key,JSON.stringify(span));}catch{}
+  }
+  start=now<last+idle?now:null;
+ }
+ async function save(answers=null,submit=false,leaving=false){
+  record(Date.now());
+  // Drain unusually long offline queues before the final (locking) submission.
+  if(submit)while(queue.size>128)await save();
+  const batch=[...queue].slice(0,128);
+  if(!batch.length&&answers===null)return;
+  const args={p_student_id:studentId,p_assignment_id:assignmentId,p_answers:answers,p_submit:submit};
+  if(batch.length)args.p_active_ranges=batch.map(([,span])=>span);
+  if(leaving){
+   // Start the keepalive synchronously, before the document is discarded.
+   const params=new URLSearchParams(location.search);
+   const secure=params.has('token');
+   if(secure){delete args.p_student_id;args.p_access_token=params.get('token');}
+   const name=secure?'save_secure_student_homework':'save_public_student_homework';
+   const response=await fetch(API+'/rpc/'+name,{method:'POST',headers,body:JSON.stringify(args),keepalive:true});
+   if(!response.ok)return;
+  }else{
+   const {error}=await ppStudentRpc('save_public_student_homework',args);
+   if(error)throw error;
+  }
+  for(const [key] of batch){
+   queue.delete(key);
+   try{localStorage.removeItem(key);}catch{}
+  }
+ }
+ function finish(){
+  clearTimeout(timeout);
+  record(Date.now());start=null;
+ }
+ function pause(leaving=false){
+  if(start===null)return;
+  resume=leaving&&Date.now()<last+idle;
+  finish();
+  void save(null,false,leaving).catch(()=>{}); // Retry retained spans at the next save.
+ }
+ function interact(){
+  if(document.hidden||listeners.signal.aborted)return;
+  const now=Date.now();
+  if(start!==null&&now>=last+idle)pause();
+  start??=now;last=now;
+  clearTimeout(timeout);
+  timeout=setTimeout(()=>pause(),idle);
+ }
+ function visibility(){
+  if(document.hidden)pause(true);
+  else if(resume){resume=false;interact();}
+ }
+ const opts={capture:true,passive:true,signal:listeners.signal};
+ for(const event of ['pointerdown','keydown','input','wheel','touchmove','play'])host.addEventListener(event,interact,opts);
+ document.addEventListener('visibilitychange',visibility,opts);
+ window.addEventListener('pagehide',()=>pause(true),opts);
+ window.addEventListener('pageshow',visibility,opts);
+ return {save,interact,finish,close(){
+  listeners.abort();clearTimeout(timeout);start=null;
+ }};
+}
 async function showPublicHomeworkMaterial(assignment,studentId){
  if(document.getElementById('student-live-material'))return;
  const serverAnswers=assignment.answers||{},readOnlyAssignment=['submitted','reviewed'].includes(assignment.status);
@@ -4116,9 +4196,11 @@ async function showPublicHomeworkMaterial(assignment,studentId){
  let answers=recovered,readOnly=readOnlyAssignment;
  const status=document.createElement('span');
  const submit=document.createElement('button');submit.type='button';submit.className='pp-student-join';submit.textContent=(window.ppSharedMessage?.('homework.submit')??homeworkText('Submit homework','Сдать домашнюю работу'));submit.hidden=readOnly;
+ const host=document.createElement('div');
+ const activity=readOnly?null:ppHomeworkActivity(host,studentId,assignment.id);
  const saver=readOnly?null:ppCreateHomeworkSaver({base:serverAnswers,initial:answers,
   checkpoint:(base,next,inFlight)=>draft.write(base,next,inFlight),
-  write:async(snapshot,final)=>{const {error}=await ppStudentRpc('save_public_student_homework',{p_student_id:studentId,p_assignment_id:assignment.id,p_answers:snapshot,p_submit:final});if(error)throw error;},
+  write:activity?.save,
   report:(state,error)=>{
    status.textContent=state==='error'?(window.ppSharedMessage?.('homework.notSaved')??homeworkText('Not saved: ','Не сохранено: '))+(error.message||error):
     state==='pending'?(window.ppSharedMessage?.('common.unsavedChanges')??homeworkText('Unsaved changes','Несохранённые изменения')):
@@ -4128,13 +4210,13 @@ async function showPublicHomeworkMaterial(assignment,studentId){
  });
  const warn=event=>{if(saver?.dirty()){event.preventDefault();event.returnValue='';}};
  if(saver)window.addEventListener('beforeunload',warn);
- function disposeSaver(){saver?.close();window.removeEventListener('beforeunload',warn);}
- function onChange(next,immediate=false){if(readOnly||busy)return;answers=next;const saving=saver?.update(next,immediate);if(saving)void saving.catch(()=>{});}
- back.onclick=async()=>{if(busy)return;busy=true;host.inert=true;try{await saver?.flush();disposeSaver();clearResume();cleanup?.();overlay.remove();switchPublicStudentTab('dashboard');void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;host.inert=readOnly;}};
- submit.onclick=async()=>{if(busy||readOnly||!await ppConfirmAction((window.ppSharedMessage?.('homework.submitConfirm')??homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.'))))return;if(busy||readOnly)return;busy=true;host.inert=true;submit.disabled=true;try{await saver.flush(true);clearResume();readOnly=true;disposeSaver();void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=(window.ppSharedMessage?.('homework.submittedCheck')??homeworkText('✓ Homework submitted','✓ Домашняя работа сдана'));const message=document.createElement('p');message.textContent=(window.ppSharedMessage?.('homework.submitSuccess')??homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.'));const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=(window.ppSharedMessage?.('guide.closeLabel')??homeworkText('Close','Закрыть'));finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();},{once:true});submit.hidden=true;done.showModal();}catch(e){ppNotify(e.message||e);}finally{busy=false;host.inert=readOnly;submit.disabled=false;}};
+ function disposeSaver(){activity?.close();saver?.close();window.removeEventListener('beforeunload',warn);}
+ function onChange(next,immediate=false){if(readOnly||busy)return;activity?.interact();answers=next;const saving=saver?.update(next,immediate);if(saving)void saving.catch(()=>{});}
+ back.onclick=async()=>{if(busy)return;busy=true;host.inert=true;try{activity?.finish();await saver?.flush();await activity?.save().catch(()=>{});disposeSaver();clearResume();cleanup?.();overlay.remove();switchPublicStudentTab('dashboard');void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;host.inert=readOnly;}};
+ submit.onclick=async()=>{if(busy||readOnly||!await ppConfirmAction((window.ppSharedMessage?.('homework.submitConfirm')??homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.'))))return;if(busy||readOnly)return;busy=true;host.inert=true;submit.disabled=true;try{activity.finish();await saver.flush(true);clearResume();readOnly=true;disposeSaver();void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=(window.ppSharedMessage?.('homework.submittedCheck')??homeworkText('✓ Homework submitted','✓ Домашняя работа сдана'));const message=document.createElement('p');message.textContent=(window.ppSharedMessage?.('homework.submitSuccess')??homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.'));const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=(window.ppSharedMessage?.('guide.closeLabel')??homeworkText('Close','Закрыть'));finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();},{once:true});submit.hidden=true;done.showModal();}catch(e){ppNotify(e.message||e);}finally{busy=false;host.inert=readOnly;submit.disabled=false;}};
  if(header){prepareAppHeader(header,'student');header.removeAttribute('id');header.classList.add('pp-student-live-header','student-brand-header');header.dataset.sharedHeader='1';header.querySelectorAll(':scope > button:not(.app-header-brand)').forEach(n=>n.remove());header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));ppBindStudentDashboardLogo(header,()=>back.click());overlay.append(header);}
  const main=document.createElement('main');main.className='pp-student-live-main';
- const host=document.createElement('div');host.className='pp-homework-content';const headingText=document.createElement('strong');headingText.textContent=(window.ppSharedMessage?.('students.homework')??homeworkText('Homework','Домашняя работа'));const headingGroup=document.createElement('div');headingGroup.className='pp-homework-heading-group';headingGroup.append(headingText);if(readOnly){const badge=document.createElement('span');badge.className='pp-homework-state';badge.textContent=assignment.status==='reviewed'?(window.ppSharedMessage?.('homework.reviewed')??homeworkText('Reviewed','Проверено')):(window.ppSharedMessage?.('homework.submitted')??homeworkText('Submitted','Сдано'));const eye=document.createElement('span');eye.className='pp-homework-view-icon';eye.title=(window.ppSharedMessage?.('homework.readOnly')??homeworkText('Read only','Только просмотр'));eye.setAttribute('role','img');eye.setAttribute('aria-label',eye.title);eye.tabIndex=0;eye.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';headingGroup.append(badge,eye);}const notebookActions=header?.querySelector('.pp-student-header-actions')||document.createElement('div');notebookActions.classList.add('app-header-actions','pp-student-header-actions','pp-homework-heading-actions');notebookActions.replaceChildren();status.className='pp-homework-save-status';status.setAttribute('role','status');submit.classList.add('pp-homework-submit');if(!readOnly)headingGroup.append(status);notebookActions.append(back);if(ppCanOpenNotebook()){const vocabulary=ppVocabularyButton();vocabulary.classList.add('mb-preview-vocabulary-button');notebookActions.append(vocabulary);const notebook=ppNotebookButton();notebook.classList.add('mb-preview-notebook-button');notebookActions.append(notebook);}if(!readOnly)notebookActions.append(submit);if(header){header.append(headingGroup,notebookActions);}else{main.append(headingGroup,notebookActions);}if(String(assignment.teacher_feedback||'').trim()){const feedback=document.createElement('aside');feedback.className='pp-homework-feedback';const label=document.createElement('strong');label.textContent=(window.ppSharedMessage?.('homework.feedback')??homeworkText('Teacher feedback','Комментарий преподавателя'));const message=document.createElement('div');message.textContent=assignment.teacher_feedback;const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-homework-feedback-toggle';toggle.setAttribute('aria-expanded','true');const updateToggle=()=>{toggle.textContent=message.hidden?'＋':'×';toggle.setAttribute('aria-expanded',String(!message.hidden));toggle.setAttribute('aria-label',message.hidden?(window.ppSharedMessage?.('homework.expandFeedback')??homeworkText('Expand feedback','Развернуть комментарий')):(window.ppSharedMessage?.('homework.collapseFeedback')??homeworkText('Collapse feedback','Свернуть комментарий')));toggle.title=toggle.getAttribute('aria-label');};toggle.onclick=()=>{message.hidden=!message.hidden;updateToggle();};updateToggle();feedback.append(label,toggle,message);main.append(feedback);}main.append(host);overlay.append(main);document.body.append(overlay);
+ host.className='pp-homework-content';const headingText=document.createElement('strong');headingText.textContent=(window.ppSharedMessage?.('students.homework')??homeworkText('Homework','Домашняя работа'));const headingGroup=document.createElement('div');headingGroup.className='pp-homework-heading-group';headingGroup.append(headingText);if(readOnly){const badge=document.createElement('span');badge.className='pp-homework-state';badge.textContent=assignment.status==='reviewed'?(window.ppSharedMessage?.('homework.reviewed')??homeworkText('Reviewed','Проверено')):(window.ppSharedMessage?.('homework.submitted')??homeworkText('Submitted','Сдано'));const eye=document.createElement('span');eye.className='pp-homework-view-icon';eye.title=(window.ppSharedMessage?.('homework.readOnly')??homeworkText('Read only','Только просмотр'));eye.setAttribute('role','img');eye.setAttribute('aria-label',eye.title);eye.tabIndex=0;eye.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';headingGroup.append(badge,eye);}const notebookActions=header?.querySelector('.pp-student-header-actions')||document.createElement('div');notebookActions.classList.add('app-header-actions','pp-student-header-actions','pp-homework-heading-actions');notebookActions.replaceChildren();status.className='pp-homework-save-status';status.setAttribute('role','status');submit.classList.add('pp-homework-submit');if(!readOnly)headingGroup.append(status);notebookActions.append(back);if(ppCanOpenNotebook()){const vocabulary=ppVocabularyButton();vocabulary.classList.add('mb-preview-vocabulary-button');notebookActions.append(vocabulary);const notebook=ppNotebookButton();notebook.classList.add('mb-preview-notebook-button');notebookActions.append(notebook);}if(!readOnly)notebookActions.append(submit);if(header){header.append(headingGroup,notebookActions);}else{main.append(headingGroup,notebookActions);}if(String(assignment.teacher_feedback||'').trim()){const feedback=document.createElement('aside');feedback.className='pp-homework-feedback';const label=document.createElement('strong');label.textContent=(window.ppSharedMessage?.('homework.feedback')??homeworkText('Teacher feedback','Комментарий преподавателя'));const message=document.createElement('div');message.textContent=assignment.teacher_feedback;const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-homework-feedback-toggle';toggle.setAttribute('aria-expanded','true');const updateToggle=()=>{toggle.textContent=message.hidden?'＋':'×';toggle.setAttribute('aria-expanded',String(!message.hidden));toggle.setAttribute('aria-label',message.hidden?(window.ppSharedMessage?.('homework.expandFeedback')??homeworkText('Expand feedback','Развернуть комментарий')):(window.ppSharedMessage?.('homework.collapseFeedback')??homeworkText('Collapse feedback','Свернуть комментарий')));toggle.title=toggle.getAttribute('aria-label');};toggle.onclick=()=>{message.hidden=!message.hidden;updateToggle();};updateToggle();feedback.append(label,toggle,message);main.append(feedback);}main.append(host);overlay.append(main);document.body.append(overlay);
  // The snapshot contains only the assigned section. Normalize its stage flag
  // for the existing student renderer, which excludes homework during live lessons.
  const plan={...assignment.plan,stages:assignment.plan.stages.map(s=>({...s,homework:false}))};

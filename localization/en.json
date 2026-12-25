@@ -859,6 +859,7 @@
   "vocabulary.deleteWord": "Delete word",
   "vocabulary.bulkHint": "One word or phrase per line. Format: word | [pronunciation] | translation. Words without translations can be saved and completed later.",
   "homework.assigned": "Assigned",
+  "homework.activeTime": "Estimated time on this assignment. Includes up to 5 minutes after the last action",
   "homework.inProgressSince": "In progress since",
   "homework.submittedAt": "Submitted at",
   "homework.inProgress": "In progress",
