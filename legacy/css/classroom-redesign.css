@@ -2747,6 +2747,29 @@ html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview 
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
 
+/* Teacher student lists use the same continuous surface and separators as Materials. */
+html[data-theme] #teacher-app #tab-students .native-divided-list:has(> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row)){
+ border:1px solid var(--pp-shell-border,var(--border-color));border-radius:13px;
+ background:var(--card-bg);padding:0;gap:0;box-sizing:border-box;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row),
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{
+ margin:0!important;border:0!important;border-radius:0!important;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row):not(:last-child){
+ border-bottom:1px solid var(--pp-shell-border,var(--border-color))!important;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row{
+ gap:2px;padding-inline-end:7px;box-sizing:border-box;background:transparent;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{background:transparent!important}
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row:focus-visible,
+html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-visible{outline-offset:-3px!important}
+#native-student-detail .native-history-more{
+ display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;
+ color:var(--text-color);background:transparent;border:0;border-radius:8px;
+}
+#native-student-detail .native-history-more:is(:hover,:focus-visible){background:var(--accent-soft)}
 /* Homework history: reserve space for date and status; long titles must never overlap them. */
 .pp-homework-list-row{display:flex;gap:8px;align-items:center;min-width:0;container:pp-homework-list-row / inline-size}
 #teacher-app #native-student-detail .native-history-row.pp-homework-row{display:grid!important;grid-template-columns:minmax(0,1fr) max-content minmax(0,112px)!important;gap:12px!important;align-items:center!important;text-align:left!important;flex:1 1 0;min-width:0!important;width:auto!important;padding:12px!important;box-sizing:border-box}

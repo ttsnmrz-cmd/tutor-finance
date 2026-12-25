@@ -33,6 +33,7 @@ button{color:inherit;background:transparent;border:0;cursor:pointer}h1,h2,h3,p{m
 <script src="../../legacy/js/i18n.js"></script>
 <script src="../../legacy/js/payment-creation.js"></script>
 <script src="../../legacy/js/students.js"></script>
+<script src="../../legacy/js/native-live-notes.js"></script>
 <script>
 const groups=[{id:'sample-group',name:'Sample group'}], lessonMembers=[];
 const lessons=[
@@ -41,7 +42,7 @@ const lessons=[
  {id:'future',student_id:'1',date:'2026-12-28',time:'11:00',status:'scheduled',price:40}
 ];
 const charge=new Set(['conducted']);
-const displayTime=t=>t;
+const displayTime=t=>t,historyMaterialTitle=t=>t,historyDateLabel=d=>d;
 const statusClass={conducted:"bg-emerald-50",scheduled:"bg-slate-50"},statusLabels={conducted:"Completed",scheduled:"Scheduled"};
 const getTeacherTimezone=()=>"UTC",dateTimePartsInTimezone=date=>({date:date.toISOString().slice(0,10),time:date.toISOString().slice(11,16)});
 const lessonEndTimestamp=l=>Date.parse(l.date+'T'+l.time+':00Z');
@@ -72,7 +73,12 @@ const supabaseClient={
  auth:{getUser:async()=>({data:{user:{id:'demo-teacher'}}}),getSession:async()=>({data:{session:{user:{id:'demo-teacher'},access_token:'preview-only'}}})},
  functions:{invoke:async()=>({})},
  from(table){
-  const q={select(){return q},eq(){return q},order(){return q},then(resolve){resolve({data:table==='teaching_lesson_plans'?[{id:'plan',body:plan}]:[]});}};
+  let ids=[];
+  const q={select(){return q},eq(){return q},order(){return q},in(_key,values){ids=values;return q;},then(resolve){
+   const data=table==='teaching_lesson_plans'?[{id:'plan',body:plan}]:
+    table==='calendar_live_notes'?ids.filter(id=>['last','older'].includes(id)).map(id=>({lesson_id:id,plain:'Sample lesson notes',title:id==='last'?'Latest notes':'Earlier notes'})):[];
+   resolve({data});
+  }};
   return q;
  }
 };

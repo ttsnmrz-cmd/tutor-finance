@@ -21,6 +21,23 @@ test('student card starts with Homework and exposes payment and latest conducted
       assert.doesNotMatch(await tabs.innerText(),/Overview/);
       await detail.getByText('Practise your introduction').waitFor();
       await detail.getByText('Submitted',{exact:true}).waitFor();
+      async function assertDividers(list){
+        const {border,first,last,separation}=await list.evaluate(el=>{
+          const x=el.firstElementChild,y=x?.nextElementSibling;
+          return {border:getComputedStyle(el).borderTopWidth,first:getComputedStyle(x).borderBottomWidth,last:getComputedStyle(el.lastElementChild).borderBottomWidth,
+            separation:y.getBoundingClientRect().top-x.getBoundingClientRect().bottom};
+        });
+        assert.deepEqual({border,first,last,separation},{border:'1px',first:'1px',last:'0px',separation:0});
+      }
+      await assertDividers(page.locator('#students-list'));
+      await assertDividers(detail.locator('#native-homework-panel .native-divided-list'));
+      const more=detail.locator('[data-manage="demo-hw-1"]');
+      const manageInside=await more.evaluate(b=>{
+        const row=b.closest('.pp-homework-list-row').getBoundingClientRect(), br=b.getBoundingClientRect();
+        return br.left>=row.left&&br.right<=row.right&&Math.abs((br.top+br.bottom-row.top-row.bottom)/2)<1;
+      });
+      assert.equal(manageInside,true);
+      assert.match(await more.getAttribute('aria-label'),/Practise your introduction/);
       assert.deepEqual(await page.evaluate(()=>window.previewHomeworkCalls),['eq.1']);
       await detail.locator('[data-assign]').click();
       await page.locator('dialog.pp-homework-assign[open]').getByRole('heading',{name:'Assign homework'}).waitFor();
@@ -40,6 +57,7 @@ test('student card starts with Homework and exposes payment and latest conducted
       await form.getByRole('button',{name:'Add payment'}).click();
       await detail.getByText('+15.5 BYN',{exact:true}).waitFor();
       await detail.getByText('+40 BYN',{exact:true}).waitFor();
+      await assertDividers(detail.locator('.native-history-scroll'));
       assert.equal(await form.getByLabel('Amount').inputValue(),'');
       const [saved]=await page.evaluate(()=>window.previewPaymentCalls);
       assert.equal(saved.p_amount,15.5);
@@ -53,6 +71,7 @@ test('student card starts with Homework and exposes payment and latest conducted
       await page.getByRole('dialog').getByText('2026-12-21',{exact:true}).waitFor();
       await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
       assert.match(await detail.locator('.native-history-scroll').innerText(),/2026-12-19/);
+      await assertDividers(detail.locator('.native-history-scroll'));
       const filter=detail.locator('summary[aria-label="Lesson filters"]');
       const dateFilter=detail.getByRole('combobox',{name:'Filter lesson dates'});
       const statusFilter=detail.getByRole('combobox',{name:'Filter lesson status'});
@@ -78,6 +97,12 @@ test('student card starts with Homework and exposes payment and latest conducted
       assert.equal(await detail.locator('.native-lesson-filter-count').count(),0);
       await detail.locator('.native-student-completed').click();
       assert.equal(await dateFilter.isVisible(),false);
+      await tabs.getByRole('button',{name:'Notes'}).click();
+      const notesList=detail.locator('#native-live-notes .native-divided-list').first();
+      await notesList.getByRole('button').first().waitFor();
+      await assertDividers(notesList);
+      await notesList.getByRole('button').last().click();
+      await detail.getByText('Earlier notes',{exact:true}).waitFor();
       await page.locator('#students-list [data-student-id="2"] button').click();
       await detail.getByText('No homework assigned',{exact:true}).waitFor();
       assert.equal(await detail.locator('[data-quick-report]').count(),0);
