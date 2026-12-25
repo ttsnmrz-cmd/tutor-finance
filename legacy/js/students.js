@@ -1716,9 +1716,31 @@ async function openNativeHomeworkReview(studentId,assignmentId){
  d.classList.add('pp-homework-review');header.className='pp-homework-heading';actions.append(close,sendBack,accept);d.append(style,header,message,host);document.body.append(d);
  let cleanup,observer,waitTimer;d.addEventListener('close',()=>{clearTimeout(waitTimer);observer?.disconnect();cleanup?.();d.remove();},{once:true});d.showModal();
  try{
-  const rows=await db('/homework_assignments?select=id,title,status,material_snapshot,answers,teacher_feedback&student_id=eq.'+encodeURIComponent(studentId)+'&id=eq.'+encodeURIComponent(assignmentId),{headers});
+  const rows=await db('/homework_assignments?select=id,title,status,material_snapshot,answers,teacher_feedback,first_in_progress_at,submitted_at&student_id=eq.'+encodeURIComponent(studentId)+'&id=eq.'+encodeURIComponent(assignmentId),{headers});
   const row=rows?.[0];if(!row)throw Error(tr('Homework not found','Задание не найдено'));if(!d.open)return;
   title.textContent=row.title+' › '+tr('Homework review','Проверка домашней работы');
+  const stamps=[
+   [row.first_in_progress_at,msg('homework.inProgressSince','In progress since','В работе с')],
+   [row.submitted_at,msg('homework.submittedAt','Submitted at','Сдана в')]
+  ].filter(([value])=>value&&Number.isFinite(Date.parse(value)));
+  if(stamps.length){
+   const zone=typeof getTeacherTimezone==='function'?getTeacherTimezone():undefined;
+   const locale=window.getLanguage?.()||'ru';
+   const day=new Intl.DateTimeFormat(locale,{timeZone:zone,dateStyle:'short'});
+   const clock=new Intl.DateTimeFormat(locale,{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+   const showDate=new Set(stamps.map(([value])=>day.format(new Date(value)))).size>1;
+   const times=document.createElement('small');
+   times.className='pp-homework-review-times';
+   times.style.cssText='display:block;font-size:14px;font-weight:400;line-height:1.5';
+   for(const [value,label] of stamps){
+    const time=document.createElement('time'),date=new Date(value);
+    time.dateTime=value;time.title=day.format(date);
+    time.textContent=label+' '+clock.format(date)+(showDate?' ('+time.title+')':'');
+    if(times.childElementCount)times.append(' · ');
+    times.append(time);
+   }
+   title.append(times);
+  }
   const canAccept=row.status==='submitted',canReturn=['submitted','reviewed'].includes(row.status);
   accept.disabled=!canAccept;sendBack.disabled=!canReturn;accept.hidden=!canAccept;sendBack.hidden=!canReturn;
   const states={assigned:['homework.assigned','Assigned','Назначено'],in_progress:['homework.inProgress','In progress','В работе'],submitted:['homework.submitted','Submitted','Сдано']};
