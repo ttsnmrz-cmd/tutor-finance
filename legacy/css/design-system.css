@@ -2388,3 +2388,14 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-builder button.prima
  font:600 15px/1.35 var(--pp-ui-font,sans-serif);max-width:65vw;overflow-wrap:anywhere;
  pointer-events:none;box-shadow:0 4px 18px #0002;
 }
+
+/* Authoring and its local preview only. Keep toolbar icons, menus and answer
+   options outside the text-action family, including on narrow screens. */
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-builder-surface]
+:is(.mb-builder-header-actions, .mb-builder-bottom-actions, .mb-preview-tools-row,
+    .mb-dialog-actions, .mb-check-actions, .mb-inline-check, .mb-image-label-actions,
+    .mb-tf-editor, .mb-inline-form-actions) > button:not(:has(svg, img), [aria-haspopup], [aria-label], [aria-expanded]),
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-builder-surface]
+:is(.mb-teacher-prompts-button, .pp-import-validate) {
+  border-radius: var(--pp-ui-radius-control) !important;
+}

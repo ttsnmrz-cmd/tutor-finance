@@ -43,6 +43,7 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Start with the existing equivalent action/component. Preserve its role and visual hierarchy. The existing violet Save and mustard Edit choices patterns are both valid; System Health's daily snapshot action is intentionally mustard.
 - Approved mustard buttons use white text (not charcoal), #A66B00 normal, #8C5900 hover and existing pressed/border behavior above. Do not use a lighter yellow hover with white text.
 - Secondary buttons use existing neutral/theme-aware control styles. Destructive actions use existing destructive styling and appropriate confirmation; don't repurpose an accent color.
+- Builder and its local Preview share the 12px `--pp-ui-radius-control` for text actions, matching the white JSON validation button. Compact icons, menus, answer choices and live Classroom keep their own shapes.
 - Match the surrounding control family's height, padding, font, corner radius, icon size and disabled/focus/loading states. Compact toolbar controls can differ in size from full-size dialog actions, but should not invent another palette.
 - Reuse shared shadow tokens (including the existing pp-gold-rest-shadow, pp-gold-hover-shadow and pp-gold-active-shadow) and focus tokens. Do not introduce heavy drop shadows or apply one-off global overrides.
 - Give Exchange import errors a red-tinted background. Keep the copy action outside the tinted message. In lesson content, the text color control also gives the selected text bold weight in both themes.
