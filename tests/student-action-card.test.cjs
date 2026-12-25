@@ -34,7 +34,8 @@ test('student card starts with Homework and exposes payment and latest conducted
       const more=detail.locator('[data-manage="demo-hw-1"]');
       const manageInside=await more.evaluate(b=>{
         const row=b.closest('.pp-homework-list-row').getBoundingClientRect(), br=b.getBoundingClientRect();
-        return br.left>=row.left&&br.right<=row.right&&Math.abs((br.top+br.bottom-row.top-row.bottom)/2)<1;
+        const badge=b.closest('.pp-homework-list-row').querySelector('.pp-homework-state').getBoundingClientRect();
+        return br.left>=row.left&&br.right<=row.right&&Math.abs((br.top+br.bottom-badge.top-badge.bottom)/2)<1;
       });
       assert.equal(manageInside,true);
       assert.match(await more.getAttribute('aria-label'),/Practise your introduction/);
@@ -110,4 +111,110 @@ test('student card starts with Homework and exposes payment and latest conducted
       await page.close();
     }
   } finally {await browser.close()}
+});
+
+test('student card keeps its header, navigation and homework columns stable', {skip:!process.env.CHROME_BIN}, async()=>{
+  const {chromium}=require('playwright-core');
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--allow-file-access-from-files']});
+  try {
+    for(const [width,lang,scale] of [[1280,'ru',16],[820,'pl',16],[820,'ru',16],[390,'en',16],[320,'ru',16],[320,'ru',20]]){
+      const page=await browser.newPage({viewport:{width,height:900}});
+      page.setDefaultTimeout(4000);
+      await page.goto(process.env.PP_STUDENT_CARD_URL||fixture.href);
+      await page.addStyleTag({path:path.resolve(__dirname,'../legacy/classroom-assets/classroom.css')});
+      await page.addScriptTag({path:path.resolve(__dirname,'../legacy/classroom-assets/classroom.js')});
+      await page.evaluate(({lang,scale})=>{
+        supabaseClient.rpc=async(name,args)=>{
+          if(name!=='diagnostic_teacher'||args.p_action!=='history')throw Error('Unexpected RPC');
+          return {data:[{id:'sample',title:'Placement',assignedAt:'2026-12-24',status:'assigned',topics:[]}]};
+        };
+        document.documentElement.style.fontSize=scale+'px';
+        window.setLanguage(lang);
+        homeworkRows.splice(0,homeworkRows.length,...['assigned','returned','submitted','reviewed','in_progress'].map((status,i)=>({
+          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):i===2?'Разговор на стойке регистрации в гостинице '.repeat(3):'Demo',status,assigned_at:(new Date().getUTCFullYear()-(i===1?1:0))+'-12-22'
+        })));
+        openPreviewStudents();
+      },{lang,scale});
+      if(width===820&&lang==='ru')await page.addStyleTag({content:'#native-student-detail {--pp-ui-caption:1rem}'});
+      const detail=page.locator('#native-student-detail');
+      for(const theme of ['dark','light']){
+        await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+        let baseline,homeworkBadge;
+        const badgeStyle=el=>{
+          const css=getComputedStyle(el);
+          return [css.height,css.borderRadius,css.fontFamily,css.fontSize,css.fontWeight,css.lineHeight,css.padding,css.borderWidth];
+        };
+        for(let i=0;i<5;i++){
+          await detail.locator('.native-detail-tabs button').nth(i).click();
+          if(i===0)homeworkBadge=await detail.locator('.pp-homework-state').first().evaluate(badgeStyle);
+          if(i===1){
+            const badges=await detail.locator('.native-history-status').all();
+            assert.ok(badges.length>=2);
+            for(const badge of badges)assert.deepEqual(await badge.evaluate(badgeStyle),homeworkBadge,lang+' '+theme+' '+width);
+          }
+          if(i===4)await detail.locator('.pp-diagnostic-history-row h4').waitFor();
+          const geometry=await detail.evaluate(async el=>{
+            await document.fonts.ready;
+            return [...el.querySelectorAll('.native-selected-heading,.native-detail-tabs button')].map(node=>{
+              const r=node.getBoundingClientRect(),s=getComputedStyle(node);
+              const tabs=node.closest('.native-detail-tabs');
+              return [Math.round(r.left+(tabs?.scrollLeft||0)),r.top+scrollY,r.width,r.height,s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight];
+            });
+          });
+          assert.equal(new Set(geometry.slice(1).map(g=>g[1])).size,1);
+          await page.waitForFunction(()=>{
+            const b=document.querySelector('.native-detail-tabs .is-active');
+            const r=b.getBoundingClientRect(),nav=b.parentElement.getBoundingClientRect();
+            return r.left>=nav.left-1&&r.right<=nav.right+1;
+          });
+          baseline??=geometry;
+          assert.deepEqual(geometry,baseline,lang+' '+theme+' tab '+i);
+          if(i)continue;
+          await detail.locator('.pp-homework-state').first().waitFor();
+          const intervals=detail.locator('.pp-homework-interval');
+          assert.deepEqual(await intervals.allTextContents(),Array(5).fill('—'));
+          assert.equal(await intervals.first().isVisible(),width>500);
+          const dates=await detail.locator('.pp-homework-date').allTextContents();
+          const expected={ru:'22 дек',pl:'22 gru',en:'22 Dec'}[lang];
+          assert.equal(dates[0],expected);
+          assert.equal(dates[1],expected+' '+(new Date().getUTCFullYear()-1));
+          const rows=await detail.locator('.pp-homework-list-row').evaluateAll(nodes=>nodes.map(node=>{
+            const box=selector=>node.querySelector(selector).getBoundingClientRect();
+            const badge=node.querySelector('.pp-homework-state'),s=getComputedStyle(badge);
+            const {left,width,height}=box('.pp-homework-state');
+            const date=box('.pp-homework-date');
+            const aligned=Math.abs(date.y+date.height/2-box('.pp-homework-state').y-height/2)<1;
+            const button=node.querySelector('.pp-homework-row'),style=getComputedStyle(button);
+            const compact=box('.pp-homework-interval').width===0;
+            const spacing=style.paddingTop===(compact?'14px':'16px')&&style.paddingBottom===style.paddingTop&&
+              (compact||style.columnGap==='14px')&&button.offsetHeight>=58;
+            const semibold=getComputedStyle(node.querySelector('.pp-homework-title')).fontWeight==='600';
+            const label=document.createRange();label.selectNodeContents(badge);
+            return {spacing,semibold,aligned:aligned&&label.getClientRects().length===1,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
+              centered:s.justifyContent==='center'&&s.alignItems==='center',
+              fits:[node,...node.querySelectorAll('button,span,strong')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)};
+          }));
+          if(width===820&&lang==='ru'){
+            const title=detail.locator('.pp-homework-title').nth(2);
+            const lines=await title.evaluate(el=>{
+              const range=document.createRange();
+              range.selectNodeContents(el);
+              return range.getClientRects().length;
+            });
+            assert.ok(lines>1,'Long homework titles must wrap at tablet width');
+          }
+          assert.equal(rows.length,5);
+          assert.ok(new Set(rows.map(row=>row.width)).size>1);
+          for(const row of rows){
+            assert.deepEqual(row,{...rows[0],width:row.width},JSON.stringify({width,row}));
+            assert.ok(row.spacing&&row.semibold);
+            assert.ok(row.aligned&&row.filled&&row.fits&&row.centered,JSON.stringify({width,row}));
+          }
+        }
+        assert.equal(baseline[1][5],scale*13/16+'px');
+        assert.match(baseline[1][4],/Source Sans 3/);
+      }
+      await page.close();
+    }
+  }finally{await browser.close();}
 });

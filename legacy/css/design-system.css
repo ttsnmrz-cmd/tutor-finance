@@ -7,6 +7,10 @@
   --pp-ui-radius-card: 16px;
   --pp-ui-radius-control: 12px;
   --pp-ui-gap: 16px;
+  --pp-ui-caption: .75rem;
+  --pp-ui-control: .8125rem;
+  --pp-ui-section: .9375rem;
+  --pp-ui-heading: 1.5625rem;
   --pp-ui-accent:#D99B26;
   --pp-ui-accent-hover:#C48918;
   --pp-ui-focus:#a98fc5;
@@ -2183,9 +2187,38 @@ html[data-theme] #teacher-app #native-student-detail {
   max-inline-size: 100%;
   box-sizing: border-box;
 }
+/* Student card chrome only. Exercise and review readers own their text scale. */
+#teacher-app #native-student-detail {
+  font-family: var(--pp-ui-font);
+  line-height: 1.4;
+}
+#teacher-app #native-student-detail .native-selected-heading,
+#teacher-app #native-student-detail .native-section-heading {flex-wrap: wrap}
+#teacher-app #native-student-detail .native-student-identity > div {min-width: 0; overflow-wrap: anywhere}
+#teacher-app #native-student-detail .native-selected-heading h2 {
+  font-size: var(--pp-ui-heading);
+  line-height: 1.2;
+}
+#teacher-app #native-student-detail :is(.native-section-heading h3,#native-live-notes h3,.native-last-lesson-report strong,.pp-diagnostic-history-row h4) {
+  font-size: var(--pp-ui-section);
+  font-weight: 700;
+  line-height: 1.3;
+}
+#teacher-app #native-student-detail :is(.native-selected-heading p,.native-payment-stats span,.pp-homework-date,.pp-homework-state,.pp-diagnostic-meta,.native-last-lesson-report span) {
+  font-size: var(--pp-ui-caption);
+  line-height: 1.3;
+}
+#teacher-app #native-student-detail :is(.native-history-row,.pp-student-lesson-row,.native-add-button,.native-quick-report,.native-inline-payment label,.native-student-completed,.pp-diagnostic-history-controls) {
+  font-family: var(--pp-ui-font);
+  font-size: var(--pp-ui-control);
+  line-height: 1.4;
+}
 html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   justify-content: flex-start !important;
   gap: 4px !important;
   margin-block: 12px 14px;
@@ -2193,13 +2226,17 @@ html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
   inline-size: 100%;
 }
 html[data-theme] #teacher-app #native-student-detail .native-detail-tabs button {
+  font-family: var(--pp-ui-font);
+  font-size: var(--pp-ui-control) !important;
+  font-weight: 650;
+  border-bottom-width: 2px !important;
   flex: 0 0 auto !important;
   min-inline-size: 0 !important;
   inline-size: auto !important;
-  max-inline-size: 100%;
+  max-inline-size: none;
   padding: 8px 10px !important;
   min-block-size: 36px;
-  white-space: normal !important;
+  white-space: nowrap !important;
   overflow-wrap: anywhere;
   line-height: 1.2;
 }
@@ -2241,8 +2278,6 @@ html[data-theme] #teacher-app #native-student-detail .native-detail-tabs button 
 #teacher-app #native-student-detail .pp-diagnostic-history-row h4 {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  font-size: 1rem;
-  font-weight: 650;
 }
 #teacher-app #native-student-detail .pp-diagnostic-history-score {
   color: var(--pp-violet-state-fg);

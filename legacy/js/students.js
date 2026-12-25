@@ -623,7 +623,16 @@ function renderNativeStudentDetail({lessonFilterFocus=null}={}){
       '<button type="submit" class="native-add-button" id="inline-payment-submit"><span data-student-message="students.addPayment">Add payment</span></button></form>'+
       '<div class="native-history-scroll native-divided-list">'+nativeStudentPaymentRows(s)+'</div>';
   }
+  const previousScroll=panel.querySelector('.native-detail-tabs')?.scrollLeft||0;
   panel.innerHTML=head+nav+'<div class="native-detail-body">'+content+'</div>';
+  const tabBar=panel.querySelector('.native-detail-tabs');
+  requestAnimationFrame(()=>{
+    if(!tabBar?.isConnected||tabBar.scrollWidth<=tabBar.clientWidth)return;
+    const active=tabBar.querySelector('.is-active');
+    if(!active)return;
+    const left=active.getBoundingClientRect().left-tabBar.getBoundingClientRect().left+tabBar.scrollLeft;
+    tabBar.scrollLeft=Math.min(left,Math.max(previousScroll,left+active.offsetWidth-tabBar.clientWidth));
+  });
   const paymentForm=panel.querySelector('#inline-payment-form');
   if(paymentForm){
     paymentForm.onsubmit=event=>{event.preventDefault();if(paymentForm.isConnected)void saveInlinePayment();};
@@ -1644,14 +1653,35 @@ function loadVisibleNativeStudentHomework(){
  delete panel.dataset.homeworkPending;
  void renderNativeHomework(studentId);
 }
+function homeworkListDateFormatter(){
+ const locale=window.getLanguage?.()||document.documentElement.lang||'en';
+ const zone=typeof getTeacherTimezone==='function'?getTeacherTimezone():undefined;
+ const options={year:'numeric',month:'short',day:'numeric'};
+ const local=new Intl.DateTimeFormat(locale,{...options,timeZone:zone});
+ const calendar=new Intl.DateTimeFormat(locale,{...options,timeZone:'UTC'});
+ const year=local.formatToParts(new Date()).find(part=>part.type==='year').value;
+ return value=>{
+  if(!value)return '—';
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return '—';
+  // Date-only values already represent calendar days. Timestamps use the teacher's zone.
+  const formatter=String(value).length===10?calendar:local;
+  const parts=Object.fromEntries(formatter.formatToParts(date).map(({type,value})=>[type,value]));
+  return parts.day+' '+parts.month.replace(/\.$/,'')+(parts.year===year?'':' '+parts.year);
+ };
+}
 async function renderNativeHomework(studentId){
  const panel=document.getElementById('native-homework-panel');if(!panel||panel.dataset.homeworkStudent!==String(studentId))return;
  const ru=document.documentElement.lang==='ru',tr=(en,rus)=>ru?rus:en;
  try{
   const rows=await db('/homework_assignments?select=id,title,status,assigned_at,instructions,material_plan_id,section_id,material_snapshot&unassigned_at=is.null&student_id=eq.'+encodeURIComponent(studentId)+'&order=assigned_at.desc',{headers});
   if(!panel.isConnected)return;
+  const formatDate=homeworkListDateFormatter();
+  const statusColors={assigned:'#96701d',in_progress:'#7860ae',submitted:'#3978ad',reviewed:'#36834f',returned:'#bd6445'};
+  const statusLabel=status=>window.ppSharedMessage?.('homework.'+(status==='in_progress'?'inProgress':status))??status;
+  const statusLabels=esc(Object.keys(statusColors).map(statusLabel).join('\n'));
   const moreLabel=esc(window.ppSharedMessage?.('trash.more')??tr('More actions','Другие действия'));
-  panel.innerHTML='<div class="native-section-heading"><h3>'+tr('Homework','Домашняя работа')+'</h3><button type="button" class="native-add-button" style="color:#fff!important" data-assign>+ '+tr('Assign homework','Назначить')+'</button></div><div class="native-history-scroll native-divided-list">'+(rows.map(r=>'<div class="pp-homework-list-row"><button type="button" data-homework-id="'+esc(r.id)+'" class="native-history-row pp-homework-row"><strong class="pp-homework-title">'+esc(r.title)+'</strong><span class="pp-homework-date">'+esc(String(r.assigned_at).slice(0,10))+'</span><span class="pp-homework-state" style="justify-self:end;font-size:11px;font-weight:600;padding:3px 8px;border:1px solid currentColor;border-radius:7px;color:'+({assigned:'#96701d',in_progress:'#7860ae',submitted:'#3978ad',reviewed:'#36834f',returned:'#bd6445'}[r.status]||'inherit')+'">'+esc(({assigned:tr('Assigned','Назначено'),in_progress:tr('In progress','В процессе'),submitted:tr('Submitted','Сдано'),reviewed:tr('Reviewed','Проверено'),returned:tr('Returned','На исправлении')})[r.status]||r.status)+'</span></button><button type="button" class="native-history-more" data-manage="'+esc(r.id)+'" aria-label="'+moreLabel+' · '+esc(r.title)+'" title="'+moreLabel+'"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h.2M12 12h.2M19 12h.2"></path></svg></button></div>').join('')||'<p class="native-history-empty">'+tr('No homework assigned','Нет домашних заданий')+'</p>')+'</div>';
+  panel.innerHTML='<div class="native-section-heading"><h3>'+tr('Homework','Домашняя работа')+'</h3><button type="button" class="native-add-button" style="color:#fff!important" data-assign>+ '+tr('Assign homework','Назначить')+'</button></div><div class="native-history-scroll native-divided-list">'+(rows.map(r=>'<div class="pp-homework-list-row"><button type="button" data-homework-id="'+esc(r.id)+'" class="native-history-row pp-homework-row" data-status-labels="'+statusLabels+'"><strong class="pp-homework-title">'+esc(r.title)+'</strong><span class="pp-homework-interval">—</span><span class="pp-homework-date">'+esc(formatDate(r.assigned_at))+'</span><span class="pp-homework-state" style="--hw-ink:'+(statusColors[r.status]||'var(--text-secondary)')+'">'+esc(statusLabel(r.status))+'</span></button><button type="button" class="native-history-more" data-manage="'+esc(r.id)+'" aria-label="'+moreLabel+' · '+esc(r.title)+'" title="'+moreLabel+'"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h.2M12 12h.2M19 12h.2"></path></svg></button></div>').join('')||'<p class="native-history-empty">'+tr('No homework assigned','Нет домашних заданий')+'</p>')+'</div>';
   panel.querySelector('[data-assign]').onclick=()=>openNativeHomeworkAssign(studentId);
   panel.querySelectorAll('[data-manage]').forEach(b=>b.onclick=()=>openHomeworkManage(studentId,rows.find(r=>r.id===b.dataset.manage))); 
   panel.querySelectorAll('[data-homework-id]').forEach(b=>b.onclick=()=>openNativeHomeworkReview(studentId,b.dataset.homeworkId));
