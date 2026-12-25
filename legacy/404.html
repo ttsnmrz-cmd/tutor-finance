@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="/css/style.css?v=20261122-materials1">
+<link rel="stylesheet" href="/css/design-system.css?v=profile677">
 <style id="student-lesson-controls">.student-lessons-scroll{max-height:294px;overflow-y:auto;scroll-behavior:smooth;padding-right:4px}.student-lessons-scroll::-webkit-scrollbar{width:5px}.student-lessons-scroll::-webkit-scrollbar-thumb{background:#c9c2d2;border-radius:99px}.student-attendance-menu{min-width:250px}</style></head>
 <body class="text-slate-800 min-h-screen">
 <div id="student-public-view" class="hidden max-w-3xl mx-auto p-4">
@@ -40,7 +41,7 @@
 <div id="profile-menu" class="hidden profile-menu-dropdown absolute right-0 top-full mt-2 z-50 app-card rounded-2xl p-2 w-56 shadow-xl">
 <div class="px-3 py-2 text-xs text-slate-500 font-semibold" data-profile-heading>Профиль и настройки</div>
 <div class="profile-menu-row"><span>Язык</span><select data-language-select class="pp-language-select" aria-label="Language"><option value="en">English</option><option value="ru">Русский</option><option value="pl">Polski</option></select></div>
-<button type="button" onclick="switchTab('settings');toggleProfileMenu()" class="profile-menu-item"><span>⚙️</span><span>Настройки</span></button>
+<button type="button" onclick="switchTab('settings',{settingsPanel:'settings-general'});toggleProfileMenu()" class="profile-menu-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Мой профиль</span></button>
 <button id="theme-toggle-button" type="button" onclick="toggleDarkMode()" class="profile-menu-item"><svg id="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><span id="theme-toggle-label">Тёмная тема</span></button>
 <button type="button" onclick="openHelp()" class="profile-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg><span>FAQ</span></button>
 
@@ -143,11 +144,11 @@
    <div class="rounded-2xl bg-indigo-50 p-4 text-sm"><b><span data-guide-message="guide.automaticCharges.title">Важно об автоматическом списании:</span></b> <span data-guide-message="guide.automaticCharges.body">ProfiProfit автоматически списывает стоимость занятия в соответствии с его статусом. Если урок перенесён или отменён без оплаты, измените статус на «Перенесено» или «Отменено — не списывать». Вносите платежи в систему, когда действительно получили деньги.</span></div>
    <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.students.title">5. Ученики и группы</span></h3><p><span data-guide-message="guide.students.card">Нажмите на карточку ученика, чтобы увидеть баланс, пополнения и историю занятий. Меню «⋮» позволяет изменить данные, включить ученика в группу, скопировать ссылку в личный кабинет, заархивировать или удалить ученика.</span></p><p class="mt-2"><span data-guide-message="guide.students.groups">У группы есть меню «⋮» для изменения названия или удаления группы. Удаление группы не удаляет карточки учеников. Список учеников можно сортировать, а архивных — показывать отдельным флажком.</span></p></section>
    <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.portal.title">6. Личный кабинет ученика</span></h3><p><span data-guide-message="guide.legacy.portal">В меню «⋮» ученика выберите «Ссылка для ученика» и отправьте её. Ученик сможет просматривать баланс, пополнения и занятия.</span></p></section>
-   <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.teacherTelegram.title">7. Как подключить Telegram преподавателю?</span></h3><ol class="list-decimal pl-5 space-y-1"><li><span data-guide-message="guide.teacherTelegram.settings">Откройте «Мой профиль» → «Уведомления» → «Telegram преподавателя».</span></li><li><span data-guide-message="guide.teacherTelegram.connect">Нажмите «Создать ссылку подключения» и откройте её в Telegram.</span></li><li><span data-guide-message="guide.teacherTelegram.press">Нажмите</span> <b><span data-guide-message="guide.telegram.start">Start</span></b><span data-guide-message="guide.teacherTelegram.connected">. После этого в настройках ProfiProfit должен появиться статус «Подключён».</span></li></ol><p class="mt-2"><span data-guide-message="guide.legacy.teacherTelegram">После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать своё имя пользователя в Telegram в настройках.</span></p></section>
+   <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.teacherTelegram.title">7. Как подключить Telegram преподавателю?</span></h3><ol class="list-decimal pl-5 space-y-1"><li><span data-guide-message="guide.teacherTelegram.settings">Откройте «Мой профиль» → «Уведомления» → «Уведомления в Telegram».</span></li><li><span data-guide-message="guide.teacherTelegram.connect">Нажмите «Создать ссылку подключения» и откройте её в Telegram.</span></li><li><span data-guide-message="guide.teacherTelegram.press">Нажмите</span> <b><span data-guide-message="guide.telegram.start">Start</span></b><span data-guide-message="guide.teacherTelegram.connected">. После этого в настройках ProfiProfit должен появиться статус «Подключён».</span></li></ol><p class="mt-2"><span data-guide-message="guide.legacy.teacherTelegram">После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать своё имя пользователя в Telegram в настройках.</span></p></section>
    <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.studentTelegram.title">8. Как подключить Telegram ученику?</span></h3><ol class="list-decimal pl-5 space-y-1"><li><span data-guide-message="guide.studentTelegram.card">Откройте карточку ученика в разделе «Ученики».</span></li><li><span data-guide-message="guide.studentTelegram.share">В блоке «Telegram-уведомления» нажмите «Скопировать ссылку для подключения Telegram» и отправьте её ученику.</span></li><li><span data-guide-message="guide.studentTelegram.press">Ученик открывает персональную ссылку, переходит в бот ProfiProfit и нажимает</span> <b><span data-guide-message="guide.telegram.start">Start</span></b><span data-guide-message="guide.punctuation.period">.</span></li><li><span data-guide-message="guide.studentTelegram.connected">После подключения в карточке появится статус Telegram. Ученик должен подключить бота сам — одного имени пользователя недостаточно.</span></li></ol><p class="mt-2"><a href="https://t.me/ProfiProfitMonitorBot" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color:inherit"><span data-guide-message="guide.telegram.openBot">Открыть Telegram-бота ProfiProfit</span></a><span data-guide-message="guide.punctuation.period">.</span></p></section>
    <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.notifications.title">9. Какие уведомления отправляет Telegram?</span></h3><ul class="list-disc pl-5 space-y-1"><li><b><span data-guide-message="guide.notifications.reminders">Напоминания о занятиях:</span></b> <span data-guide-message="guide.notifications.remindersBody">ученику можно включить сообщения за 1 час и за 10 минут до урока.</span></li><li><b><span data-guide-message="guide.notifications.changes">Переносы и отмены:</span></b> <span data-guide-message="guide.notifications.changesBody">ученик получает уведомление об изменении или удалении занятия, если включён соответствующий переключатель.</span></li><li><b><span data-guide-message="guide.notifications.payments">Оплаты:</span></b> <span data-guide-message="guide.notifications.paymentsBody">ученик получает сообщение о поступившей оплате, если включено уведомление об оплатах. Преподаватель с подключённым Telegram также получает уведомление.</span></li><li><b><span data-guide-message="guide.notifications.balance">Баланс:</span></b> <span data-guide-message="guide.notifications.balanceBody">бот сообщает о низком или отрицательном балансе. Преподаватель также получает предупреждения о задолженности перед предстоящим занятием.</span></li><li><b><span data-guide-message="guide.notifications.messages">Сообщения:</span></b> <span data-guide-message="guide.notifications.messagesBody">ученик может написать преподавателю через бота. Ответьте на пересланное сообщение в Telegram функцией «Ответить» — бот передаст ответ ученику.</span></li></ul><p class="mt-2"><span data-guide-message="guide.notifications.settings">Настройки напоминаний, изменений расписания и оплат находятся в карточке конкретного ученика. Преподавательские уведомления отправляются на подключённый Telegram преподавателя.</span></p></section>
    <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.disconnect.title">10. Как отключить Telegram?</span></h3><p><span data-guide-message="guide.disconnect.command">Ученик может отправить боту команду</span> <b><span data-guide-message="guide.disconnect.stop">/stop</span></b> <span data-guide-message="guide.disconnect.or">или</span> <b><span data-guide-message="guide.disconnect.disconnect">/disconnect</span></b><span data-guide-message="guide.disconnect.reconnect">, чтобы отключить уведомления. Чтобы снова подключиться, используйте персональную ссылку из карточки ученика.</span></p></section>
-   <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.settings.title">11. Настройки</span></h3><p><span data-guide-message="guide.legacy.settings">В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.</span></p></section>
+   <section><h3 class="font-bold text-lg mb-2"><span data-guide-message="guide.settings.title">11. Мой профиль</span></h3><p><span data-guide-message="guide.legacy.settings">В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.</span></p></section>
   </div>
   <div class="flex justify-end mt-6"><button type="button" onclick="closeHelp()" class="primary-btn rounded-xl px-5 py-2 font-semibold"><span data-guide-message="guide.gotIt">Понятно</span></button></div>
  </div>
@@ -158,39 +159,107 @@
   <div class="flex items-center justify-between gap-3 mb-5"><div><h2 class="text-2xl font-bold">Администрирование ProfiProfit</h2><p class="text-sm text-slate-500 mt-1">Регистрации и активность учителей</p></div><button onclick="loadPlatformAdminDashboard()" class="px-3 py-2 rounded-xl bg-slate-100 font-semibold text-sm">Обновить</button></div>
   <div id="platform-admin-content"><p class="text-sm text-slate-500">Загрузка…</p></div>
 </section>
-<section id="tab-settings" class="hidden space-y-5">
-  <div><h2 class="text-2xl font-bold">Настройки</h2><p class="text-sm text-slate-500 mt-1">Настройте ProfiProfit под свой часовой пояс и рабочий процесс.</p></div>
-  <section class="app-card rounded-3xl p-5 md:p-6 space-y-4">
-    <div><h3 class="text-lg font-bold">Основные настройки</h3><p class="text-sm text-slate-500 mt-1">Эти параметры влияют на отображение расписания и сумм.</p></div>
-    <div class="grid md:grid-cols-2 gap-4">
-      <label class="text-sm font-semibold">Имя преподавателя<div class="flex gap-2 mt-1"><input id="teacher-display-name" type="text" maxlength="80" placeholder="Например, Татьяна" class="soft-input min-w-0 flex-1 rounded-xl px-3 py-2" autocomplete="name"><button type="button" onclick="saveTeacherDisplayName()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Сохранить</button></div><span class="block text-xs text-slate-500 font-normal mt-1">Это имя будет отображаться в приветствии на главной странице.</span></label>
-      <label class="text-sm font-semibold">Часовой пояс преподавателя<select id="teacher-timezone-select" onchange="setTeacherTimezone(this.value)" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><option value="Europe/Minsk">Минск</option><option value="Europe/Riga">Рига</option><option value="Europe/Warsaw">Варшава</option><option value="Europe/Vilnius">Вильнюс</option><option value="Europe/Berlin">Берлин</option><option value="Europe/London">Лондон</option><option value="America/New_York">Нью-Йорк</option><option value="America/Los_Angeles">Лос-Анджелес</option><option value="UTC">UTC</option></select></label>
-      <label class="text-sm font-semibold"><span id="currency-label">Валюта</span><select id="currency-select" onchange="setCurrency(this.value)" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><option value="BYN">BYN</option><option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="PLN">PLN</option></select><span class="block text-xs text-slate-500 font-normal mt-1">Меняется только обозначение валюты, конвертации сумм нет.</span></label>
-    </div>
+<section id="tab-settings" class="hidden app-card">
+  <div class="profile-row profile-between">
+    <h2 id="settings-heading" class="text-2xl font-bold">Мой профиль</h2>
+    <button class="profile-guide" type="button" onclick="openHelp()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17h.01"/></svg><span>Инструкция по ProfiProfit</span></button>
+  </div>
+  <div role="tablist" aria-labelledby="settings-heading" class="pp-settings-tabs">
+    <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-general" aria-selected="true">Общие</button>
+    <button type="button" role="tab" id="settings-tab-notifications" aria-controls="settings-notifications" aria-selected="false" tabindex="-1">Уведомления</button>
+    <button type="button" role="tab" id="settings-tab-plan" aria-controls="settings-plan" aria-selected="false" tabindex="-1">План и лимиты</button>
+  </div>
+  <div role="tabpanel" id="settings-general" aria-labelledby="settings-tab-general">
+    <section class="profile-card">
+      <h3>Основные настройки</h3>
+      <div class="profile-fields">
+        <label>Имя преподавателя<input id="teacher-display-name" type="text" maxlength="80" placeholder="Например, Татьяна" class="soft-input" autocomplete="name"></label>
+        <label>Часовой пояс<select id="teacher-timezone-select" onchange="setTeacherTimezone(this.value)" class="soft-input"><option value="Europe/Minsk">Минск</option><option value="Europe/Riga">Рига</option><option value="Europe/Warsaw">Варшава</option><option value="Europe/Vilnius">Вильнюс</option><option value="Europe/Berlin">Берлин</option><option value="Europe/London">Лондон</option><option value="America/New_York">Нью-Йорк</option><option value="America/Los_Angeles">Лос-Анджелес</option><option value="UTC">UTC</option></select></label>
+        <label><span id="currency-label">Валюта</span><select id="currency-select" onchange="setCurrency(this.value)" class="soft-input"><option value="BYN">BYN</option><option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="PLN">PLN</option></select></label>
+        <label>Длительность<span class="profile-minutes"><input id="teacher-lesson-duration" type="number" min="15" max="90" step="5" required value="60" class="soft-input"><span>мин</span></span></label>
+      </div>
+      <p class="profile-note">Смена валюты не конвертирует суммы. Длительность применяется к новым урокам и пакетам для ИИ в этом браузере.</p>
+      <div class="profile-row profile-end"><button type="button" onclick="saveTeacherDisplayName()" class="primary-btn">Сохранить</button></div>
+    </section>
+  <section id="teacher-ai-settings" class="profile-card">
+    <h3><span aria-hidden="true" class="profile-icon">✦</span><label for="teacher-ai-rules" data-ai-message="importAI.rules">Мои правила для ИИ</label></h3>
+    <p class="profile-note">Укажите требования к урокам и упражнениям. Не добавляйте данные учеников.</p>
+    <details id="teacher-ai-preview" class="text-sm">
+      <summary class="cursor-pointer font-semibold" data-ai-message="importAI.showExample">Показать пример</summary>
+      <p id="teacher-ai-hint" class="text-sm text-slate-500" data-ai-message="importAI.description">Опишите, как ИИ должен составлять уроки и упражнения. Ваши правила автоматически добавятся в скачанный файл и скопированный текст. По ссылке доступна только общая инструкция. Правила сохраняются в вашем аккаунте и доступны на всех устройствах. Чтобы отключить их, очистите поле и сохраните. Не указывайте данные учеников.</p>
+      <p id="teacher-ai-example" style="white-space:pre-line" class="my-3 leading-relaxed" data-ai-message="importAI.example">В Teacher Notes начинай с короткой фразы, которую я могу сказать ученику вслух. Не повторяй название задания и не дублируй ответы, доступные через Hint.
+Пиши инструкцию к упражнению жирным. Первое задание начинай сразу на следующей строке, без пустой строки.
+Раскладывай Vocabulary List по четырём колонкам, если позволяет ширина экрана.</p>
+      <button id="teacher-ai-insert" type="button" disabled class="border rounded-xl px-3 py-2 font-semibold" data-ai-message="importAI.insertExample">Вставить пример</button>
+    </details>
+    <textarea id="teacher-ai-rules" placeholder="Добавьте правила для ИИ…" rows="4" disabled autocomplete="off" aria-describedby="teacher-ai-hint" class="soft-input w-full rounded-xl px-3 py-2"></textarea>
+    <div class="profile-row profile-end"><button id="teacher-ai-save" type="button" disabled class="primary-btn rounded-xl px-4 py-2 font-semibold" data-ai-message="settings.save">Сохранить</button><span id="teacher-ai-status" role="status" class="text-sm"></span></div>
   </section>
-  <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
-    <div><h3 class="text-lg font-bold">Контакт для учеников</h3><p class="text-sm text-slate-500 mt-1">Укажите Telegram username, чтобы ученики могли связаться с вами. Контакт будет добавляться в подходящие уведомления бота. Поле необязательное.</p></div>
-    <label class="block text-sm font-semibold">Telegram username<div class="flex gap-2 mt-1"><input id="teacher-telegram-username" type="text" placeholder="@username" class="soft-input min-w-0 flex-1 rounded-xl px-3 py-2" autocomplete="off"><button type="button" onclick="saveTeacherTelegramUsername()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Сохранить</button></div></label>
+  <section class="profile-card">
+    <h3 class="text-lg font-bold">Таймер урока</h3>
+    <label class="pp-timer-autostart-label"><input id="teacher-timer-autostart" type="checkbox" checked><span>Автоматически запускать таймер с началом урока</span></label>
+    <p class="text-sm text-slate-500">Настройка действует в этом браузере только для новых интерактивных занятий.</p>
   </section>
-  <section class="app-card rounded-3xl p-5 md:p-6 space-y-4">
-    <div><div class="flex items-center justify-between gap-3"><h3 class="text-lg font-bold">Telegram преподавателя</h3><span id="teacher-telegram-status" class="text-sm font-semibold text-amber-600">Проверяем…</span></div><p class="text-sm text-slate-500 mt-1">Подключи Telegram, чтобы ProfiProfit мог отправлять личные уведомления о занятиях и событиях в системе. Само подключение не включает ещё не запущенные типы уведомлений.</p></div>
-    <label class="block text-sm font-semibold"><span data-hw-label="label">Homework on Telegram</span>
-      <select id="homework-tg" class="soft-input w-full rounded-xl px-3 py-2">
+  </div>
+  <div role="tabpanel" id="settings-notifications" aria-labelledby="settings-tab-notifications" hidden>
+    <section class="profile-card">
+      <h3><label for="teacher-telegram-username">Контакт для учеников</label></h3>
+      <p class="profile-note">Ваше имя пользователя в Telegram для связи с учениками. Необязательно.</p>
+      <div class="profile-row profile-contact"><input id="teacher-telegram-username" type="text" placeholder="@username" class="soft-input" autocomplete="off"><button type="button" onclick="saveTeacherTelegramUsername()" class="primary-btn">Сохранить</button></div>
+    </section>
+    <section class="profile-card">
+      <div class="profile-row profile-between">
+        <h3><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 9 15M22 2l-7 20-6-7-7-6Z"/></svg><span>Уведомления в Telegram</span></h3>
+        <span id="teacher-telegram-status" role="status" class="profile-badge">Проверяем…</span>
+      </div>
+      <p class="profile-note">Получайте личные уведомления ProfiProfit в Telegram.</p>
+      <div class="profile-row">
+        <button id="teacher-telegram-connect" type="button" onclick="createTeacherTelegramLink()" class="primary-btn">Создать ссылку подключения</button>
+        <button id="teacher-telegram-copy" type="button" onclick="copyTeacherTelegramLink()" hidden>Скопировать ссылку</button>
+      </div>
+      <div class="profile-link">
+        <input id="teacher-telegram-link" readonly class="soft-input hidden" aria-labelledby="teacher-telegram-copy">
+        <p class="profile-note">Откройте ссылку в Telegram и нажмите Start. Затем обновите страницу, чтобы проверить подключение.</p>
+      </div>
+      <div class="profile-row profile-between profile-preference">
+        <div><label class="font-semibold" for="homework-tg" data-hw-label="label">Язык уведомлений о домашних заданиях</label>
+          <p class="profile-note">Можно выбрать язык профиля или отключить эти сообщения.</p></div>
+        <div class="profile-row"><span id="homework-tg-feedback" role="status"></span>
+          <select id="homework-tg" onchange="saveTeacherTelegramUsername(true)" class="soft-input">
         <option value="" disabled selected>—</option>
         <option value="auto" data-hw-label="auto">Profile language</option>
         <option value="ru">Русский</option><option value="en">English</option><option value="pl">Polski</option>
         <option value="off" data-hw-label="off">Off</option>
       </select>
-    </label>
-    <button type="button" class="primary-btn rounded-xl px-4 py-2 font-semibold" onclick="saveTeacherTelegramUsername(true)" data-hw-label="save">Save</button>
-    <div class="space-y-2"><button id="teacher-telegram-connect" type="button" onclick="createTeacherTelegramLink()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Создать ссылку подключения</button><div class="flex gap-2"><input id="teacher-telegram-link" readonly class="soft-input hidden min-w-0 flex-1 rounded-xl px-3 py-2 text-xs"><button type="button" onclick="copyTeacherTelegramLink()" class="rounded-xl border px-4 py-2 text-sm font-semibold">Скопировать ссылку</button></div><p class="text-xs text-slate-500">1. Создай ссылку. 2. Открой её в Telegram. 3. Нажми Start. После этого статус изменится на «Подключён».</p></div>
-  </section>
-  <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
-    <h3 class="text-lg font-bold">Telegram учеников</h3>
-    <p class="text-sm text-slate-500">Чтобы ученик получал сообщения, откройте его карточку в разделе «Ученики», скопируйте персональную ссылку для подключения Telegram и отправьте её ученику.</p>
+        </div>
+      </div>
+    </section>
+    <details class="profile-card">
+    <summary class="font-semibold cursor-pointer">Telegram учеников</summary>
+    <p class="text-sm text-slate-500">Откройте карточку ученика, затем настройки Telegram. Скопируйте персональную ссылку подключения и отправьте её ученику.</p><p class="text-sm text-slate-500">Для преподавателя и ученика используются разные персональные ссылки подключения. Обычная ссылка на бота не заменяет персональную ссылку.</p>
     <ol class="list-decimal pl-5 text-sm space-y-1"><li>Ученик открывает персональную ссылку.</li><li>Переходит в Telegram-бот ProfiProfit и нажимает <b>Start</b>.</li><li>После подключения в карточке ученика появится статус Telegram. Там же можно выбрать, какие уведомления получать.</li></ol>
     <a href="https://t.me/ProfiProfitMonitorBot" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-xl border border-indigo-200 text-indigo-700 px-4 py-2 text-sm font-semibold">Открыть Telegram-бота ↗</a>
-  </section>
+    </details>
+  </div>
+  <div role="tabpanel" id="settings-plan" aria-labelledby="settings-tab-plan" tabindex="0" hidden>
+    <div class="profile-plans">
+      <section class="profile-card">
+        <div class="profile-row profile-between"><h3>Текущий тариф</h3><span id="profile-active" class="profile-badge" data-state="connected" hidden>Активен</span></div>
+        <strong id="profile-plan">—</strong>
+        <div><p class="profile-note">Действует до</p><time id="settings-demo-date">—</time></div>
+      </section>
+      <section class="profile-card">
+        <h3>Хранилище</h3>
+        <div id="settings-demo-usage"><strong>—</strong> / <span>—</span></div>
+        <div id="profile-storage" hidden>
+          <div role="meter" aria-labelledby="profile-percent" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+          <div class="profile-row profile-between"><span id="profile-warning"></span><span id="profile-percent"></span></div>
+        </div>
+      </section>
+    </div>
+    <aside id="profile-help" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg><div><span>Чтобы освободить место, укажите ненужные файлы в письме на</span> <a href="mailto:profiprofit.com@gmail.com">profiprofit.com@gmail.com</a>.<p>Очистка корзины материалов не освобождает место в хранилище.</p></div></aside>
+    <p class="profile-note" id="profile-preview" hidden>Тестовый пример · Дата и объёмы вымышлены</p>
+  </div>
 </section>
 <section id="tab-dashboard">
 <div class="dashboard-heading mb-3"><div class="dashboard-greeting mb-1"><p id="dashboard-greeting-kicker" class="text-xs text-slate-500">Рады видеть тебя в ProfiProfit</p><h1 id="dashboard-greeting-title" class="text-xl md:text-2xl font-bold leading-tight">Добрый день!</h1></div><div class="flex items-center justify-between gap-3"><h2 class="text-lg font-bold"><span data-dashboard-message="navigation.dashboard">Главная</span></h2><p id="dashboard-date" class="text-xs text-slate-500"></p></div></div>
@@ -213,9 +282,17 @@
 <script src="/js/config.js?v=20261005-2"></script>
 <script src="/js/payment-creation.js?v=20261205-shared-students"></script>
 <script src="/js/students.js?v=20261214-review-content"></script>
-<script src="/js/app.js?v=20261214-hw90-oauth"></script>
+<script src="/js/teacher-ai-rules.js"></script>
+<script src="/js/app.js?v=profile677"></script>
 <script src="/js/lessons.js?v=20261112-student-id1"></script>
 <script src="/js/calendar.js?v=20261205-shared-dashboard"></script>
-<script src="/js/i18n.js?v=20261214-review-content"></script>
-</body></html>
+<script src="/js/i18n.js?v=profile677"></script>
+<script>
+(function(){
+ const input=document.getElementById('teacher-timer-autostart');if(!input)return;
+ const key='pp-lesson-timer-autostart';
+ try{input.checked=localStorage.getItem(key)!=='0';}catch{}
+ input.addEventListener('change',()=>{try{localStorage.setItem(key,input.checked?'1':'0');}catch{input.checked=true;}});
+})();
+</script></body></html>
 

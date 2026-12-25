@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const app=fs.readFileSync('legacy/js/app.js','utf8');
 
 test('settings preserve profile controls and keep preview read-only',()=>{
- for(const page of ['index.html','404.html','legacy/index.html']){
+ for(const page of ['index.html','404.html','legacy/index.html','legacy/404.html']){
   const html=fs.readFileSync(page,'utf8');
   const settings=html.slice(html.indexOf('<section id="tab-settings"'),html.indexOf('<section id="tab-dashboard"'));
   const panels=settings.split('<div role="tabpanel"').slice(1);
