@@ -108,6 +108,60 @@ try{
  assert(saved!.blocks.at(-1)!.scope==='homework','Expected homework scope');
  button('Close')!.click();
  await delay();
+ // Native file chooser cancellation bubbles; it is not dialog dismissal.
+ let audioImport:Plan|undefined;
+ let audioImportClosed=false;
+ root.render(<ImportDialog kind="exercises" plan={saved!} initialStage={saved!.stages.at(-1)!.id} onClose={()=>{audioImportClosed=true;root.render(null);}} onImport={async (exchange,stage)=>{
+  if(exchange.kind!=='exercises')throw Error('wrong mode');
+  audioImport=appendExercises(saved!,stage,exchange.blocks);
+ }}/>);
+ await delay();
+ const audioBlock=example.plan.blocks.find(block=>block.id==='media')!;
+ const audioRequest={id:'link-audio',target:'media',kind:'audio',name:'A New Role, A New Team.mp3',caption:'Test recording'};
+ const img=example.plan.blocks.find(block=>block.mediaRequests?.some(request=>request.kind==='image'))!;
+ await fill({format:example.format,version:example.version,kind:'exercises',blocks:[{...audioBlock,mediaRequests:[audioRequest]},img]});
+ const dialog=document.querySelector<HTMLDialogElement>('dialog.pp-exchange-dialog')!;
+ const audioPicker=dialog.querySelector<HTMLInputElement>('input[aria-label="'+audioRequest.name+'"]')!;
+ const section=dialog.querySelector('select')!.value;
+ const priorJson=dialog.querySelector('textarea')!.value;
+ const jsonPicker=dialog.querySelector<HTMLInputElement>('input[accept=".json,application/json"]')!;
+ for(const field of [audioPicker,jsonPicker])field.dispatchEvent(new Event('cancel',{bubbles:true}));
+ await delay();
+ assert(!audioImportClosed&&dialog.open&&dialog.querySelector('textarea')?.value===priorJson&&dialog.querySelector('select')?.value===section&&dialog.querySelector('.pp-import-validation-result'),'Canceling a file chooser must keep the validated import and destination');
+ assert(dialog.querySelectorAll('input[type=url]').length===1,'Only the audio request should offer a URL');
+ const urlInput=dialog.querySelector<HTMLInputElement>('input[type=url]')!;
+ const enterUrl=async(value:string)=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(urlInput,value);
+  urlInput.dispatchEvent(new Event('input',{bubbles:true}));
+  await delay();
+ };
+ const fileSelection=new DataTransfer();
+ fileSelection.items.add(new File(['fixture'],'sample.wav',{type:'audio/wav'}));
+ audioPicker.files=fileSelection.files;
+ audioPicker.dispatchEvent(new Event('change',{bubbles:true}));
+ audioPicker.dispatchEvent(new Event('cancel',{bubbles:true}));
+ await delay();
+ assert(audioPicker.files?.[0]?.name==='sample.wav'&&dialog.querySelector('.pp-import-missing')?.textContent?.endsWith(': 1'),'Canceling a replacement must preserve the attached file');
+ for(const rejected of ['javascript:alert(1)','http://example.test/clip.mp3','https://example.test/clip.mp4','https://example.test/storage/v1/object/sign/media/clip.mp3?token=synthetic',
+  'https://example.test/clip.mp3?X-Amz-Signature=test&X-Amz-Expires=300',
+  'https://example.test/clip.mp3?X-Goog-Signature=test&X-Goog-Expires=300',
+  'https://example.test/clip.mp3?Expires=100&Signature=test',
+  'https://example.test/clip.mp3?sv=1&se=100&sig=test']){
+  await enterUrl(rejected);
+  assert(urlInput.getAttribute('aria-invalid')==='true'&&button('Import')?.disabled,'Invalid or temporary audio URL must not be imported: '+rejected);
+ }
+ const drive='https://drive.google.com/file/d/synthetic/view?resourcekey=test';
+ await enterUrl(drive);
+ assert(!urlInput.hasAttribute('aria-invalid'),'Shared Drive file should be accepted');
+ const direct='https://example.test/clip.mp3?v=2';
+ await enterUrl(direct);
+ assert(!urlInput.hasAttribute('aria-invalid')&&!audioPicker.files?.length,'A valid audio URL replaces the file selection');
+ button("I'll choose later")!.click();await delay();
+ button('Import')!.click();await delay();
+ const attachedAudio=audioImport?.blocks.at(-2) as (Plan['blocks'][number]&{externalMedia?:{url:string;kind:string;caption:string}[]})|undefined;
+ assert(attachedAudio?.externalMedia?.length===1&&attachedAudio.externalMedia[0].url===direct&&attachedAudio.externalMedia[0].kind==='audio'&&attachedAudio.externalMedia[0].caption===audioRequest.caption&&!attachedAudio.mediaRequests?.length,'Saved exercise must carry the external audio and clear only its own request');
+ assert(audioImport?.blocks.at(-1)?.mediaRequests?.length===1,'The unrelated image request must remain deferred');
+ button('Close')!.click();await delay();assert(audioImportClosed,'The explicit close button must still close the import');
  // Empty Custom material: validation and section creation share the same import.
  let empty:Plan={...saved!,framework:'Custom',stages:[],blocks:[]};
  let attempts=0,applied=false;

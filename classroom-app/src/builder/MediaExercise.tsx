@@ -7,7 +7,9 @@ import type {Block} from '../planning/model';
 import {ui,t} from '../i18n';
 
 import {FormattedText,formatOf} from './textFormatting';
-import {uploadMedia,mediaUrl,youtubeId,mediaLink,type MediaEntry,type MediaLink,type YoutubeEntry} from './mediaStorage';
+import {uploadMedia,mediaUrl,youtubeId,mediaLink,driveVideo,type MediaEntry,type MediaLink,type YoutubeEntry} from './mediaStorage';
+export {driveVideo} from './mediaStorage';
+
 type MediaBlock=Block&{mediaFiles?:MediaEntry[];mediaLinks?:YoutubeEntry[];externalMedia?:MediaLink[];legacyMediaCaption?:string;mediaContentIsText?:boolean};
 type Playback={paused:boolean;position:number;rate:number;at:number};
 type MediaSource={src:string;expiresAt?:number};
@@ -90,21 +92,6 @@ function StoredMedia({scope,entry}:{scope:string;entry:MediaEntry}){
  const [source,setSource]=useState<MediaSource>(),[error,setError]=useState('');
  useEffect(()=>{let stopped=false,revoke:(()=>void)|undefined;setSource(undefined);setError('');void mediaUrl(entry,scope).then(result=>{if(stopped){result.revoke?.();return;}revoke=result.revoke;setSource(result);}).catch(e=>{if(!stopped)setError(ui((e as Error).message));});return()=>{stopped=true;revoke?.();};},[scope,entry.id,entry.storagePath]);
  return error?<p role="alert">{error}</p>:source?<Player syncId={entry.id} kind={entry.kind} source={source} renew={entry.storagePath?()=>mediaUrl(entry,scope):undefined} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/>:<span role="status">{t('media.loading')}</span>;
-}
-// Only canonical file links on the exact Google Drive host may become iframes.
-export function driveVideo(value:string):{preview:string;view:string}|null{
- try{
-  const u=new URL(value);
-  if(u.origin!=='https://drive.google.com'||u.username||u.password)return null;
-  const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/(?:view|preview|edit))?\/?$/);
-  const id=match?.[1]??(u.pathname==='/open'?u.searchParams.get('id'):null);
-  if(!id||!/^[A-Za-z0-9_-]+$/.test(id))return null;
-  const key=u.searchParams.get('resourcekey');
-  if(key!==null&&!/^[A-Za-z0-9_-]+$/.test(key))return null;
-  const base='https://drive.google.com/file/d/'+id;
-  const suffix=key?'?resourcekey='+encodeURIComponent(key):'';
-  return {preview:base+'/preview'+suffix,view:base+'/view'+suffix};
- }catch{return null;}
 }
 function DriveVideo({entry,links}:{entry:MediaLink;links:NonNullable<ReturnType<typeof driveVideo>>}){
  const [loaded,setLoaded]=useState(false);
