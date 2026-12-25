@@ -680,6 +680,19 @@ function setupTeacherSettings(){
   if(!list)return;
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+  // The staging example is independent of teacher data and admin RPCs.
+  function formatExample(){
+    const date=document.getElementById('settings-demo-date');
+    const usage=document.getElementById('settings-demo-usage');
+    const meter=root.querySelector('meter');
+    if(!date||!usage||!meter)return;
+    const language=window.getLanguage?.()||'ru';
+    date.textContent=new Date(date.dateTime+'T00:00:00Z').toLocaleDateString(language,{dateStyle:'long',timeZone:'UTC'});
+    if(typeof ppAdminBytes==='function'){
+      usage.textContent=ppAdminBytes(meter.value*1024**2)+' / '+ppAdminBytes(meter.max*1024**2);
+    }
+  }
+  window.addEventListener('profiprofit:language',formatExample);
   let rulesOpened=false;
   function select(index,focus=false){
     tabs.forEach((tab,i)=>{
@@ -687,6 +700,7 @@ function setupTeacherSettings(){
       tab.tabIndex=index===i?0:-1;
       panels[i].hidden=index!==i;
     });
+    if(panels[index].id==='settings-plan')formatExample();
     if(focus)tabs[index].focus();
     if(index===0&&!rulesOpened){
       rulesOpened=true;

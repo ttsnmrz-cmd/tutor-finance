@@ -14,6 +14,9 @@ test('settings preserve profile controls and keep preview read-only',()=>{
   assert.match(panels[0],/id="teacher-ai-rules"/);
   assert.match(panels[1],/saveTeacherTelegramUsername\(true\)/);
   assert.match(panels[1],/id="teacher-telegram-username"/);
+  assert.match(panels[2],/вымышлены/);
+  assert.match(panels[2],/datetime="2030-12-31"/);
+  assert.match(panels[2],/max="1024" value="920"/);
   assert.doesNotMatch(panels[2],/<(?:input|button|form|script)\b/);
   assert.match(html,/settingsPanel:'settings-plan'/);
  }
@@ -29,7 +32,7 @@ test('preview, Telegram anchor and keyboard navigation load rules only on first 
  const target={parent:panels[1],scrollIntoView(){this.scrolled=true}};
  const root={querySelector:()=>({querySelectorAll:()=>tabs})};
  const document={getElementById:id=>id==='tab-settings'?root:id==='homework-tg'?target:panels.find(p=>p.id===id)||null};
- const window={ppTeacherRules:{open(){reads++}}};
+ const window={addEventListener(){},ppTeacherRules:{open(){reads++}}};
  const open=vm.runInNewContext(app.slice(app.indexOf('function setupTeacherSettings'),app.indexOf('function switchTab(t,options'))+'\nopenTeacherSettings',{document,window,location:{hash:'#homework-tg'}});
  open('settings-plan');
  assert.deepEqual(panels.map(p=>p.hidden),[true,true,false]);

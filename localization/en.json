@@ -1478,7 +1478,7 @@
   "settings.tabNotifications": "Notifications",
   "settings.tabPlan": "Plan and limits",
   "settings.trial": "Trial access and limits",
-  "settings.preview": "Test preview. Account data is not connected yet.",
+  "settings.preview": "Test example. The date and storage figures are fictional and do not reflect your account.",
   "settings.expires": "Trial end date",
   "settings.storage": "Storage",
   "settings.usage": "Used / available",

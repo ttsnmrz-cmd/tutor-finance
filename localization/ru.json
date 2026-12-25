@@ -1478,7 +1478,7 @@
   "settings.tabNotifications": "Уведомления",
   "settings.tabPlan": "План и лимиты",
   "settings.trial": "Пробный доступ и лимиты",
-  "settings.preview": "Тестовое превью. Данные аккаунта пока не подключены.",
+  "settings.preview": "Тестовый пример. Дата и объёмы вымышлены и не относятся к вашему аккаунту.",
   "settings.expires": "Дата окончания демо",
   "settings.storage": "Хранилище",
   "settings.usage": "Использовано / доступно",
