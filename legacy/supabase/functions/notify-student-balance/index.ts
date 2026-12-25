@@ -1,3 +1,4 @@
+import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-student-balance
 // Runs from pg_cron every minute. Uses LESSON_REMINDERS_CRON_SECRET
 // and ENABLE_TELEGRAM_LESSON_REMINDERS, shared with lesson reminders.
@@ -68,11 +69,11 @@ async function loadProcessedEvents(db: any, lessons: any[]): Promise<Set<string>
   return processed;
 }
 
-async function sendTelegram(chatId: string | number, text: string, queued = false) {
+async function sendTelegram(chatId: string | number, text: string, buttons: object, queued = false) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chatId, text, ...buttons, disable_web_page_preview: true }),
     ...(queued ? { signal: AbortSignal.timeout(10000) } : {}),
   });
   const result = await response.json().catch(() => ({}));
@@ -98,20 +99,19 @@ function formatMoney(value: number) {
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value);
 }
 
-function notificationText(studentName: string, balance: number, price: number, state: any, studentId: string) {
+function notificationText(studentName: string, balance: number, price: number, state: any) {
   const money = formatMoney(Math.abs(balance));
   const remaining = state.remaining;
-  const cabinet = "https://profiprofit.com/?student=" + studentId;
   if (state.type === "debt") {
-    return "🚩 Outstanding balance: " + studentName + " owes " + money + " BYN.\nStudent account: " + cabinet + "\n\n🚩 Задолженность ученика " + studentName + ": " + money + " BYN.\nКабинет ученика: " + cabinet;
+    return "🚩 Outstanding balance: " + studentName + " owes " + money + " BYN.\n\n🚩 Задолженность ученика " + studentName + ": " + money + " BYN.";
   }
   if (state.type === "empty") {
-    return "⚠️ " + studentName + " has run out of lesson funds. Balance: 0 BYN.\nStudent account: " + cabinet + "\n\n⚠️ У ученика " + studentName + " закончились средства на занятия. Баланс: 0 BYN.\nКабинет ученика: " + cabinet;
+    return "⚠️ " + studentName + " has run out of lesson funds. Balance: 0 BYN.\n\n⚠️ У ученика " + studentName + " закончились средства на занятия. Баланс: 0 BYN.";
   }
   if (state.type === "less_than_one") {
-    return "⚠️ " + studentName + " has " + money + " BYN left — less than one lesson (" + formatMoney(price) + " BYN).\nStudent account: " + cabinet + "\n\n⚠️ У ученика " + studentName + " осталось " + money + " BYN — этого меньше чем на одно занятие стоимостью " + formatMoney(price) + " BYN.\nКабинет ученика: " + cabinet;
+    return "⚠️ " + studentName + " has " + money + " BYN left — less than one lesson (" + formatMoney(price) + " BYN).\n\n⚠️ У ученика " + studentName + " осталось " + money + " BYN — этого меньше чем на одно занятие стоимостью " + formatMoney(price) + " BYN.";
   }
-  return "🔔 " + studentName + " has " + money + " BYN left — enough for " + remaining + " more lesson(s).\nStudent account: " + cabinet + "\n\n🔔 У ученика " + studentName + " осталось " + money + " BYN — хватит ещё на " + remaining + " занятий.\nКабинет ученика: " + cabinet;
+  return "🔔 " + studentName + " has " + money + " BYN left — enough for " + remaining + " more lesson(s).\n\n🔔 У ученика " + studentName + " осталось " + money + " BYN — хватит ещё на " + remaining + " занятий.";
 }
 
 Deno.serve(async (req) => {
@@ -127,6 +127,7 @@ Deno.serve(async (req) => {
   if (queueRequest !== queueEnabled) return new Response("Worker mode conflict", { status: 409 });
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const languageFor = teacherLanguages(db);
   const now = Date.now();
   const from = new Date(now - 4 * 86400000).toISOString().slice(0, 10);
   const to = new Date(now + 1 * 86400000).toISOString().slice(0, 10);
@@ -191,7 +192,7 @@ Deno.serve(async (req) => {
         if (member.price != null && Number(member.price) <= 0) { skipped++; continue; }
 
         const { data: student, error: studentError } = await db.from("students")
-          .select("id,name,price,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
+          .select("id,name,price,native_language,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
           .eq("id", member.student_id)
           .eq("teacher_id", lesson.teacher_id)
           .maybeSingle();
@@ -303,7 +304,7 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        const message = notificationText(student.name || "Ученик", balance, price, state, student.id);
+        const message = notificationText(student.name || "Ученик", balance, price, state);
         let deliveryFailed = !!job && !!teacherError;
         for (const recipient of recipients) {
           if (!deliveryEnabled) {
@@ -311,6 +312,8 @@ Deno.serve(async (req) => {
             continue;
           }
 
+          const buttons = cabinetButtons(recipient.type === "teacher"
+            ? await languageFor(lesson.teacher_id) : student.native_language, student.id);
           if (job) {
             if (Date.now() >= stopBy) { deliveryFailed = true; break; }
             const { data: attempt, error } = await db.rpc("pp497_begin_delivery", {
@@ -322,7 +325,7 @@ Deno.serve(async (req) => {
             if (error) { deliveryFailed = true; errors.push("queue-delivery-reservation"); continue; }
             if (!attempt) continue;
             try {
-              await sendTelegram(recipient.chatId, message, true);
+              await sendTelegram(recipient.chatId, message, buttons, true);
             } catch (error) {
               if ((error as { rejected?: boolean })?.rejected) {
                 const rejected = await db.rpc("pp497_resolve_delivery", { p_attempt: attempt, p_outcome: "rejected" });
@@ -359,7 +362,7 @@ Deno.serve(async (req) => {
           if (!claim) continue;
 
           try {
-            await sendTelegram(recipient.chatId, message);
+            await sendTelegram(recipient.chatId, message, buttons);
             sent++;
           } catch (error) {
             await db.from("telegram_balance_notifications").delete().eq("id", claim.id);

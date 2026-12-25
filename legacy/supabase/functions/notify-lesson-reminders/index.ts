@@ -1,3 +1,4 @@
+import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-lesson-reminders
 // Required secrets:
 // TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
@@ -57,11 +58,11 @@ function teacherReminderText(type: "1h" | "10m", studentNames: string[]): string
   return `📅 Lesson with ${name} is scheduled in 1 hour.\n\n📅 Занятие с ${ruName} запланировано через 1 час.`;
 }
 
-async function sendTelegram(chatId: string | number, text: string) {
+async function sendTelegram(chatId: string | number, text: string, buttons: object = {}) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chatId, text, ...buttons, disable_web_page_preview: true }),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) throw new Error("Telegram sendMessage failed");
@@ -77,6 +78,7 @@ Deno.serve(async (req) => {
   }
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const languageFor = teacherLanguages(db);
   const now = Date.now();
   const from = new Date(now - 2 * 86400000).toISOString().slice(0, 10);
   const to = new Date(now + 3 * 86400000).toISOString().slice(0, 10);
@@ -127,7 +129,7 @@ Deno.serve(async (req) => {
       if (!ids.length) continue;
       const { data: students, error: studentsError } = await db
         .from("students")
-        .select("id,name,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,google_meet_url")
+        .select("id,name,native_language,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,google_meet_url")
         .in("id", ids)
         .eq("teacher_id", lesson.teacher_id)
         .eq("archived", false);
@@ -141,7 +143,7 @@ Deno.serve(async (req) => {
       } else {
         const { data, error } = await db
           .from("students")
-          .select("id,name,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,google_meet_url")
+          .select("id,name,native_language,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,google_meet_url")
           .eq("id", lesson.student_id)
           .eq("teacher_id", lesson.teacher_id)
           .eq("archived", false);
@@ -224,8 +226,7 @@ Deno.serve(async (req) => {
         if (claimError || !claim) { errors.push(`debt-dedupe:${lesson.id}:${student.id}`); continue; }
 
         const money = (value: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value);
-        const cabinet = `https://profiprofit.com/?student=${student.id}`;
-        const debtText = `🚩 Negative student balance\n${student.name}: ${money(Math.abs(balance))} BYN debt.\nUpcoming lesson fee: ${money(Number(lesson.price ?? student.price ?? 0))} BYN.\nStudent account: ${cabinet}\n\n🚩 Отрицательный баланс ученика\n${student.name}: задолженность ${money(Math.abs(balance))} BYN.\nСтоимость предстоящего занятия: ${money(Number(lesson.price ?? student.price ?? 0))} BYN.\nКабинет ученика: ${cabinet}`;
+        const debtText = `🚩 Negative student balance\n${student.name}: ${money(Math.abs(balance))} BYN debt.\nUpcoming lesson fee: ${money(Number(lesson.price ?? student.price ?? 0))} BYN.\n\n🚩 Отрицательный баланс ученика\n${student.name}: задолженность ${money(Math.abs(balance))} BYN.\nСтоимость предстоящего занятия: ${money(Number(lesson.price ?? student.price ?? 0))} BYN.`;
         if (!deliveryEnabled) {
           dryRun++;
           await db.from("telegram_teacher_lesson_debt_reminders").delete().eq("id", claim.id);
@@ -233,7 +234,8 @@ Deno.serve(async (req) => {
           continue;
         }
         try {
-          await sendTelegram(teacherProfile.telegram_chat_id, debtText);
+          await sendTelegram(teacherProfile.telegram_chat_id, debtText,
+            cabinetButtons(await languageFor(lesson.teacher_id), student.id));
           sent++;
         } catch (error) {
           await db.from("telegram_teacher_lesson_debt_reminders").delete().eq("id", claim.id);
@@ -248,7 +250,7 @@ Deno.serve(async (req) => {
       if (!enabled || !student.telegram_chat_id) { skipped++; continue; }
 
       const meet = typeof student.google_meet_url === 'string' && /^https:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+(?:\?[^\s#]*)?$/.test(student.google_meet_url) ? student.google_meet_url : '';
-      const text = reminderText(type, start, student.timezone || timezone) + (type === '10m' ? `${meet ? `\n\nGoogle Meet: ${meet}` : ''}\n\nProfiProfit: https://profiprofit.com/?student=${encodeURIComponent(student.id)}` : '');
+      const text = reminderText(type, start, student.timezone || timezone);
       if (!deliveryEnabled) {
         dryRun++;
         console.log("DRY RUN reminder", { lesson_id: lesson.id, student_id: student.id, type });
@@ -269,7 +271,8 @@ Deno.serve(async (req) => {
       if (!claim?.length) continue;
 
       try {
-        await sendTelegram(student.telegram_chat_id, text);
+        await sendTelegram(student.telegram_chat_id, text, type === "10m"
+          ? cabinetButtons(student.native_language, encodeURIComponent(student.id), meet) : {});
         sent++;
       } catch (error) {
         await db.from("telegram_lesson_reminders")

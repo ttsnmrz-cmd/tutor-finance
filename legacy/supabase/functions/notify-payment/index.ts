@@ -1,3 +1,4 @@
+import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-payment
 // Called once after a teacher successfully records a payment.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -14,10 +15,10 @@ const corsHeaders = {
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
-async function send(chatId: string | number, text: string) {
+async function send(chatId: string | number, text: string, buttons: object = {}) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true })
+    body: JSON.stringify({ chat_id: chatId, text, ...buttons, disable_web_page_preview: true })
       .replace(/[^\x00-\x7f]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")),
   });
   const result = await response.json().catch(() => ({}));
@@ -46,13 +47,14 @@ Deno.serve(async (req) => {
   if (!paymentId) return json({ error: "payment_id is required" }, 400);
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const languageFor = teacherLanguages(db);
   const { data: payment, error: paymentError } = await db.from("payments")
     .select("id,student_id,student,amount,teacher_id")
     .eq("id", paymentId).eq("teacher_id", user.id).maybeSingle();
   if (paymentError || !payment) return json({ error: "Payment not found" }, 404);
 
   const { data: student, error: studentError } = await db.from("students")
-    .select("id,name,price,telegram_chat_id,telegram_notify_payments,archived")
+    .select("id,name,price,native_language,telegram_chat_id,telegram_notify_payments,archived")
     .eq("id", payment.student_id).eq("teacher_id", user.id).maybeSingle();
   if (studentError || !student || student.archived) return json({ error: "Student not found" }, 404);
 
@@ -91,18 +93,19 @@ Deno.serve(async (req) => {
     const remainderText = remainder > 0 ? ` \u0438 \u0435\u0449\u0451 ${money(remainder)} BYN \u043e\u0441\u0442\u0430\u0442\u043a\u0430` : "";
     recipients.push({
       type: "student", chat: student.telegram_chat_id,
-      message: `\ud83d\udc9a Thank you for topping up your balance!\n\nWe received your payment of ${money(Number(payment.amount))} BYN.\nYour current balance covers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\nSee you in class! \ud83d\ude0a\n\n\ud83d\udc9a \u0421\u043f\u0430\u0441\u0438\u0431\u043e \u0437\u0430 \u043f\u043e\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435 \u0431\u0430\u043b\u0430\u043d\u0441\u0430!\n\n\u041d\u0430 \u0432\u0430\u0448 \u0441\u0447\u0451\u0442 \u043f\u043e\u0441\u0442\u0443\u043f\u0438\u043b\u043e ${money(Number(payment.amount))} BYN.\n\u0422\u0435\u043f\u0435\u0440\u044c \u0441\u0440\u0435\u0434\u0441\u0442\u0432 \u0445\u0432\u0430\u0442\u0438\u0442 \u043d\u0430 ${countText}${remainderText} \u043f\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u0438.\n\n\u0414\u043e \u0432\u0441\u0442\u0440\u0435\u0447\u0438 \u043d\u0430 \u0437\u0430\u043d\u044f\u0442\u0438\u0438! \ud83d\ude0a\n\nYour personal account / \u0412\u0430\u0448 \u043b\u0438\u0447\u043d\u044b\u0439 \u043a\u0430\u0431\u0438\u043d\u0435\u0442: https://profiprofit.com/?student=${student.id}`,
+      message: `\ud83d\udc9a Thank you for topping up your balance!\n\nWe received your payment of ${money(Number(payment.amount))} BYN.\nYour current balance covers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\nSee you in class! \ud83d\ude0a\n\n\ud83d\udc9a \u0421\u043f\u0430\u0441\u0438\u0431\u043e \u0437\u0430 \u043f\u043e\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435 \u0431\u0430\u043b\u0430\u043d\u0441\u0430!\n\n\u041d\u0430 \u0432\u0430\u0448 \u0441\u0447\u0451\u0442 \u043f\u043e\u0441\u0442\u0443\u043f\u0438\u043b\u043e ${money(Number(payment.amount))} BYN.\n\u0422\u0435\u043f\u0435\u0440\u044c \u0441\u0440\u0435\u0434\u0441\u0442\u0432 \u0445\u0432\u0430\u0442\u0438\u0442 \u043d\u0430 ${countText}${remainderText} \u043f\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u0438.\n\n\u0414\u043e \u0432\u0441\u0442\u0440\u0435\u0447\u0438 \u043d\u0430 \u0437\u0430\u043d\u044f\u0442\u0438\u0438! \ud83d\ude0a`,
     });
   }
   if (teacher?.telegram_chat_id) {
     recipients.push({
       type: "teacher", chat: teacher.telegram_chat_id,
-      message: `\ud83d\udcb0 ${student.name || payment.student || "Student"} topped up their balance by ${money(Number(payment.amount))} BYN.\nNew balance: ${money(balance)} BYN.\nCovers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\n\ud83d\udcb0 ${student.name || payment.student || "\u0423\u0447\u0435\u043d\u0438\u043a"} \u043f\u043e\u043f\u043e\u043b\u043d\u0438\u043b(\u0430) \u0431\u0430\u043b\u0430\u043d\u0441 \u043d\u0430 ${money(Number(payment.amount))} BYN.\n\u041d\u043e\u0432\u044b\u0439 \u0431\u0430\u043b\u0430\u043d\u0441: ${money(balance)} BYN.\n\u0425\u0432\u0430\u0442\u0438\u0442 \u043d\u0430 ${wholeLessons} ${wholeLessons === 1 ? "\u0437\u0430\u043d\u044f\u0442\u0438\u0435" : "\u0437\u0430\u043d\u044f\u0442\u0438\u0439"}${remainder > 0 ? ` \u0438 ${money(remainder)} BYN \u043e\u0441\u0442\u0430\u0442\u043a\u0430` : ""}.\n\nStudent account / \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u0443\u0447\u0435\u043d\u0438\u043a\u0430: https://profiprofit.com/?student=${student.id}`,
+      message: `\ud83d\udcb0 ${student.name || payment.student || "Student"} topped up their balance by ${money(Number(payment.amount))} BYN.\nNew balance: ${money(balance)} BYN.\nCovers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\n\ud83d\udcb0 ${student.name || payment.student || "\u0423\u0447\u0435\u043d\u0438\u043a"} \u043f\u043e\u043f\u043e\u043b\u043d\u0438\u043b(\u0430) \u0431\u0430\u043b\u0430\u043d\u0441 \u043d\u0430 ${money(Number(payment.amount))} BYN.\n\u041d\u043e\u0432\u044b\u0439 \u0431\u0430\u043b\u0430\u043d\u0441: ${money(balance)} BYN.\n\u0425\u0432\u0430\u0442\u0438\u0442 \u043d\u0430 ${wholeLessons} ${wholeLessons === 1 ? "\u0437\u0430\u043d\u044f\u0442\u0438\u0435" : "\u0437\u0430\u043d\u044f\u0442\u0438\u0439"}${remainder > 0 ? ` \u0438 ${money(remainder)} BYN \u043e\u0441\u0442\u0430\u0442\u043a\u0430` : ""}.`,
     });
   }
 
   let sent = 0, skipped = 0;
   const errors: string[] = [];
+  const teacherLang = teacher?.telegram_chat_id ? await languageFor(user.id) : null;
   for (const recipient of recipients) {
     const { data: claim, error: claimError } = await db.from("telegram_payment_notifications")
       .insert({ payment_id: String(payment.id), student_id: student.id, teacher_id: user.id, recipient_type: recipient.type, delivery_status: "claimed" })
@@ -119,7 +122,8 @@ Deno.serve(async (req) => {
     if (claimError || !claim) { errors.push(`claim:${recipient.type}`); continue; }
     let accepted = false;
     try {
-      await send(recipient.chat, recipient.message);
+      await send(recipient.chat, recipient.message, cabinetButtons(
+        recipient.type === "teacher" ? teacherLang : student.native_language, student.id));
       accepted = true;
     } catch {
       errors.push(`delivery_unconfirmed:${recipient.type}`);
