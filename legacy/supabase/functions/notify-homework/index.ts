@@ -16,7 +16,10 @@ Deno.serve(async req => {
     // The ticket is a one-use bearer credential. All recipient data comes from SQL.
     const [row] = await db`
       update homework_private.events e set state='claimed'
-      from public.homework_assignments h, public.students s, homework_private.delivery c,
+      from public.homework_assignments h,
+           public.students s left join public.student_portal_access portal
+             on portal.student_id=s.id and portal.teacher_id=s.teacher_id,
+           homework_private.delivery c,
            public.profiles p left join public.teacher_appearance a on a.teacher_id=p.id
       where e.ticket=${ticket} and e.state='pending' and e.created_at>now()-interval '5 minutes'
         and h.id=e.assignment and h.teacher_id=e.teacher and h.student_id=e.student
@@ -31,6 +34,7 @@ Deno.serve(async req => {
         and (c.only_teacher is null or c.only_teacher=p.id)
         and c.edge_origin=${Deno.env.get('SUPABASE_URL')!}
       returning e.student,e.assignment,e.status,s.name,h.title,c.web_origin,
+        case when e.status='assigned' then portal.access_token::text end as portal_token,
         (case when e.status='assigned' then s.telegram_chat_id else p.telegram_chat_id end)::text as chat,
         case when e.status='assigned' then
           coalesce(case when s.native_language in ('ru','en','pl') then s.native_language end,a.language,'ru')

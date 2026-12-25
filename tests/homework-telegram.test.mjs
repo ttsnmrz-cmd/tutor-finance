@@ -38,3 +38,23 @@ for(const [lang, heading] of [['ru','Назначено'],['en','New homework as
     assert.doesNotMatch(sent.text,/undefined|Private name|https?:|hwReview/);
   });
 }
+
+test('student assignment button reuses existing personal Student Link without exposing it in text',async()=>{
+  const token='00000000-0000-0000-0000-000000000099';
+  const base={...row,lang:'ru',portal_token:token};
+  const get=async r=>{
+    let sent;
+    await deliver('test',r,async(_url,request)=>{sent=JSON.parse(request.body);return Response.json({ok:true})});
+    return sent;
+  };
+  const msg=await get({...base,status:'assigned',chat:'567'});
+  assert.equal(msg.chat_id,'567');
+  assert.equal(msg.disable_web_page_preview,true);
+  assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text:'Открыть кабинет',url:'https://example.test/?token='+token}]]);
+  assert.ok(!msg.text.includes(token));
+  for(const r of [{...base,status:'submitted'},{...base,status:'assigned',portal_token:null},
+    {...base,status:'assigned',portal_token:'invalid'},{...base,status:'assigned',web_origin:'https://example.test/path'}]){
+    assert.equal((await get(r)).reply_markup,undefined);
+    assert.ok(!(await get(r)).text.includes(token));
+  }
+});
