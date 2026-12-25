@@ -8,7 +8,7 @@ const enabled = process.env.PP_REVIEW_BROWSER === '1';
 
 test('Homework review renders actual exercises and read-only answers', {skip: !enabled}, async () => {
   const { chromium } = require('playwright');
-  const browser = await chromium.launch({channel: 'chrome', headless: true});
+  const browser = await chromium.launch({...(process.env.PP_CHROMIUM_PATH?{executablePath:process.env.PP_CHROMIUM_PATH}:{channel:'chrome'}), headless: true});
   try {
     const html = read('index.html');
     const script = name => html.match(new RegExp('<script[^>]+src="(/legacy/[^"?]*'+name+'[^"?]*\\.js)'))[1];
@@ -43,7 +43,7 @@ test('Homework review renders actual exercises and read-only answers', {skip: !e
           return route.fulfill({contentType:url.pathname.endsWith('.css')?'text/css':'text/javascript',body:read(url.pathname.slice(1))});
         });
         await page.goto('https://review.test/?hwReview='+student+'.'+id);
-        await page.evaluate(({student,id,status,snapshot,answer}) => {
+        await page.evaluate(({student,id,status,snapshot,answer,theme}) => {
           const realMount = window.mountProfiProfitHomework;
           if (typeof realMount !== 'function') throw Error('Classroom bundle did not load');
           window.reviewMounts = 0;
@@ -52,20 +52,26 @@ test('Homework review renders actual exercises and read-only answers', {skip: !e
             return realMount(...args);
           };
           Object.assign(window, {
-            students:[{id:student}], headers:{}, supabaseClient:{}, getLanguage:()=> 'en',
+            getTeacherTimezone:()=> 'Europe/Minsk', students:[{id:student}], headers:{}, supabaseClient:{}, getLanguage:()=> 'en',
             db: async endpoint => {
               await new Promise(resolve => setTimeout(resolve,300));
               if (!endpoint.includes('student_id=eq.'+student+'&id=eq.'+id)) throw Error('Wrong homework requested');
-              return [{id,title:'Review fixture',status,material_snapshot:snapshot,answers:answer?{'exercise:answers':{0:answer}}:{}}];
+              if(!endpoint.includes('first_in_progress_at,submitted_at')) throw Error('Missing timestamps');
+              return [{id,title:'Review fixture',status,updated_at:'2026-01-01T22:00:00Z',
+                first_in_progress_at:status==='assigned'||(theme==='dark'&&status==='submitted')?null:'2026-01-01T15:02:00Z',
+                submitted_at:status==='submitted'?'2026-01-01T15:06:00Z':null,material_snapshot:snapshot,answers:answer?{'exercise:answers':{0:answer}}:{}}];
             }
           });
-        }, {student,id,status,snapshot,answer});
+        }, {student,id,status,snapshot,answer,theme});
         await page.addScriptTag({content:linkCode+'\nopenHomeworkLink();'});
         const dialog = page.locator('dialog');
         await dialog.getByText('Loading…',{exact:true}).waitFor();
         if (expected === 'exercise') {
           const exercise = dialog.locator('[data-preview-element="exercise"]');
           await exercise.getByText('Write about your evening', {exact:true}).waitFor();
+          const stamps = await dialog.locator('.pp-homework-review-times time').allTextContents();
+          assert.deepEqual(stamps, status==='assigned'?[]:status==='in_progress'?['In progress since 18:02']:
+            theme==='dark'?['Submitted at 18:06']:['In progress since 18:02','Submitted at 18:06']);
           const field = exercise.locator('input,textarea,[contenteditable=true]').first();
           assert.equal(await field.inputValue(), answer);
           assert.equal(await page.evaluate(()=>window.reviewMounts),1);
