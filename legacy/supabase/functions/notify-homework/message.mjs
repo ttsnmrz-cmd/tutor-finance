@@ -4,7 +4,7 @@ const labels = {
   pl: { in_progress: 'Rozpoczęto pracę domową', submitted: 'Praca domowa oddana' }
 };
 const assignmentLabels = {
-  ru: ['Назначено новое домашнее задание', 'Открой домашние задания в своём кабинете ProfiProfit.'],
+  ru: ['Назначено новое домашнее задание', 'Открой домашнее задание в своём кабинете ProfiProfit.'],
   en: ['New homework assigned', 'Open Homework in your ProfiProfit student cabinet.'],
   pl: ['Przydzielono nową pracę domową', 'Otwórz prace domowe w swoim panelu ucznia ProfiProfit.']
 };
