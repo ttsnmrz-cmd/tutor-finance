@@ -23,3 +23,13 @@
 [Privacy Policy](../../privacy.html) и [Terms of Service](../../terms.html) — самостоятельные публичные документы на EN/RU/PL. Главная страница и route fallback содержат одинаковые ссылки в footer; подписи используют общие ключи `legal.privacy` и `legal.terms` (EN/RU/PL). Документы описывают текущий ограниченный бесплатный доступ, не активируют подписки, автоматическое удаление или интеграцию Google Calendar. Запросы о данных и закрытии аккаунтов направляются оператору по указанному email; будущая автоматизация — [#546](https://github.com/ttsnmrz-cmd/tutor-finance/issues/546). Проверка Google Branding и правовых оснований трансграничной обработки остаётся в [#544](https://github.com/ttsnmrz-cmd/tutor-finance/issues/544).
 
 [#518 production](../pp518-acceptance.md) · Only authenticated callers can execute pp518_reveal_reserve. The active teacher must own the live session and match its current snapshot. RLS protects pp518_revealed_reserves. Client roles cannot read or write receipts directly or execute private helpers.
+
+## Профиль преподавателя
+
+Меню аватара → «Мой профиль» открывает /settings на вкладке «Общие». Инструкция доступна справа от заголовка. Старая ссылка /settings/ работает. Якоря #settings-general, #settings-notifications и прежние ссылки на поля открывают нужную панель. При переключении поля остаются в DOM. Правила ИИ загружаются при первом показе «Общие» за вход в профиль. Имя и правила сохраняются отдельными кнопками. Часовой пояс, валюта, длительность и таймер сохраняют прежние обработчики.
+
+«Уведомления» объединяют контакт для учеников, подключение преподавателя и инструкцию для учеников. Выбор языка сообщений о домашних заданиях сразу сохраняет только homework_telegram. Значение auto использует язык профиля, off отключает уведомления. При ошибке восстанавливается предыдущий выбор. Копирование доступно при наличии токена до подключения. Статус обновляется при чтении профиля и создании ссылки, без опроса.
+
+В релизе две вкладки, «Общие» и «Уведомления». «План и лимиты» с вымышленными данными доступна только в отдельном [демопревью](https://ttsnmrz-cmd.github.io/profiprofit-staging/settings-tabs/settings/#settings-plan). Релизная сборка не подключает тестовые данные.
+
+Проверки охватывают [вкладки](../../tests/settings-tabs.test.cjs) и [Telegram](../../tests/profile-telegram.test.cjs).
