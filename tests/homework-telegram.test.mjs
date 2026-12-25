@@ -34,6 +34,7 @@ for(const [lang, heading] of [['ru','Назначено'],['en','New homework as
     assert.equal(sent.chat_id,'567');
     assert.ok(sent.text.startsWith('📝 '+heading));
     assert.ok(sent.text.includes('My evening <test>'));
+    if(lang==='ru')assert.equal(sent.text.split('\n')[2],'Открой домашнее задание в своём кабинете ProfiProfit.');
     assert.doesNotMatch(sent.text,/undefined|Private name|https?:|hwReview/);
   });
 }
