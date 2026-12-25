@@ -303,7 +303,7 @@
       "guide.portal.share": "Open the student’s actions menu, choose Student link and send the personal link directly to the student. Do not share it in public chats.",
       "guide.portal.features": "The student portal shows the calendar, lessons and notes, balance and payments. Students can join an active lesson, complete assigned homework and open their personal notebook and vocabulary.",
       "guide.teacherTelegram.title": "7. How do teachers connect Telegram?",
-      "guide.teacherTelegram.settings": "Open Settings → Teacher Telegram.",
+      "guide.teacherTelegram.settings": "Open Settings → Notifications → Teacher Telegram.",
       "guide.teacherTelegram.connect": "Click Create connection link and open it in Telegram.",
       "guide.teacherTelegram.press": "Press",
       "guide.telegram.start": "Start",
@@ -1475,7 +1475,17 @@
       "vocabulary.otherMeanings": "Other meanings",
       "vocabulary.translationNotFound": "Translation not found. Add your own meaning.",
       "diagnostic.hideCompleted": "Hide completed",
-      "diagnostic.noUnfinishedTests": "No unfinished tests."
+      "diagnostic.noUnfinishedTests": "No unfinished tests.",
+      "profile.myProfile": "My profile",
+      "settings.tabGeneral": "General",
+      "settings.tabNotifications": "Notifications",
+      "settings.tabPlan": "Plan and limits",
+      "settings.trial": "Trial access and limits",
+      "settings.preview": "Test preview. Account data is not connected yet.",
+      "settings.expires": "Trial end date",
+      "settings.storage": "Storage",
+      "settings.usage": "Used / available",
+      "settings.cleanup": "If space runs low, email profiprofit.com@gmail.com and list the images, audio or videos you no longer need. Emptying the materials trash does not free up storage."
     },
     "ru": {
       "exchange.warning.missingMedia": "Нет медиафайла",
@@ -1779,7 +1789,7 @@
       "guide.portal.share": "В меню «⋮» ученика выберите «Ссылка ученика» и отправьте персональную ссылку самому ученику. Не публикуйте её в общих чатах.",
       "guide.portal.features": "В кабинете ученик видит календарь, занятия и заметки, баланс и платежи. Здесь можно присоединиться к открытому преподавателем занятию, выполнить назначенную домашнюю работу, открыть свой блокнот и словарь.",
       "guide.teacherTelegram.title": "7. Как подключить Telegram преподавателю?",
-      "guide.teacherTelegram.settings": "Откройте «Настройки» → «Telegram преподавателя».",
+      "guide.teacherTelegram.settings": "Откройте «Настройки» → «Уведомления» → «Telegram преподавателя».",
       "guide.teacherTelegram.connect": "Нажмите «Создать ссылку подключения» и откройте её в Telegram.",
       "guide.teacherTelegram.press": "Нажмите",
       "guide.telegram.start": "Start",
@@ -2951,7 +2961,17 @@
       "vocabulary.otherMeanings": "Другие значения",
       "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение.",
       "diagnostic.hideCompleted": "Спрятать пройденные",
-      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
+      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов.",
+      "profile.myProfile": "Мой профиль",
+      "settings.tabGeneral": "Общие",
+      "settings.tabNotifications": "Уведомления",
+      "settings.tabPlan": "План и лимиты",
+      "settings.trial": "Пробный доступ и лимиты",
+      "settings.preview": "Тестовое превью. Данные аккаунта пока не подключены.",
+      "settings.expires": "Дата окончания демо",
+      "settings.storage": "Хранилище",
+      "settings.usage": "Использовано / доступно",
+      "settings.cleanup": "Если место заканчивается, напишите на profiprofit.com@gmail.com и укажите, какие изображения, аудио или видео можно удалить. Очистка корзины материалов не освобождает место в хранилище."
     },
     "pl": {
       "exchange.warning.missingMedia": "Brak pliku",
@@ -3255,7 +3275,7 @@
       "guide.portal.share": "W menu działań ucznia wybierz link do panelu ucznia i wyślij go bezpośrednio uczniowi. Nie udostępniaj go na publicznych czatach.",
       "guide.portal.features": "W panelu ucznia znajdują się kalendarz, zajęcia i notatki, saldo oraz płatności. Uczeń może dołączyć do aktywnych zajęć, wykonać zadaną pracę domową oraz otworzyć swój notatnik i słownik.",
       "guide.teacherTelegram.title": "7. Jak nauczyciel może połączyć Telegram?",
-      "guide.teacherTelegram.settings": "Otwórz „Ustawienia” → „Telegram nauczyciela”.",
+      "guide.teacherTelegram.settings": "Otwórz „Ustawienia” → „Powiadomienia” → „Telegram nauczyciela”.",
       "guide.teacherTelegram.connect": "Kliknij opcję utworzenia linku do połączenia i otwórz go w Telegramie.",
       "guide.teacherTelegram.press": "Naciśnij",
       "guide.telegram.start": "Start",
@@ -4427,7 +4447,17 @@
       "vocabulary.otherMeanings": "Inne znaczenia",
       "vocabulary.translationNotFound": "Nie znaleziono tłumaczenia. Dodaj własne znaczenie.",
       "diagnostic.hideCompleted": "Ukryj ukończone",
-      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów."
+      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów.",
+      "profile.myProfile": "Mój profil",
+      "settings.tabGeneral": "Ogólne",
+      "settings.tabNotifications": "Powiadomienia",
+      "settings.tabPlan": "Plan i limity",
+      "settings.trial": "Okres próbny i limity",
+      "settings.preview": "Podgląd testowy. Dane konta nie są jeszcze połączone.",
+      "settings.expires": "Data zakończenia okresu próbnego",
+      "settings.storage": "Miejsce na pliki",
+      "settings.usage": "Wykorzystano / dostępne",
+      "settings.cleanup": "Jeśli kończy się miejsce, napisz na profiprofit.com@gmail.com i wskaż zbędne obrazy, nagrania lub filmy. Opróżnienie kosza materiałów nie zwalnia miejsca na pliki."
     }
   };
   // END GENERATED SHARED MESSAGES

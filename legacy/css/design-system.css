@@ -2399,3 +2399,23 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-builder
 :is(.mb-teacher-prompts-button, .pp-import-validate) {
   border-radius: var(--pp-ui-radius-control) !important;
 }
+
+/* Teacher settings follow the student list's underlined tabs. */
+#tab-settings .pp-settings-tabs{
+ display:flex;gap:4px;border-bottom:1px solid var(--pp-shell-border);
+}
+html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[role="tab"]{
+ flex:1;min-width:0;padding:10px 4px;min-height:44px;font-size:14px;font-weight:600;
+ color:inherit!important;background:transparent!important;border:0!important;
+ border-bottom:3px solid transparent!important;border-radius:0!important;
+}
+html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[role="tab"]:hover{
+ background:var(--card-bg)!important;
+}
+html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[aria-selected="true"]{
+ border-bottom-color:currentColor!important;font-weight:700;
+}
+#tab-settings [role="tabpanel"][hidden]{display:none!important}
+#tab-settings [role="tabpanel"]:focus-visible,#tab-settings .pp-settings-tabs button:focus-visible{
+ outline:2px solid var(--pp-ui-focus);outline-offset:2px;
+}

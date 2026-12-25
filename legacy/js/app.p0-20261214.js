@@ -674,6 +674,43 @@ function ppAskDialog(title,message,choices,cancel='cancel'){
 }
 async function ppConfirmAction(message){return await ppAskDialog(homeworkText('Confirm action','Подтвердите действие'),String(message),[{value:'cancel',label:homeworkText('Cancel','Отмена')},{value:'ok',label:homeworkText('Confirm','Подтвердить'),primary:true}])==='ok';}
 function ppNotify(message){return ppAskDialog(homeworkText('Message','Сообщение'),String(message),[{value:'ok',label:'OK',primary:true}],'ok');}
+function setupTeacherSettings(){
+  const root=document.getElementById('tab-settings');
+  const list=root?.querySelector('.pp-settings-tabs');
+  if(!list)return;
+  const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
+  const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+  let rulesOpened=false;
+  function select(index,focus=false){
+    tabs.forEach((tab,i)=>{
+      tab.setAttribute('aria-selected',String(index===i));
+      tab.tabIndex=index===i?0:-1;
+      panels[i].hidden=index!==i;
+    });
+    if(focus)tabs[index].focus();
+    if(index===0&&!rulesOpened){
+      rulesOpened=true;
+      void window.ppTeacherRules?.open(window.currentUser?.id);
+    }
+  }
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>select(index));
+    tab.addEventListener('keydown',event=>{
+      const next={Home:0,End:tabs.length-1,ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length}[event.key];
+      if(!Number.isInteger(next))return;
+      event.preventDefault();
+      select(next,true);
+    });
+  });
+  return panelId=>{
+    rulesOpened=false;
+    const target=document.getElementById(panelId||location.hash.slice(1));
+    const index=panels.findIndex(panel=>panel.contains(target));
+    select(Math.max(0,index));
+    if(index>=0&&!panelId)target.scrollIntoView({block:'nearest'});
+  };
+}
+const openTeacherSettings=setupTeacherSettings();
 function switchTab(t,options={}){
   if(t==='materials' && options.history!==false && !document.getElementById('tab-materials')?.classList.contains('hidden')){
     if(!window.dispatchEvent(new Event('profiprofit:return-material-library',{cancelable:true})))return;
@@ -707,7 +744,7 @@ function switchTab(t,options={}){
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
   if(t==='students'&&typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();
-  if(t==='settings')void window.ppTeacherRules?.open(window.currentUser?.id);
+  if(t==='settings')openTeacherSettings?.(options.settingsPanel);
 }
 window.addEventListener('popstate',()=>{
   if(!document.getElementById('teacher-app')?.classList.contains('hidden')){

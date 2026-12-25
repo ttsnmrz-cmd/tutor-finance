@@ -23,3 +23,9 @@
 [Privacy Policy](../../privacy.html) и [Terms of Service](../../terms.html) — самостоятельные публичные документы на EN/RU/PL. Главная страница и route fallback содержат одинаковые ссылки в footer; подписи используют общие ключи `legal.privacy` и `legal.terms` (EN/RU/PL). Документы описывают текущий ограниченный бесплатный доступ, не активируют подписки, автоматическое удаление или интеграцию Google Calendar. Запросы о данных и закрытии аккаунтов направляются оператору по указанному email; будущая автоматизация — [#546](https://github.com/ttsnmrz-cmd/tutor-finance/issues/546). Проверка Google Branding и правовых оснований трансграничной обработки остаётся в [#544](https://github.com/ttsnmrz-cmd/tutor-finance/issues/544).
 
 [#518 production](../pp518-acceptance.md) · Only authenticated callers can execute pp518_reveal_reserve. The active teacher must own the live session and match its current snapshot. RLS protects pp518_revealed_reserves. Client roles cannot read or write receipts directly or execute private helpers.
+
+## Настройки преподавателя на стейджинге
+
+Меню аватара → «Настройки» открывает /settings. В «Общие» входят инструкция, основные параметры, правила ИИ и таймер. «Уведомления» объединяют контакт для учеников и настройки Telegram преподавателя и учеников. Вкладки скрывают панели без пересоздания полей. Ссылка с якорем поля открывает его панель. Правила ИИ запрашиваются при первом показе «Общие» за вход в настройки.
+
+«Мой профиль» открывает «План и лимиты» напрямую. Это статическое превью без запросов, оплаты или ограничений. В административном каталоге storage_bytes суммирует classroom-images и classroom-media, при неизвестных размерах итог недоступен. storage_alert_bytes служит для мониторинга. Дату окончания демо и квоту кабинет не получает. До появления этих данных показываем прочерки. [Корзина](builder.md) не удаляет объекты Storage. [Проверки вкладок](../../tests/settings-tabs.test.cjs).

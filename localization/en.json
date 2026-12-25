@@ -300,7 +300,7 @@
   "guide.portal.share": "Open the student’s actions menu, choose Student link and send the personal link directly to the student. Do not share it in public chats.",
   "guide.portal.features": "The student portal shows the calendar, lessons and notes, balance and payments. Students can join an active lesson, complete assigned homework and open their personal notebook and vocabulary.",
   "guide.teacherTelegram.title": "7. How do teachers connect Telegram?",
-  "guide.teacherTelegram.settings": "Open Settings → Teacher Telegram.",
+  "guide.teacherTelegram.settings": "Open Settings → Notifications → Teacher Telegram.",
   "guide.teacherTelegram.connect": "Click Create connection link and open it in Telegram.",
   "guide.teacherTelegram.press": "Press",
   "guide.telegram.start": "Start",
@@ -1472,5 +1472,15 @@
   "vocabulary.otherMeanings": "Other meanings",
   "vocabulary.translationNotFound": "Translation not found. Add your own meaning.",
   "diagnostic.hideCompleted": "Hide completed",
-  "diagnostic.noUnfinishedTests": "No unfinished tests."
+  "diagnostic.noUnfinishedTests": "No unfinished tests.",
+  "profile.myProfile": "My profile",
+  "settings.tabGeneral": "General",
+  "settings.tabNotifications": "Notifications",
+  "settings.tabPlan": "Plan and limits",
+  "settings.trial": "Trial access and limits",
+  "settings.preview": "Test preview. Account data is not connected yet.",
+  "settings.expires": "Trial end date",
+  "settings.storage": "Storage",
+  "settings.usage": "Used / available",
+  "settings.cleanup": "If space runs low, email profiprofit.com@gmail.com and list the images, audio or videos you no longer need. Emptying the materials trash does not free up storage."
 }
