@@ -61,7 +61,10 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'||(window.currentUser&&session?.user?.id!==window.currentUser.id))window.ppTeacherIntro?.close();
+  if(event==='SIGNED_OUT'||(window.currentUser&&session?.user?.id!==window.currentUser.id)){
+    window.ppTeacherIntro?.close();
+    document.getElementById('tab-settings')?.dispatchEvent(new Event('pp-account-reset'));
+  }
   if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;window.ppTeacherRules?.reset();resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
@@ -681,7 +684,44 @@ function setupTeacherSettings(){
   if(!list)return;
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+  const usage=root.querySelector('#settings-storage-used');
+  let bytes,request=0;
+  root.addEventListener('pp-account-reset',()=>{
+    request++;
+    bytes=undefined;
+    if(usage)usage.textContent='';
+  });
+  function renderUsage(){
+    if(!usage)return;
+    if(!Number.isSafeInteger(bytes)||bytes<0){
+      usage.textContent=window.ppSharedMessage(bytes===undefined?'teacherIntro.storageLoading':'teacherIntro.storageUnknown');
+      return;
+    }
+    const units=['byte','kilobyte','megabyte','gigabyte','terabyte'];
+    let scale=0;
+    while(scale<units.length-1&&bytes>=1000**(scale+1))scale++;
+    const format=i=>new Intl.NumberFormat(window.getLanguage(),{
+      style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:2
+    }).format(bytes/1000**i);
+    usage.textContent=scale?format(scale)+' ('+format(0)+')':format(0);
+  }
+  async function loadUsage(){
+    const owner=window.currentUser?.id,token=++request;
+    bytes=undefined;
+    renderUsage();
+    let value=null;
+    try{
+      if(owner){
+        const {data,error}=await supabaseClient.rpc('get_my_storage_bytes');
+        if(!error)value=data;
+      }
+    }catch{ /* Keep the unknown state on network failure. */ }
+    if(token!==request||owner!==window.currentUser?.id)return;
+    bytes=value;
+    renderUsage();
+  }
   function translate(){
+    renderUsage();
     root.querySelectorAll('[data-settings-label]').forEach(node=>{
       node.textContent=window.ppSharedMessage('teacherIntro.'+node.dataset.settingsLabel);
     });
@@ -704,6 +744,7 @@ function setupTeacherSettings(){
     });
     if(focus)tabs[index].focus();
     revealSelectedTab();
+    if(panels[index].id==='settings-plan')void loadUsage();
     if(panels[index].id==='settings-profile')openTeacherIntroSettings(panels[index]);
     if(index===0&&!rulesOpened){
       rulesOpened=true;
