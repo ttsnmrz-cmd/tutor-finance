@@ -55,7 +55,11 @@ async function run(browser,n,student,width,lang,theme){
   }else{
    if(width<=768){await p.locator('#pp-mobile-menu').click();await p.locator('.pp-mobile-profile-entry').click();}
    else await p.locator('#profile-menu-button').click();
-   await p.locator('[data-intro-editor]').click();
+   assert.equal(await p.locator('[data-intro-editor]').count(),0);
+   await p.locator('#profile-menu [onclick*="settings"]').click();
+   await p.locator('#settings-tab-profile').click();
+   assert.equal(await p.locator('#settings-profile > section#pp-teacher-intro').count(),1);
+   assert.equal(await p.locator('dialog#pp-teacher-intro').count(),0);
   }
   await modal.waitFor();
   await modal.locator(student?'article, div > p.pp-intro-hint':'fieldset').first().waitFor();
@@ -95,7 +99,8 @@ async function publicRoutes(context){
     method:'POST',headers:{'Content-Type':'application/json'},body:req.postData()});
    assert.match(res.headers.get('cache-control'),/no-store/);
    const data=await res.json();
-   if(data)assert.deepEqual(Object.keys(data).sort(),['bio','education','links','name','photo']);
+   if(data?.withdrawn)assert.deepEqual(data,{withdrawn:true});
+   else if(data)assert.deepEqual(Object.keys(data).sort(),['bio','education','links','name','photo']);
    return r.fulfill({json:data,headers:{'Cache-Control':'private, no-store'}});
   }
   return r.continue();
@@ -233,10 +238,22 @@ async function publicRoutes(context){
  await teachers[1].save('save');
  await guest.bringToFront();
  await guest.reload();
- await guest.getByText('Профиль недоступен').waitFor({timeout:5000});
+ await guest.getByText('Профиль снят с публикации').waitFor({timeout:5000});
  assert.equal(await guest.locator('article').count(),0);
+ await teachers[1].p.reload();
+ await teachers[1].open();
+ assert.equal(await teachers[1].field('bio').inputValue(),'draft only');
+ assert.equal(await teachers[1].modal.locator('.pp-intro-badge').innerText(),'Снят с публикации');
  await teachers[1].save('publish');
  assert.equal(await teachers[1].modal.locator('[readonly]').inputValue(),urls[1]);
+ await guest.bringToFront();
+ await guest.reload();
+ await guest.getByText('draft only').waitFor();
+ await guest.goto(origin+'/t/#invalid');
+ await guest.getByText('Профиль недоступен').waitFor();
+ await guest.route('**/get_public_teacher_intro',r=>r.abort());
+ await guest.goto(urls[1]);
+ await guest.getByText(await guest.evaluate(()=>ppSharedMessage('teacherIntro.loadError'))).waitFor();
  console.log('PASS student isolation, public URL, no session forwarding, external link, withdrawal and republication');
  }finally{await browser.close()}
 })();

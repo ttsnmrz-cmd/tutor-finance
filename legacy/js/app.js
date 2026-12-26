@@ -675,6 +675,75 @@ function ppAskDialog(title,message,choices,cancel='cancel'){
 }
 async function ppConfirmAction(message){return await ppAskDialog(homeworkText('Confirm action','Подтвердите действие'),String(message),[{value:'cancel',label:homeworkText('Cancel','Отмена')},{value:'ok',label:homeworkText('Confirm','Подтвердить'),primary:true}])==='ok';}
 function ppNotify(message){return ppAskDialog(homeworkText('Message','Сообщение'),String(message),[{value:'ok',label:'OK',primary:true}],'ok');}
+function setupTeacherSettings(){
+  const root=document.getElementById('tab-settings');
+  const list=root?.querySelector('.pp-settings-tabs');
+  if(!list)return;
+  const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
+  const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+  function translate(){
+    root.querySelectorAll('[data-settings-label]').forEach(node=>{
+      node.textContent=window.ppSharedMessage('teacherIntro.'+node.dataset.settingsLabel);
+    });
+  }
+  function revealSelectedTab(){
+    const tab=list.querySelector('[aria-selected=true]');
+    if(!tab||!list.clientWidth)return;
+    const edge=list.getBoundingClientRect(), selected=tab.getBoundingClientRect();
+    if(selected.right>edge.right)list.scrollLeft+=selected.right-edge.right;
+    else if(selected.left<edge.left)list.scrollLeft+=selected.left-edge.left;
+  }
+  window.addEventListener('profiprofit:language',()=>{translate();revealSelectedTab();});
+  if(typeof ResizeObserver==='function')new ResizeObserver(revealSelectedTab).observe(list);
+  let rulesOpened=false;
+  function select(index,focus=false){
+    tabs.forEach((tab,i)=>{
+      tab.setAttribute('aria-selected',String(index===i));
+      tab.tabIndex=index===i?0:-1;
+      panels[i].hidden=index!==i;
+    });
+    if(focus)tabs[index].focus();
+    revealSelectedTab();
+    if(panels[index].id==='settings-profile')openTeacherIntroSettings(panels[index]);
+    if(index===0&&!rulesOpened){
+      rulesOpened=true;
+      void window.ppTeacherRules?.open(window.currentUser?.id);
+    }
+  }
+  function navigate(index,focus=false){
+    select(index,focus);
+    if(typeof history==='undefined')return;
+    const url=new URL(location.href);
+    const anchor=document.getElementById(url.hash.slice(1));
+    if(!url.hash||panels.some(panel=>panel.contains(anchor))||tabs.includes(anchor)){
+      url.hash=panels[index].id;
+      history.replaceState(history.state,'',url);
+    }
+  }
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>navigate(index));
+    tab.addEventListener('keydown',event=>{
+      const next={Home:0,End:tabs.length-1,ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length}[event.key];
+      if(!Number.isInteger(next))return;
+      event.preventDefault();
+      navigate(next,true);
+    });
+  });
+  return panelId=>{
+    translate();
+    rulesOpened=false;
+    const target=document.getElementById(panelId||location.hash.slice(1));
+    const index=panels.findIndex((panel,i)=>panel.contains(target)||target===tabs[i]);
+    if(panelId)navigate(Math.max(0,index));
+    else select(Math.max(0,index));
+    if(index>=0&&!panelId&&target!==panels[index]){
+      const details=target.closest?.('details');
+      if(details)details.open=true;
+      target.scrollIntoView({block:'nearest'});
+    }
+  };
+}
+const openTeacherSettings=setupTeacherSettings();
 function switchTab(t,options={}){
   if(t==='materials' && options.history!==false && !document.getElementById('tab-materials')?.classList.contains('hidden')){
     if(!window.dispatchEvent(new Event('profiprofit:return-material-library',{cancelable:true})))return;
@@ -708,7 +777,7 @@ function switchTab(t,options={}){
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
   if(t==='students'&&typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();
-  if(t==='settings')void window.ppTeacherRules?.open(window.currentUser?.id);
+  if(t==='settings')openTeacherSettings?.(options.settingsPanel);
 }
 window.addEventListener('popstate',()=>{
   if(!document.getElementById('teacher-app')?.classList.contains('hidden')){
@@ -2516,38 +2585,18 @@ async function ppIntroRpc(method,args){
  if(error)throw error;
  return data;
 }
-function ppInstallTeacherIntro(){
- const menu=document.getElementById('profile-menu');
- if(!menu||!window.ppTeacherIntro||!window.ppSharedMessage||new URLSearchParams(location.search).has('token'))return;
- let entry=menu.querySelector('[data-intro-editor]');
- if(!entry){
-  entry=document.createElement('button');
-  entry.type='button';
-  entry.className='profile-menu-item';
-  entry.dataset.introEditor='';
-  entry.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span></span>';
-  entry.onclick=()=>{
-   menu.classList.add('hidden');
-   const trigger=document.getElementById('profile-menu-button');
-   trigger?.setAttribute('aria-expanded','false');
-   trigger?.focus();
-   const id=window.currentUser?.id;
-   if(!id)return;
-   const request=(action,profile=null)=>{
-    if(window.currentUser?.id!==id)throw new Error('Session changed');
-    return ppIntroRpc('manage_teacher_intro',{p_action:action,p_profile:profile});
-   };
-   window.ppTeacherIntro.edit({
-    name:window.teacherProfile?.id===id?window.teacherProfile.name||'':'',
-    load:()=>request('load'),save:request
-   });
-  };
-  menu.insertBefore(entry,menu.querySelector('.profile-menu-divider'));
- }
- entry.querySelector('span').textContent=window.ppSharedMessage('teacherIntro.editor');
+function openTeacherIntroSettings(host){
+ const id=window.currentUser?.id;
+ if(!id||!window.ppTeacherIntro||new URLSearchParams(location.search).has('token'))return;
+ const request=(action,profile=null)=>{
+  if(window.currentUser?.id!==id)throw new Error('Session changed');
+  return ppIntroRpc('manage_teacher_intro',{p_action:action,p_profile:profile});
+ };
+ window.ppTeacherIntro.edit({
+  host,name:window.teacherProfile?.id===id?window.teacherProfile.name||'':'',
+  load:()=>request('load'),save:request
+ });
 }
-document.addEventListener('DOMContentLoaded',ppInstallTeacherIntro);
-window.addEventListener('profiprofit:language',ppInstallTeacherIntro);
 function installStudentProfileMenu(actions){
  ppApplyStudentBackground();
  actions.querySelectorAll('.pp-student-settings,.pp-student-theme-toggle').forEach(n=>n.remove());

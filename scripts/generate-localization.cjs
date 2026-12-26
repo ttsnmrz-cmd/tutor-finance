@@ -28,7 +28,7 @@ assert.ok(from>=0&&to>from&&legacy.indexOf(start,from+1)===-1&&legacy.indexOf(en
 const replacement=start+'\n  const sharedMessages = '+block.replaceAll('\n','\n  ')+';\n'+end;
 // The anonymous card must never load the cabinet translator or session code.
 const publicKeys=['profile.language','common.loading','teacherIntro.publicTitle',
-  'teacherIntro.unavailable','teacherIntro.light','teacherIntro.dark','teacherIntro.loadError',
+  'teacherIntro.withdrawnTitle','teacherIntro.withdrawnBody','teacherIntro.unavailable','teacherIntro.light','teacherIntro.dark','teacherIntro.loadError',
   'teacherIntro.links','teacherIntro.education'];
 for (const key of publicKeys)assert.ok(keys.includes(key),key);
 const publicMessages=Object.fromEntries(Object.entries(messages).map(([locale,catalog])=>

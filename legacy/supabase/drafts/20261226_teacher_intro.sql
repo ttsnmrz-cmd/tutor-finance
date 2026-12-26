@@ -9,6 +9,8 @@ create table if not exists public.teacher_intros (
 alter table public.teacher_intros add column if not exists slug text unique
   default replace(gen_random_uuid()::text,'-','') not null;
 alter table public.teacher_intros add column if not exists is_public boolean not null default false;
+-- No inferred publication history for private drafts.
+alter table public.teacher_intros add column if not exists withdrawn boolean not null default false;
 alter table public.teacher_intros enable row level security;
 revoke all on public.teacher_intros from public, anon, authenticated;
 
@@ -105,19 +107,19 @@ begin
       insert into public.teacher_intros(teacher_id,draft,published,is_public)
       values(owner_id,p_profile,p_profile,true)
       on conflict (teacher_id) do update set draft=excluded.draft,
-        published=excluded.published,is_public=true;
+        published=excluded.published,is_public=true,withdrawn=false;
     else
       insert into public.teacher_intros(teacher_id,draft) values(owner_id,p_profile)
       on conflict (teacher_id) do update set draft=excluded.draft;
     end if;
   elsif p_action='hide' then
-    update public.teacher_intros set published=null,is_public=false where teacher_id=owner_id;
+    update public.teacher_intros set withdrawn=(withdrawn or is_public),published=null,is_public=false where teacher_id=owner_id;
   elsif p_action is distinct from 'load' then
     raise invalid_parameter_value;
   end if;
-  select jsonb_build_object('draft',draft,'published',published,'slug',case when is_public then slug end)
+  select jsonb_build_object('draft',draft,'withdrawn',withdrawn,'published',published,'slug',case when is_public then slug end)
     into result from public.teacher_intros where teacher_id=owner_id;
-  return coalesce(result,'{"draft":null,"published":null,"slug":null}'::jsonb);
+  return coalesce(result,'{"draft":null,"published":null,"slug":null,"withdrawn":false}'::jsonb);
 end $$;
 
 create or replace function public.get_secure_teacher_intro(p_access_token uuid)
@@ -138,15 +140,16 @@ grant execute on function public.get_secure_teacher_intro(uuid) to anon, authent
 create or replace function public.get_public_teacher_intro(p_slug text)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select set_config('response.headers','[{"Cache-Control":"private, no-store"}]',true);
-  select jsonb_build_object(
+  select case when t.withdrawn then '{"withdrawn":true}'::jsonb
+  when t.is_public and t.published is not null then jsonb_build_object(
     'name',t.published->'name','bio',t.published->'bio',
     'education',t.published->'education','photo',t.published->'photo',
     'links',coalesce((select jsonb_agg(jsonb_build_object(
        'label',entry->'label','url',entry->'url') order by position)
        from jsonb_array_elements(t.published->'links') with ordinality as items(entry,position)), '[]'::jsonb)
-  )
+  ) end
   from public.teacher_intros t
-  where t.slug=p_slug and t.is_public and t.published is not null
+  where t.slug=p_slug
     and not exists (select 1 from public.platform_teacher_controls c
                     where c.teacher_id=t.teacher_id and c.access_status='blocked')
 $$;

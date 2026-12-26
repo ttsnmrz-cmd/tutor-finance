@@ -1531,5 +1531,14 @@
   "teacherIntro.dark": "Dark theme",
   "teacherIntro.privateLink": "Remove the private cabinet link or access token.",
   "teacherIntro.share": "Share",
-  "teacherIntro.linkCopied": "Link copied"
+  "teacherIntro.linkCopied": "Link copied",
+  "teacherIntro.draftBadge": "Draft",
+  "teacherIntro.withdrawnBadge": "Unpublished",
+  "teacherIntro.withdrawnHint": "Only you can see your profile. You can edit it and publish it again.",
+  "teacherIntro.withdrawnTitle": "This profile has been unpublished",
+  "teacherIntro.withdrawnBody": "The teacher has taken their profile down. If they publish it again, you’ll find it at this same link.",
+  "teacherIntro.general": "General",
+  "teacherIntro.notifications": "Notifications",
+  "teacherIntro.plan": "Plan & limits",
+  "teacherIntro.planHint": "Plan and usage details are not available yet."
 }

@@ -1531,5 +1531,14 @@
   "teacherIntro.dark": "Тёмная тема",
   "teacherIntro.privateLink": "Уберите ссылку на личный кабинет или токен доступа.",
   "teacherIntro.share": "Поделиться",
-  "teacherIntro.linkCopied": "Ссылка скопирована"
+  "teacherIntro.linkCopied": "Ссылка скопирована",
+  "teacherIntro.draftBadge": "Черновик",
+  "teacherIntro.withdrawnBadge": "Снят с публикации",
+  "teacherIntro.withdrawnHint": "Ваш профиль сейчас виден только вам. Вы можете отредактировать его и опубликовать снова.",
+  "teacherIntro.withdrawnTitle": "Профиль снят с публикации",
+  "teacherIntro.withdrawnBody": "Здесь была визитка преподавателя, но он решил снять её с публикации. Если профиль будет опубликован снова, он станет доступен по этой же ссылке.",
+  "teacherIntro.general": "Общие",
+  "teacherIntro.notifications": "Уведомления",
+  "teacherIntro.plan": "План и лимиты",
+  "teacherIntro.planHint": "Данные о тарифе и лимитах пока недоступны."
 }

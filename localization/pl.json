@@ -1531,5 +1531,14 @@
   "teacherIntro.dark": "Ciemny motyw",
   "teacherIntro.privateLink": "Usuń link do prywatnego panelu lub token dostępu.",
   "teacherIntro.share": "Udostępnij",
-  "teacherIntro.linkCopied": "Link skopiowany"
+  "teacherIntro.linkCopied": "Link skopiowany",
+  "teacherIntro.draftBadge": "Szkic",
+  "teacherIntro.withdrawnBadge": "Wycofany",
+  "teacherIntro.withdrawnHint": "Tylko Ty widzisz swój profil. Możesz go edytować i opublikować ponownie.",
+  "teacherIntro.withdrawnTitle": "Profil został wycofany",
+  "teacherIntro.withdrawnBody": "Nauczyciel wycofał swoją wizytówkę. Jeśli ponownie ją opublikuje, będzie dostępna pod tym samym linkiem.",
+  "teacherIntro.general": "Ogólne",
+  "teacherIntro.notifications": "Powiadomienia",
+  "teacherIntro.plan": "Plan i limity",
+  "teacherIntro.planHint": "Informacje o planie i limitach nie są jeszcze dostępne."
 }

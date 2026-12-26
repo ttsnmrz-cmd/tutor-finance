@@ -5,3 +5,5 @@ main,body > header :is(select,button) {color:inherit;background:var(--card-bg);b
 main {padding:clamp(16px,4vw,28px);border-radius:16px}
 body > header :is(select,button) {cursor:pointer;font:inherit;min-height:38px;padding:6px 10px}
 html[data-theme=dark] {color-scheme:dark}
+main > h1 {margin:0;font-size:1.45rem;line-height:1.25}
+main > p {margin:12px 0 0;line-height:1.55}

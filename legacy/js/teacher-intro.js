@@ -8,8 +8,14 @@
     if (text) node.textContent = text;
     return node;
   };
+  function caption(key) {
+    const span = el('span', '', t(key));
+    span.dataset.introMessage = key;
+    return span;
+  }
   function button(action, run, primary = false) {
-    const b = el('button', primary ? 'primary-btn' : '', t(action));
+    const b = el('button', primary ? 'primary-btn' : '');
+    b.append(caption(action));
     b.type = 'button';
     b.dataset.introAction = action;
     b.onclick = run;
@@ -41,13 +47,13 @@
     return url.href;
   }
 
-  function copyButton(url, status) {
+  function copyButton(url, notify) {
     const copy = button('copy', async () => {
       try {
         await navigator.clipboard.writeText(url);
-        if (copy.isConnected) status.textContent = t('copied');
+        if (copy.isConnected) notify('copied');
       } catch {
-        if (copy.isConnected) status.textContent = t('copyError');
+        if (copy.isConnected) notify('copyError', true);
       }
     });
     copy.replaceChildren(icon('M9 9h11v12H9z M15 6V3H4v12h2'));
@@ -113,7 +119,7 @@
   }
 
   function field(key, value, maxLength, rows = 0) {
-    const label = el('label', '', t(key));
+    const label = el('label');
     const input = el(rows ? 'textarea' : 'input', 'soft-input');
     input.name = key;
     input.maxLength = maxLength;
@@ -124,17 +130,30 @@
       input.placeholder = 'https://';
     }
     input.oninput = () => input.setCustomValidity('');
-    label.append(input);
+    label.append(caption(key), input);
     return label;
   }
 
-  function editor(dialog, body, status, state, {name, save}) {
+  function editor(root, state, {name, save}) {
     const current = state.draft || state.published || {name};
     let photo = current.photo || '';
     const fields = el('fieldset');
+    fields.setAttribute('aria-labelledby', 'pp-intro-title');
     const visibility = el('p', 'pp-intro-hint');
-    const portraitRow = el('div', 'pp-intro-row');
+    const portraitRow = el('div', 'pp-intro-row pp-intro-portrait');
     const image = portrait(photo);
+    const initials = el('span', 'pp-intro-initials');
+    initials.setAttribute('aria-hidden', 'true');
+    const displayName = field('name', current.name, 100);
+    const nameInput = displayName.querySelector('input');
+    function updateInitials() {
+      const parts = nameInput.value.trim().split(/\s+/);
+      initials.textContent = parts.slice(0, 2).map(part => Array.from(part)[0]).join('');
+      if (!initials.textContent) initials.append(icon('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 8 0 0 1 16 0'));
+      initials.hidden = Boolean(photo);
+    }
+    nameInput.addEventListener('input', updateInitials);
+    updateInitials();
     const file = el('input');
     file.type = 'file';
     file.name = 'photo';
@@ -144,18 +163,22 @@
       photo = '';
       image.hidden = remove.hidden = true;
       image.removeAttribute('src');
-      changed();
+      updateInitials();
+      clearFeedback();
     });
     remove.hidden = !photo;
-    portraitRow.append(image, file, button('choosePhoto', () => file.click()), remove);
-    fields.append(portraitRow, el('p','pp-intro-hint',t('photoHint')),
-      field('name', current.name, 100), field('bio', current.bio, 600, 3),
+    const photoTools = el('div', 'pp-intro-row');
+    const photoHint = el('p', 'pp-intro-hint');
+    photoHint.append(caption('photoHint'));
+    photoTools.append(file, button('choosePhoto', () => file.click()), remove, photoHint);
+    portraitRow.append(image, initials, photoTools);
+    fields.append(portraitRow, displayName, field('bio', current.bio, 600, 3),
       field('education', current.education, 1000, 2));
 
     const links = el('div', 'pp-intro-links');
     const add = button('addLink', () => {
       appendLink({});
-      changed();
+      clearFeedback();
       links.lastElementChild.querySelector('input').focus();
     });
     function appendLink(link) {
@@ -165,14 +188,16 @@
           row.remove();
           add.disabled = false;
           add.focus();
-          changed();
+          clearFeedback();
         }));
       links.append(row);
       add.disabled = links.childElementCount >= 5;
     }
     (current.links || []).forEach(appendLink);
     const linkHeader = el('div', 'pp-intro-row');
-    linkHeader.append(el('h3', '', t('links')), add);
+    const linkTitle = el('h3');
+    linkTitle.append(caption('links'));
+    linkHeader.append(linkTitle, add);
     fields.append(linkHeader, links);
 
     function readProfile() {
@@ -185,46 +210,46 @@
         else if (key === 'url' && !window.ppIntroLink(value)) input.setCustomValidity(t('invalidLink'));
         if (!input.reportValidity()) return null;
         if (key === 'label') result.links.push({label: value});
-        else if (/(?:[?&#;]|%(?:25)*(?:3f|26|23))(?:student|token|access_token|refresh_token|student_id)(?:=|%(?:25)*3d)/i.test(value)) input.setCustomValidity(t('privateLink'));
         else if (key === 'url') result.links[result.links.length - 1].url = value;
         else result[key] = value;
       }
       return result;
     }
 
-    let dirty = false;
-    function changed() {
-      dirty = true;
-      status.textContent = '';
+    const feedback = el('p', 'pp-intro-hint');
+    feedback.setAttribute('role', 'status');
+    let feedbackTimer;
+    function clearFeedback() {
+      clearTimeout(feedbackTimer);
+      feedback.textContent = '';
+      delete feedback.dataset.state;
     }
-    fields.addEventListener('input', event => { if (event.target !== file) changed(); });
+    function notify(key, error = false) {
+      clearFeedback();
+      feedback.dataset.state = error ? 'error' : 'saved';
+      feedback.append(caption(key));
+      if (!error) feedbackTimer = setTimeout(clearFeedback, 2000);
+    }
+    fields.addEventListener('input', clearFeedback);
     const actions = el('div', 'pp-intro-row pp-intro-actions');
+    const back = button('back', () => {
+      root.replaceChildren(fields);
+      preview.focus();
+    });
     const preview = button('preview', () => {
       const profile = readProfile();
       if (!profile) return;
-      const back = button('back', returnToEditor);
-      body.replaceChildren(window.ppIntroCard(profile), back);
-      dialog.querySelector('h2').textContent = t('preview');
-      status.textContent = '';
-      back.focus({preventScroll: true});
-      dialog.scrollTop = 0;
+      clearFeedback();
+      root.replaceChildren(back, window.ppIntroCard(profile));
+      back.focus();
     });
-    function returnToEditor() {
-      dialog.querySelector('h2').textContent = t('editor');
-      body.replaceChildren(fields);
-      preview.focus();
-    }
-    function dismiss(event) {
-      event.preventDefault();
-      if (!fields.isConnected) return returnToEditor();
-      if (!dirty || window.confirm(window.ppSharedMessage('common.closeUnsaved'))) dialog.close();
-    }
-    dialog.oncancel = dismiss;
-    dialog.querySelector('[data-intro-action="close"]').onclick = dismiss;
-    const panel = el('section', 'pp-intro-public');
+    const panel = el('div', 'pp-intro-public');
     const heading = el('div', 'pp-intro-row');
+    const title = el('h3');
+    title.id = 'pp-intro-title';
+    title.append(caption('panel'));
     const badge = el('span', 'pp-intro-badge');
-    heading.append(el('h3', '', t('panel')), badge);
+    heading.append(title, badge);
     const address = el('div', 'pp-intro-row pp-intro-address');
     preview.prepend(icon('M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'));
     const hide = button('hide', () => persist('hide'));
@@ -233,39 +258,65 @@
     visibility.id = 'pp-intro-visibility';
     for (const action of [publish, saveButton]) action.setAttribute('aria-describedby', visibility.id);
     actions.append(preview, hide, saveButton, publish);
-    panel.append(heading, address, visibility, actions);
-    fields.append(panel);
+    panel.append(heading, visibility, address);
+    fields.prepend(panel);
+    fields.append(actions, feedback);
     let isPublic;
-    function showVisibility({published, slug}) {
+    function showVisibility({published, slug, withdrawn}) {
       const url = published && publicURL(slug);
       isPublic = Boolean(url);
-      badge.hidden = hide.hidden = !published;
-      badge.textContent = t(isPublic ? 'live' : 'studentsOnly');
+      hide.hidden = !published;
+      const badgeKey = isPublic ? 'live' : published ? 'studentsOnly' : withdrawn ? 'withdrawnBadge' : 'draftBadge';
+      badge.dataset.state = badgeKey;
+      badge.replaceChildren(caption(badgeKey));
       badge.classList.toggle('balance-green', isPublic);
       publish.hidden = isPublic;
-      saveButton.textContent = t(isPublic ? 'update' : 'save');
+      saveButton.replaceChildren(caption(isPublic ? 'update' : 'save'));
       saveButton.classList.toggle('primary-btn', isPublic);
-      visibility.textContent = t(isPublic ? 'visible' : published ? 'legacyHint' : 'private');
+      visibility.replaceChildren(caption(isPublic ? 'visible' : published ? 'legacyHint' : withdrawn ? 'withdrawnHint' : 'private'));
       address.hidden = !isPublic;
       address.replaceChildren();
       if (isPublic) {
-        const label = el('label', '', t('publicURL'));
+        const label = el('label');
         const input = el('input', 'soft-input');
         input.type = 'url';
         input.readOnly = true;
         input.value = url;
         input.onclick = () => input.select();
-        label.append(input);
-        address.append(label, copyButton(url, status));
+        label.append(caption('publicURL'), input);
+        address.append(label, copyButton(url, (key, error) => {
+          address.after(feedback);
+          notify(key, error);
+        }));
       }
     }
     showVisibility(state);
-    body.replaceChildren(fields);
+    root.replaceChildren(fields);
+    function translate() {
+      for (const item of fields.querySelectorAll('[data-intro-message]')) {
+        item.textContent = t(item.dataset.introMessage);
+      }
+      const copy = address.querySelector('button');
+      if (copy) {
+        copy.setAttribute('aria-label', t('copy'));
+        copy.title = t('copy');
+      }
+      back.replaceChildren(caption('back'));
+      if (back.isConnected) root.replaceChildren(back, window.ppIntroCard(readProfile()));
+    }
+    window.addEventListener('profiprofit:language', translate);
+    cleanup = () => {
+      clearTimeout(feedbackTimer);
+      window.removeEventListener('profiprofit:language', translate);
+    };
     async function run(task, error) {
       fields.disabled = true;
-      status.textContent = window.ppSharedMessage('common.loading');
+      clearFeedback();
+      if (error === 'photoError') portraitRow.after(feedback);
+      else fields.append(feedback);
+      feedback.textContent = window.ppSharedMessage('common.loading');
       try { await task(); }
-      catch { status.textContent = t(error); }
+      catch { notify(error, true); }
       finally { fields.disabled = false; }
     }
     function persist(action) {
@@ -274,12 +325,11 @@
       run(async () => {
         const next = await save(action, profile);
         if (action !== 'hide') {
-          dirty = false;
           photo = next.draft.photo;
           if (photo) image.src = photo;
         }
         showVisibility(next);
-        status.textContent = t({save:'saved', publish_public:'published', update_public:'published', hide:'hidden'}[action]);
+        notify({save:'saved', publish_public:'published', update_public:'published', hide:'hidden'}[action]);
       }, 'saveError');
     }
     file.onchange = () => {
@@ -290,25 +340,47 @@
         photo = await photoData(selected);
         image.src = photo;
         image.hidden = remove.hidden = false;
-        changed();
+        updateInitials();
+        clearFeedback();
       }, 'photoError');
     };
   }
 
-  let active;
+  let active, cleanup;
   function close() {
-    active?.close();
+    cleanup?.();
+    cleanup = null;
+    active?.close?.();
     active?.remove();
     active = null;
   }
-  async function open(options, editable) {
+  async function edit(options) {
+    if (active?.parentElement === options.host && active.dataset.teacherIntro === 'editor') return;
+    close();
+    const root = active = el('section', 'profile-card');
+    root.id = 'pp-teacher-intro';
+    root.dataset.teacherIntro = 'editor';
+    const loading = el('p', 'pp-intro-hint', window.ppSharedMessage('common.loading'));
+    loading.setAttribute('role','status');
+    root.append(loading);
+    options.host.replaceChildren(root);
+    try {
+      const state = await options.load();
+      if (active !== root || !root.isConnected) return;
+      editor(root, state, options);
+    } catch {
+      loading.textContent = t('loadError');
+      if (active === root) active = null;
+    }
+  }
+  async function view(options) {
     close();
     const dialog = active = el('dialog', 'app-card');
     dialog.id = 'pp-teacher-intro';
-    dialog.dataset.teacherIntro = editable ? 'editor' : 'student';
+    dialog.dataset.teacherIntro = 'student';
     dialog.setAttribute('aria-labelledby', 'pp-intro-title');
     const header = el('div', 'pp-intro-row');
-    const title = el('h2', '', t(editable ? 'editor' : 'title'));
+    const title = el('h2', '', t('title'));
     title.id = 'pp-intro-title';
     const dismiss = button('close', () => dialog.close());
     dismiss.setAttribute('aria-label', t('close'));
@@ -328,9 +400,8 @@
       const result = await options.load();
       if (!dialog.open || active !== dialog) return;
       status.textContent = '';
-      if (editable) editor(dialog, body, status, result, options);
-      else studentView(body, result, status);
+      studentView(body, result, status);
     } catch { status.textContent = t('loadError'); }
   }
-  window.ppTeacherIntro = {edit: options => open(options, true), view: options => open(options, false), close};
+  window.ppTeacherIntro = {edit, view, close};
 })();

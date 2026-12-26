@@ -16,7 +16,12 @@
     language.setAttribute('aria-label',t('profile.language'));
     theme.textContent=t(root.dataset.theme==='dark'?'teacherIntro.light':'teacherIntro.dark');
     if (profile) main.replaceChildren(window.ppIntroCard(profile));
-    else main.textContent=t(state);
+    else if (state==='teacherIntro.withdrawnTitle') {
+      const title=document.createElement('h1'), body=document.createElement('p');
+      title.textContent=t(state);
+      body.textContent=t('teacherIntro.withdrawnBody');
+      main.replaceChildren(title,body);
+    } else main.textContent=t(state);
   }
   function clear(){
     request?.abort();
@@ -43,8 +48,11 @@
       if (!response.ok) throw Error();
       const data=await response.json();
       if (controller.signal.aborted) return;
-      profile=data;
-      state='teacherIntro.unavailable';
+      if (data?.withdrawn===true) state='teacherIntro.withdrawnTitle';
+      else {
+        profile=data;
+        state='teacherIntro.unavailable';
+      }
     } catch {
       if (controller.signal.aborted) return;
       state='teacherIntro.loadError';

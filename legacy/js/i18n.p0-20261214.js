@@ -1534,7 +1534,16 @@
       "teacherIntro.dark": "Dark theme",
       "teacherIntro.privateLink": "Remove the private cabinet link or access token.",
       "teacherIntro.share": "Share",
-      "teacherIntro.linkCopied": "Link copied"
+      "teacherIntro.linkCopied": "Link copied",
+      "teacherIntro.draftBadge": "Draft",
+      "teacherIntro.withdrawnBadge": "Unpublished",
+      "teacherIntro.withdrawnHint": "Only you can see your profile. You can edit it and publish it again.",
+      "teacherIntro.withdrawnTitle": "This profile has been unpublished",
+      "teacherIntro.withdrawnBody": "The teacher has taken their profile down. If they publish it again, you’ll find it at this same link.",
+      "teacherIntro.general": "General",
+      "teacherIntro.notifications": "Notifications",
+      "teacherIntro.plan": "Plan & limits",
+      "teacherIntro.planHint": "Plan and usage details are not available yet."
     },
     "ru": {
       "exchange.warning.missingMedia": "Нет медиафайла",
@@ -3069,7 +3078,16 @@
       "teacherIntro.dark": "Тёмная тема",
       "teacherIntro.privateLink": "Уберите ссылку на личный кабинет или токен доступа.",
       "teacherIntro.share": "Поделиться",
-      "teacherIntro.linkCopied": "Ссылка скопирована"
+      "teacherIntro.linkCopied": "Ссылка скопирована",
+      "teacherIntro.draftBadge": "Черновик",
+      "teacherIntro.withdrawnBadge": "Снят с публикации",
+      "teacherIntro.withdrawnHint": "Ваш профиль сейчас виден только вам. Вы можете отредактировать его и опубликовать снова.",
+      "teacherIntro.withdrawnTitle": "Профиль снят с публикации",
+      "teacherIntro.withdrawnBody": "Здесь была визитка преподавателя, но он решил снять её с публикации. Если профиль будет опубликован снова, он станет доступен по этой же ссылке.",
+      "teacherIntro.general": "Общие",
+      "teacherIntro.notifications": "Уведомления",
+      "teacherIntro.plan": "План и лимиты",
+      "teacherIntro.planHint": "Данные о тарифе и лимитах пока недоступны."
     },
     "pl": {
       "exchange.warning.missingMedia": "Brak pliku",
@@ -4604,7 +4622,16 @@
       "teacherIntro.dark": "Ciemny motyw",
       "teacherIntro.privateLink": "Usuń link do prywatnego panelu lub token dostępu.",
       "teacherIntro.share": "Udostępnij",
-      "teacherIntro.linkCopied": "Link skopiowany"
+      "teacherIntro.linkCopied": "Link skopiowany",
+      "teacherIntro.draftBadge": "Szkic",
+      "teacherIntro.withdrawnBadge": "Wycofany",
+      "teacherIntro.withdrawnHint": "Tylko Ty widzisz swój profil. Możesz go edytować i opublikować ponownie.",
+      "teacherIntro.withdrawnTitle": "Profil został wycofany",
+      "teacherIntro.withdrawnBody": "Nauczyciel wycofał swoją wizytówkę. Jeśli ponownie ją opublikuje, będzie dostępna pod tym samym linkiem.",
+      "teacherIntro.general": "Ogólne",
+      "teacherIntro.notifications": "Powiadomienia",
+      "teacherIntro.plan": "Plan i limity",
+      "teacherIntro.planHint": "Informacje o planie i limitach nie są jeszcze dostępne."
     }
   };
   // END GENERATED SHARED MESSAGES
