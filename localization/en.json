@@ -1586,7 +1586,7 @@
   "feedback.replyEmail": "Reply email",
   "feedback.info": "Include technical information",
   "feedback.inspect": "View details",
-  "feedback.notice": "Your message and any email address you provide will be sent to support via Telegram. Do not include student data.",
+  "feedback.notice": "Your message is sent to support via Telegram. If you enter an email address or choose to include technical information, these details will be sent with your message. Do not include student data.",
   "feedback.text": "Copy",
   "feedback.send": "Send to support",
   "feedback.sending": "Sending…",

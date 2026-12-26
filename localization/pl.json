@@ -1586,7 +1586,7 @@
   "feedback.replyEmail": "Adres e-mail do odpowiedzi",
   "feedback.info": "Dołącz informacje techniczne",
   "feedback.inspect": "Pokaż dane",
-  "feedback.notice": "Zgłoszenie i podany adres e-mail zostaną wysłane do zespołu pomocy przez Telegram. Nie podawaj danych uczniów.",
+  "feedback.notice": "Zgłoszenie trafia do zespołu pomocy przez Telegram. Jeśli podasz adres e-mail lub zaznaczysz opcję dołączenia informacji technicznych, te dane zostaną wysłane razem ze zgłoszeniem. Nie podawaj danych uczniów.",
   "feedback.text": "Kopiuj",
   "feedback.send": "Wyślij do pomocy technicznej",
   "feedback.sending": "Wysyłanie…",
