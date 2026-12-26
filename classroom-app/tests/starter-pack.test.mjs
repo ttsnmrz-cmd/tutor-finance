@@ -43,3 +43,22 @@ test('the bank overrides only its own slot and the set has distinct entries',()=
  assert.equal(new Set(pairs.map(([word])=>word)).size,12);
  assert.ok(pairs.every(([word,image,meaning])=>word&&!image&&meaning));
 });
+
+test('new invitations keep all other material and render a writable four-line prompt',()=>{
+ const migration=readFileSync(new URL('../../legacy/supabase/migrations/20261227000100_starter_writing_answer.sql',import.meta.url),'utf8');
+ const next=JSON.parse(migration.split('$starter$')[1]);
+ const plan=importedPlan(parseExchange(JSON.stringify(next.lesson)).plan);
+ const writing=plan.blocks[4],original=pack.lesson.plan.blocks[4];
+ assert.equal(writing.type,'writing');
+ assert.equal(writing.content,original.instructions+'\n'+original.content+'\n□');
+ const rich=writing.editorFormatting.content;
+ assert.equal(rich.plain,writing.content);
+ assert.ok(rich.html.includes(original.instructions)&&rich.html.includes(original.content));
+ assert.match(rich.html,/data-answer-field="[a-f0-9-]{36}" data-answer-size="multiline"/);
+ assert.deepEqual(blockWarnings(writing),[]);
+ const expected=structuredClone(pack);
+ expected.lesson.plan.blocks[4].content=writing.content;
+ expected.lesson.plan.blocks[4].editorFormatting=writing.editorFormatting;
+ assert.deepEqual(next,expected);
+ assert.doesNotMatch(migration,/\bupdate\s+(public\.)?teaching_lesson_plans\b/i);
+});

@@ -4774,7 +4774,8 @@
       'Кабинет ученика':'Student portal','Развитие личного кабинета и прозрачное взаимодействие с учениками.':'A better student portal and clearer communication with students.',
       'Новое занятие':'New lesson','Ученик / группа':'Student / group','Дата':'Date','Длительность':'Duration','минут':'minutes','Время':'Time',
       'Стоимость':'Price','Статус':'Status','Комментарий':'Notes','(необязательно)':'(optional)','Повторять еженедельно':'Repeat weekly',
-      'Пн':'Mon','Вт':'Tue','Ср':'Wed','Чт':'Thu','Пт':'Fri','Сб':'Sat','Вс':'Sun','Удалить':'Delete',
+      // Calendar headings format weekdays from dates. Never replace fragments in authored text.
+      'Удалить':'Delete',
       'Удалить занятие и все последующие':'Delete this and all following lessons','Сохранить':'Save','Внести оплату':'Add payment',
       'Сумма':'Amount','Ученик':'Student','Имя':'Name','Email':'Email','Telegram':'Telegram','Стоимость занятия':'Lesson price',
       'Включить в группу':'Add to group','Добавить':'Add','Платёж':'Payment','Сегодня':'Today','Ученики':'Students',
