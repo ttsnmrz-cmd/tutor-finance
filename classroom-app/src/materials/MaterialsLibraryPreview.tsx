@@ -402,6 +402,19 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   if(tab==='diagnostics')reveal(['diagnostics']);
   if(narrow&&!keepOpen)setTreeChoice(false);
  }
+ useEffect(()=>{
+  const host=document.getElementById('classroom-materials-root');
+  if(!host)return;
+  const openDiagnostics=()=>{
+   if(!host.dataset.openDiagnostics)return;
+   delete host.dataset.openDiagnostics;
+   navigationEpoch.current++;
+   void switchTo('diagnostics');
+  };
+  host.addEventListener('profiprofit:open-diagnostics',openDiagnostics);
+  openDiagnostics();
+  return ()=>host.removeEventListener('profiprofit:open-diagnostics',openDiagnostics);
+ },[narrow,expanded,libraryTab]);
  async function removeFolder(f:MaterialSection){
   setMenu(null);
   if(await confirmFolder(f.title,sections.some(x=>x.parent_id===f.id)||drafts.some(x=>x.section_id===f.id)))await folderTrash.move(f.id);

@@ -207,6 +207,32 @@ try{
     }
   }
   check(calls.join(',')==='catalog,save,assign,history,result,result','Unexpected request count or order');
+  let historyCalls=0,opened=0;
+  let finishLoad!:()=>void;
+  const historyClient={rpc:async()=>{
+    historyCalls++;
+    if(historyCalls===1){
+      await new Promise<void>(resolve=>{finishLoad=resolve;});
+      return {error:{message:'private error'}};
+    }
+    return {data:historyCalls===2?[attempt]:[]};
+  }} as unknown as SupabaseClient;
+  const progress=(id:string)=>root.render(<TeacherProgress client={historyClient} studentId={id} openTests={()=>opened++}/>);
+  const listAction=(state:string)=>host.querySelector<HTMLButtonElement>('.pp-list-state[data-state="'+state+'"] button');
+  progress('first');
+  await until(()=>historyCalls===1&&host.querySelector('[aria-busy=true] .pp-skeleton-row'));
+  check(!host.querySelector('.pp-list-state'),'Loading is not an empty history');
+  finishLoad();
+  const retry=await until(()=>listAction('error'));
+  check(host.textContent?.includes(t('diagnostic.progressFailed'))&&!host.textContent.includes('private error'),'Safe load failure');
+  retry.click();
+  (await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-hide-completed input'))).click();
+  (await until(()=>listAction('filtered'))).click();
+  await until(()=>host.querySelector('.pp-diagnostic-history-row'));
+  check(historyCalls===2&&!opened,'Reset keeps the loaded attempts without requesting history again');
+  progress('second');
+  (await until(()=>listAction('empty'))).click();
+  check(opened===1&&!host.querySelector('.pp-diagnostic-history-row'),'Only empty history offers navigation');
   navigationFixture=true;
   const teacher='navigation-teacher';
   const languageCode=choiceExample.test.language.toLowerCase();

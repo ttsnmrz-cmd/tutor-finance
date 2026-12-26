@@ -1476,5 +1476,10 @@
   "vocabulary.otherMeanings": "Другие значения",
   "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение.",
   "diagnostic.hideCompleted": "Спрятать пройденные",
-  "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
+  "diagnostic.noUnfinishedTests": "Нет незавершённых тестов.",
+  "diagnostic.progressFailed": "Не удалось загрузить учебный прогресс",
+  "diagnostic.progressHint": "Оцените прогресс ученика",
+  "diagnostic.progressAdvice": "Назначьте короткий диагностический тест. Вернитесь к тем же темам через несколько уроков с похожими, но не теми же заданиями. Сравните результаты по темам: так будет видно, что закрепилось и что ещё стоит повторить.",
+  "diagnostic.openTests": "Открыть диагностические тесты",
+  "diagnostic.showAllTests": "Показать все тесты"
 }

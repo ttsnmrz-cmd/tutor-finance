@@ -6,6 +6,8 @@ import {dateLocale,t,useLanguage} from '../i18n';
 import {gapCount,revisionPackage,rulesToReview,type AttemptSummary,type DiagnosticResult,type Grade,type ResultUnit,type Stats} from './model';
 import {diagnosticTeacher,downloadDiagnostic} from './teacherApi';
 import exchangeGuide from '../../../ai/lesson-instructions.md?raw';
+import {ListState} from '../ui/ListState';
+import {ToolIcon} from '../materials/LibraryTools';
 import './diagnostics.css';
 
 const grades = {
@@ -191,7 +193,12 @@ function Responses({client,result,mode,onUpdate}:{client:SupabaseClient;result:D
   </form>;
 }
 
-export function TeacherProgress({client,studentId}:{client:SupabaseClient;studentId:string}) {
+type ProgressProps={client:SupabaseClient;studentId:string;openTests?:()=>void};
+export function TeacherProgress(props:ProgressProps){
+  return <ProgressHistory key={props.studentId} {...props}/>;
+}
+
+function ProgressHistory({client,studentId,openTests}:ProgressProps) {
   useLanguage();
   const [history,setHistory] = useState<AttemptSummary[]|null>(null);
   const [result,setResult] = useState<DiagnosticResult|null>(null);
@@ -207,9 +214,16 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
   const selectedId=selection?.id;
   useEffect(()=>{
     let active=true;
-    void diagnosticTeacher<AttemptSummary[]>(client,'history',{p_student_id:studentId}).then(
-      value=>{if(active)setHistory(value);},()=>{if(active)setFailed(true);},
-    );
+    void diagnosticTeacher<AttemptSummary[]>(client,'history',{p_student_id:studentId}).then(value=>{
+      if(!active)return;
+      if(!Array.isArray(value))throw new TypeError();
+      setHistory(value);
+    }).catch(error=>{
+      if(!active)return;
+      const code=error?.code;
+      console.warn('diagnostic_teacher history',typeof code==='string'&&/^(PGRST[0-9]{3}|[A-Z0-9]{5})$/.test(code)?code:'failed');
+      setFailed(true);
+    });
     return ()=>{active=false;};
   },[client,studentId,historyReload]);
   useEffect(()=>{
@@ -242,15 +256,20 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
   const attempts=history?.filter(attempt=>!hideCompleted||attempt.status!=='completed')
     .sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed'));
   const formatDate=new Intl.DateTimeFormat(dateLocale(),{day:'2-digit',month:'2-digit',year:'numeric'});
-  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress">
+  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress" aria-busy={history===null&&!failed}>
     <h3>{t('diagnostic.progress')}</h3>
     {!!history?.length&&<div className="pp-diagnostic-history-controls">
       <label className="pp-diagnostic-hide-completed"><input type="checkbox" role="switch" checked={hideCompleted} onChange={event=>setHideCompleted(event.target.checked)}/>{t('diagnostic.hideCompleted')}</label>
     </div>}
-    {failed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setFailed(false);setHistoryReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
-    {history===null&&!failed&&<p role="status">{t('common.loading')}</p>}
-    {history?.length===0&&<p>{t('diagnostic.studentEmpty')}</p>}
-    {!!history?.length&&!attempts?.length&&<p>{t('diagnostic.noUnfinishedTests')}</p>}
+    {failed?<ListState kind="error" title={t('diagnostic.progressFailed')}
+      action={{label:t('diagnostic.tryAgain'),onClick:()=>{setFailed(false);setHistoryReload(v=>v+1);}}}/>:
+      history===null?<ListState kind="loading" label={t('common.loading')}/>:
+      history.length===0?<ListState kind="empty" icon={<ToolIcon kind="diagnostics"/>}
+        title={t('diagnostic.progressHint')} description={t('diagnostic.progressAdvice')}
+        action={openTests&&{label:t('diagnostic.openTests')+' →',onClick:openTests}}/>:
+      !attempts?.length?<ListState kind="filtered" icon={<ToolIcon kind="filter"/>}
+        title={t('diagnostic.noUnfinishedTests')}
+        action={{label:t('diagnostic.showAllTests'),onClick:()=>setHideCompleted(false)}}/>:null}
     {!!attempts?.length&&<ul className="pp-diagnostic-attempts">{attempts.map(attempt=>{
       const started=attempt.status==='submitted'||attempt.status==='completed';
       const topics=rulesToReview(attempt.topics??[]);

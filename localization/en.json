@@ -1476,5 +1476,10 @@
   "vocabulary.otherMeanings": "Other meanings",
   "vocabulary.translationNotFound": "Translation not found. Add your own meaning.",
   "diagnostic.hideCompleted": "Hide completed",
-  "diagnostic.noUnfinishedTests": "No unfinished tests."
+  "diagnostic.noUnfinishedTests": "No unfinished tests.",
+  "diagnostic.progressFailed": "Couldn’t load learning progress",
+  "diagnostic.progressHint": "Assess your student’s progress",
+  "diagnostic.progressAdvice": "Assign a short diagnostic test. After a few lessons, revisit the same topics with similar but different tasks. Compare results by topic to see what the student has mastered and what still needs practice.",
+  "diagnostic.openTests": "Open diagnostic tests",
+  "diagnostic.showAllTests": "Show all tests"
 }
