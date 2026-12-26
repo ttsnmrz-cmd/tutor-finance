@@ -1,0 +1,180 @@
+.pp-intro-card .rich-output, #pp-teacher-intro .rich {
+  --line:var(--border-color);
+  --paper:var(--card-bg);
+  --ink:var(--text-color);
+  --muted:var(--text-secondary);
+  --soft:var(--bg-color);
+  --violet:var(--primary-color);
+  --tint:var(--pp-violet-hover-bg,var(--accent-soft));
+  --error:var(--red-text);
+}
+.rich {
+  min-width:0;
+  color:var(--ink);
+  container:rich / inline-size;
+}
+.rich-caption {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  margin-bottom:7px;
+  font-size:17px;
+  font-weight:600;
+}
+.rich-count {
+  color:var(--muted);
+  font-weight:400;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+  margin-inline-start:auto;
+}
+.rich-frame {
+  position:relative;
+  border:1px solid var(--line);
+  background:var(--paper);
+  border-radius:12px;
+}
+.rich-frame:focus-within {
+  border-color:var(--violet);
+  box-shadow:0 0 0 2px var(--tint);
+}
+.rich-over .rich-count {color:var(--error);font-weight:600}
+.rich-over .rich-frame {border-color:var(--error)}
+.rich-toolbar {
+  display:flex;
+  align-items:center;
+  gap:2px;
+  padding:5px 8px;
+  border-radius:11px 11px 0 0;
+  border-bottom:1px solid var(--line);
+  background:var(--soft);
+}
+.rich-toolbar button,
+.rich-panel button {
+  display:inline-grid;
+  place-items:center;
+  min-width:0;
+  width:30px;
+  box-sizing:border-box;
+  height:30px;
+  padding:0;
+  font:inherit;
+  font-size:15px;
+  color:var(--ink);
+  cursor:pointer;
+  background:transparent;
+  border:none;
+  border-radius:7px;
+}
+.rich-toolbar button[data-rich-command=bold] {font-weight:800}
+.rich-toolbar button[data-rich-command=italic] {font-family:Georgia,serif;font-size:17px;font-style:italic}
+.rich-toolbar button[data-rich-command=underline] {text-decoration:underline;text-underline-offset:2px}
+.rich-toolbar button[data-rich-command=removeFormat] {margin-inline-start:auto}
+.rich-toolbar button:is([data-rich-command=insertUnorderedList],[data-rich-command=createLink]) {margin-inline-start:9px;position:relative}
+.rich-toolbar button:is([data-rich-command=insertUnorderedList],[data-rich-command=createLink])::before {
+  content:"";
+  position:absolute;
+  inset-inline-start:-6px;
+  height:16px;
+  border-inline-start:1px solid var(--line);
+}
+.rich-toolbar svg {
+  width:18px;
+  height:18px;
+  stroke:currentColor;
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  fill:none;
+}
+.rich button:is(:hover,[aria-pressed=true],[aria-expanded=true]) {color:var(--violet);background:var(--tint)}
+.rich :is(button,input):focus-visible {outline:2px solid var(--violet);outline-offset:1px}
+.rich-editor {
+  display:block;
+  min-height:110px;
+  box-sizing:border-box;
+  max-height:22rem;
+  overflow:auto;
+  padding:12px 14px;
+  outline:none;
+  font-size:15px;
+  font-weight:400;
+  line-height:1.5;
+}
+:is(#pp-teacher-intro .rich-editor,.pp-intro-card .rich-output) {white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#pp-teacher-intro .rich-editor,.pp-intro-card .rich-output) p {margin:0}
+:is(#pp-teacher-intro .rich-editor,.pp-intro-card .rich-output) :is(ul,ol) {margin:0;padding-inline-start:1.55em}
+:is(#pp-teacher-intro .rich-editor,.pp-intro-card .rich-output) ul {list-style:disc}
+:is(#pp-teacher-intro .rich-editor,.pp-intro-card .rich-output) ol {list-style:decimal}
+:is(#pp-teacher-intro .rich-editor,.pp-intro-card .rich-output) a {color:var(--violet);text-decoration:underline;text-underline-offset:2px}
+.rich-panel[hidden] {display:none}
+.rich-panel {
+  display:flex;
+  gap:6px;
+  position:absolute;
+  z-index:20;
+  top:42px;
+  inset-inline-start:4px;
+  width:min(340px,calc(100% - 8px));
+  box-sizing:border-box;
+  padding:10px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 12%,transparent);
+}
+.rich-panel input {
+  min-width:0;
+  flex:1;
+  padding:6px;
+  font:inherit;
+  font-size:15px;
+  background:var(--paper);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.rich-panel:not(.rich-emojis) button {
+  width:auto;
+  height:auto;
+  padding:6px 9px;
+  color:var(--violet);
+  font-size:14px;
+  font-weight:600;
+  background:var(--tint);
+}
+.rich-panel.rich-emojis {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(32px,1fr));
+  gap:3px;
+  max-height:min(230px,43vh);
+  overflow:auto;
+}
+.rich-panel.rich-emojis button {
+  width:100%;
+  height:33px;
+  font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;
+  font-size:20px;
+}
+@container rich (max-width:310px) {
+  .rich-toolbar {gap:0;padding-inline:3px}
+  .rich-toolbar button {width:min(30px,12cqi);height:34px}
+  .rich-toolbar button:is([data-rich-command=insertUnorderedList],[data-rich-command=createLink]) {margin-inline-start:0}
+  .rich-toolbar button::before {display:none}
+  .rich-editor {padding:10px;font-size:16px}
+}
+
+/* Keep teacher shell controls out of the compact formatting toolbar. */
+#teacher-app #tab-settings #pp-teacher-intro .rich button {
+  min-height:0;
+  color:var(--ink)!important;
+  border:none!important;
+  background:transparent!important;
+}
+#teacher-app #tab-settings #pp-teacher-intro .rich button:is(:hover,[aria-pressed=true],[aria-expanded=true]),
+#teacher-app #tab-settings #pp-teacher-intro .rich-panel:not(.rich-emojis) button {
+  color:var(--violet)!important;
+  background:var(--tint)!important;
+}

@@ -15,7 +15,7 @@
     document.title=t('teacherIntro.publicTitle')+' · ProfiProfit';
     language.setAttribute('aria-label',t('profile.language'));
     theme.textContent=t(root.dataset.theme==='dark'?'teacherIntro.light':'teacherIntro.dark');
-    if (profile) main.replaceChildren(window.ppIntroCard(profile));
+    if (profile) main.replaceChildren(window.ppIntroCard(profile,{slug:location.hash.slice(1)}));
     else if (state==='teacherIntro.withdrawnTitle') {
       const title=document.createElement('h1'), body=document.createElement('p');
       title.textContent=t(state);
@@ -24,6 +24,7 @@
     } else main.textContent=t(state);
   }
   function clear(){
+    document.querySelectorAll('dialog.dc-view[open]').forEach(dialog=>dialog.close());
     request?.abort();
     profile=null;
     state='common.loading';

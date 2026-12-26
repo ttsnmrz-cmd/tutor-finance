@@ -29,7 +29,23 @@ const replacement=start+'\n  const sharedMessages = '+block.replaceAll('\n','\n 
 // The anonymous card must never load the cabinet translator or session code.
 const publicKeys=['profile.language','common.loading','teacherIntro.publicTitle',
   'teacherIntro.withdrawnTitle','teacherIntro.withdrawnBody','teacherIntro.unavailable','teacherIntro.light','teacherIntro.dark','teacherIntro.loadError',
-  'teacherIntro.links','teacherIntro.education'];
+  'teacherIntro.education','teacherIntro.share','teacherIntro.linkCopied','teacherIntro.copyError',
+  'teacherIntro.docTitle',
+  'teacherIntro.docUpload',
+  'teacherIntro.docWarning',
+  'teacherIntro.docDetails',
+  'teacherIntro.docFull',
+  'teacherIntro.docInvalid',
+  'teacherIntro.docRename',
+  'teacherIntro.docPrevious',
+  'teacherIntro.docNext',
+  'teacherIntro.docRemove',
+  'teacherIntro.docOpen',
+  'teacherIntro.docClose',
+  'teacherIntro.docPdf',
+  'teacherIntro.docEmpty',
+  'teacherIntro.contact',
+  'teacherIntro.docLoadError'];
 for (const key of publicKeys)assert.ok(keys.includes(key),key);
 const publicMessages=Object.fromEntries(Object.entries(messages).map(([locale,catalog])=>
   [locale,Object.fromEntries(publicKeys.map(key=>[key,catalog[key]]))]));

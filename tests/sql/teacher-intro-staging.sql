@@ -2,13 +2,14 @@
 create role anon nologin;
 create role authenticated nologin;
 create role intro_gateway login noinherit;
-grant anon, authenticated to intro_gateway;
+create role service_role nologin bypassrls;
+grant anon, authenticated, service_role to intro_gateway;
 create schema auth;
 create function auth.uid() returns uuid language sql stable as $$
  select (current_setting('request.jwt.claims',true)::jsonb->>'sub')::uuid
 $$;
 create table public.profiles(id uuid primary key, name text, email text);
-create table public.platform_teacher_controls(teacher_id uuid primary key, access_status text);
+create table public.platform_teacher_controls(teacher_id uuid primary key, access_status text, pause_until timestamptz);
 create table public.students(id uuid primary key, teacher_id uuid, archived boolean default false);
 create table public.student_portal_access(student_id uuid, teacher_id uuid, access_token uuid unique);
 create function public.resolve_student_portal_token(p_access_token uuid)

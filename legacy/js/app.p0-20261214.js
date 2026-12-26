@@ -2578,7 +2578,7 @@ function ppOpenStudentBackgrounds(){
   }
  });
 }
-// #245 remains independent of Settings. The server derives ownership from
+// Profile for students. The server derives ownership from
 // the authenticated session or the student's existing cabinet token.
 async function ppIntroRpc(method,args){
  const {data,error}=await supabaseClient.rpc(method,args);
@@ -2590,7 +2590,8 @@ function openTeacherIntroSettings(host){
  if(!id||!window.ppTeacherIntro||new URLSearchParams(location.search).has('token'))return;
  const request=(action,profile=null)=>{
   if(window.currentUser?.id!==id)throw new Error('Session changed');
-  return ppIntroRpc('manage_teacher_intro',{p_action:action,p_profile:profile});
+  if(action==='load')return ppIntroRpc('manage_teacher_intro',{p_action:action});
+  return window.ppSaveIntro(action,profile,id);
  };
  window.ppTeacherIntro.edit({
   host,name:window.teacherProfile?.id===id?window.teacherProfile.name||'':'',

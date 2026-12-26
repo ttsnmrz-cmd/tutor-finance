@@ -33,7 +33,7 @@ BEGIN
    )
    FROM (
     SELECT CASE WHEN (metadata->>'size') ~ '^[0-9]{1,18}$' THEN (metadata->>'size')::numeric END bytes
-    FROM storage.objects WHERE bucket_id IN ('classroom-images','classroom-media')
+    FROM storage.objects WHERE bucket_id IN ('classroom-images','classroom-media','teacher-documents')
    ) files
   )
  );

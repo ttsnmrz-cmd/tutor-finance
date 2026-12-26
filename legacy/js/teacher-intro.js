@@ -66,35 +66,7 @@
       body.append(el('p', 'pp-intro-hint', t('empty')));
       return;
     }
-    body.append(window.ppIntroCard(profile));
-    const url = publicURL(profile.slug);
-    if (!url) return;
-    const actions = el('div', 'pp-intro-row pp-intro-share');
-    const share = button('share', async () => {
-      status.textContent = '';
-      share.disabled = true;
-      const data = {url};
-      try {
-        if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
-          await navigator.share(data);
-          return;
-        }
-      } catch (error) {
-        // Cancelling the system sheet must leave the clipboard untouched.
-        if (error.name === 'AbortError') return;
-      } finally {
-        share.disabled = false;
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        status.textContent = t('linkCopied');
-      } catch {
-        status.textContent = t('copyError') + ' ' + url;
-      }
-    }, true);
-    share.prepend(icon('M8 11 16 6 M8 13 16 18 M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0'));
-    actions.append(share);
-    body.append(actions);
+    body.append(window.ppIntroCard(profile, {slug:profile.slug, status}));
   }
 
   // Decode and re-encode locally, stripping metadata and rejecting unsupported files.
@@ -118,18 +90,16 @@
     } finally { image.close(); }
   }
 
-  function field(key, value, maxLength, rows = 0) {
-    const label = el('label');
-    const input = el(rows ? 'textarea' : 'input', 'soft-input');
+  function field(key, value) {
+    const label = el('label', 'pp-intro-field');
+    const input = el('input', 'soft-input');
     input.name = key;
-    input.maxLength = maxLength;
+    input.autocomplete = 'off';
     input.value = value || '';
-    if (rows) input.rows = rows;
-    if (key === 'url') {
-      input.type = 'url';
-      input.placeholder = 'https://';
-    }
-    input.oninput = () => input.setCustomValidity('');
+    input.oninput = () => {
+      input.removeAttribute('aria-invalid');
+      input.setCustomValidity('');
+    };
     label.append(caption(key), input);
     return label;
   }
@@ -144,7 +114,7 @@
     const image = portrait(photo);
     const initials = el('span', 'pp-intro-initials');
     initials.setAttribute('aria-hidden', 'true');
-    const displayName = field('name', current.name, 100);
+    const displayName = field('name', current.name);
     const nameInput = displayName.querySelector('input');
     function updateInitials() {
       const parts = nameInput.value.trim().split(/\s+/);
@@ -152,7 +122,14 @@
       if (!initials.textContent) initials.append(icon('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 8 0 0 1 16 0'));
       initials.hidden = Boolean(photo);
     }
-    nameInput.addEventListener('input', updateInitials);
+    function nameValid() {
+      const value = nameInput.value.trim();
+      return Boolean(value) && window.ppIntroLength(value) <= 100;
+    }
+    nameInput.addEventListener('input', () => {
+      updateInitials();
+      nameInput.setAttribute('aria-invalid', String(!nameValid()));
+    });
     updateInitials();
     const file = el('input');
     file.type = 'file';
@@ -170,48 +147,78 @@
     const photoTools = el('div', 'pp-intro-row');
     const photoHint = el('p', 'pp-intro-hint');
     photoHint.append(caption('photoHint'));
-    photoTools.append(file, button('choosePhoto', () => file.click()), remove, photoHint);
+    const choose = button('choosePhoto', () => file.click());
+    choose.prepend(icon('M4 7H7L9 4H15L17 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18V9Q2 7 4 7 M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'));
+    photoTools.append(file, choose, remove, photoHint);
     portraitRow.append(image, initials, photoTools);
-    fields.append(portraitRow, displayName, field('bio', current.bio, 600, 3),
-      field('education', current.education, 1000, 2));
+    const identity = el('div', 'pp-intro-row pp-intro-identity');
+    identity.append(portraitRow, displayName);
+    fields.append(identity);
 
-    const links = el('div', 'pp-intro-links');
-    const add = button('addLink', () => {
-      appendLink({});
-      clearFeedback();
-      links.lastElementChild.querySelector('input').focus();
-    });
-    function appendLink(link) {
-      const row = el('div', 'pp-intro-row');
-      row.append(field('label', link.label, 80), field('url', link.url, 500),
-        button('removeLink', () => {
-          row.remove();
-          add.disabled = false;
-          add.focus();
-          clearFeedback();
-        }));
-      links.append(row);
-      add.disabled = links.childElementCount >= 5;
+    const rich = {};
+    for (const [key, max] of [['bio', 1500], ['education', 1000]]) {
+      const host = el('div');
+      host.dataset.introField = key;
+      fields.append(host);
+      rich[key] = window.ppIntroRich(host, {
+        label: t(key), html: current[key + 'Html'], plain: current[key], max
+      });
     }
-    (current.links || []).forEach(appendLink);
-    const linkHeader = el('div', 'pp-intro-row');
-    const linkTitle = el('h3');
-    linkTitle.append(caption('links'));
-    linkHeader.append(linkTitle, add);
-    fields.append(linkHeader, links);
+    const attachments = el('div', 'pp-intro-documents');
+    const docs = (current.docs || []).slice();
+    function mountDocs() {
+      window.ppIntroDocs(attachments, docs, {edit:true, onChange:clearFeedback});
+    }
+    const contact = el('div', 'pp-intro-contact');
+    const telegram = field('telegram', current.telegram);
+    const username = telegram.querySelector('input');
+    username.placeholder = '@username';
+    username.setAttribute('aria-describedby', 'pp-intro-contact-note');
+    username.spellcheck = false;
+    const label = el('span');
+    const optional = el('span', 'pp-intro-hint');
+    optional.append(' · ', caption('optional'));
+    label.append(telegram.firstChild, optional);
+    telegram.prepend(label);
+    const note = el('p','pp-intro-hint');
+    note.id = 'pp-intro-contact-note';
+    note.append(caption('tgHint'));
+    contact.append(telegram, note);
+    fields.append(attachments, contact);
 
+    function invalid(node, key) {
+      node.setAttribute('aria-invalid', 'true');
+      node.focus();
+      if (node instanceof HTMLInputElement) {
+        node.setCustomValidity(t(key));
+        node.reportValidity();
+      } else {
+        node.after(feedback);
+        notify(key, true);
+      }
+      return null;
+    }
     function readProfile() {
-      const result = {photo, links: []};
-      for (const input of fields.querySelectorAll('input:not([type=file])[name], textarea')) {
-        const key = input.name;
-        const value = input.value.trim();
-        if (!value && ['name', 'label', 'url'].includes(key)) input.setCustomValidity(t('required'));
-        else if (/(?:[?&#;]|%(?:25)*(?:3f|26|23))(?:student|token|access_token|refresh_token|student_id)(?:=|%(?:25)*3d)/i.test(value)) input.setCustomValidity(t('privateLink'));
-        else if (key === 'url' && !window.ppIntroLink(value)) input.setCustomValidity(t('invalidLink'));
-        if (!input.reportValidity()) return null;
-        if (key === 'label') result.links.push({label: value});
-        else if (key === 'url') result.links[result.links.length - 1].url = value;
-        else result[key] = value;
+      if (attachments.getAttribute('aria-busy') === 'true') {
+        attachments.after(feedback);
+        notify('filesBusy', true);
+        return null;
+      }
+      const result = {name:nameInput.value.trim(), photo, docs, telegram:''};
+      const sensitive = /(?:[?&#;]|%(?:25)*(?:3f|26|23))(?:student|token|access_token|refresh_token|student_id)(?:=|%(?:25)*3d)/i;
+      if (!nameValid()) return invalid(nameInput, 'invalidName');
+      if (sensitive.test(result.name)) return invalid(nameInput, 'privateLink');
+      for (const [key, field] of Object.entries(rich)) {
+        const {plain, html} = field.read();
+        if (!field.valid()) return invalid(field.editor, 'rich.textLimit');
+        if (sensitive.test(plain)) return invalid(field.editor, 'privateLink');
+        result[key] = plain;
+        result[key + 'Html'] = html;
+      }
+      const handle = username.value.trim();
+      if (handle) {
+        if (!/^@?[a-zA-Z0-9_]{5,32}$/.test(handle)) return invalid(username, 'invalidTg');
+        result.telegram = '@' + handle.replace(/^@/, '');
       }
       return result;
     }
@@ -236,11 +243,12 @@
       root.replaceChildren(fields);
       preview.focus();
     });
+    let slug;
     const preview = button('preview', () => {
       const profile = readProfile();
       if (!profile) return;
       clearFeedback();
-      root.replaceChildren(back, window.ppIntroCard(profile));
+      root.replaceChildren(back, window.ppIntroCard(profile, {slug, owner:true}));
       back.focus();
     });
     const panel = el('div', 'pp-intro-public');
@@ -262,7 +270,8 @@
     fields.prepend(panel);
     fields.append(actions, feedback);
     let isPublic;
-    function showVisibility({published, slug, withdrawn}) {
+    function showVisibility({published, slug:publicSlug, withdrawn}) {
+      slug = published ? publicSlug : null;
       const url = published && publicURL(slug);
       isPublic = Boolean(url);
       hide.hidden = !published;
@@ -277,14 +286,13 @@
       address.hidden = !isPublic;
       address.replaceChildren();
       if (isPublic) {
-        const label = el('label');
         const input = el('input', 'soft-input');
+        input.setAttribute('aria-label', t('publicURL'));
         input.type = 'url';
         input.readOnly = true;
         input.value = url;
         input.onclick = () => input.select();
-        label.append(caption('publicURL'), input);
-        address.append(label, copyButton(url, (key, error) => {
+        address.append(input, copyButton(url, (key, error) => {
           address.after(feedback);
           notify(key, error);
         }));
@@ -292,6 +300,7 @@
     }
     showVisibility(state);
     root.replaceChildren(fields);
+    mountDocs();
     function translate() {
       for (const item of fields.querySelectorAll('[data-intro-message]')) {
         item.textContent = t(item.dataset.introMessage);
@@ -300,37 +309,51 @@
       if (copy) {
         copy.setAttribute('aria-label', t('copy'));
         copy.title = t('copy');
+        address.querySelector('input').setAttribute('aria-label', t('publicURL'));
       }
       back.replaceChildren(caption('back'));
-      if (back.isConnected) root.replaceChildren(back, window.ppIntroCard(readProfile()));
+      for (const [key, field] of Object.entries(rich)) field.translate(t(key));
+      if (attachments.getAttribute('aria-busy') !== 'true') mountDocs();
+      if (back.isConnected) {
+        const profile = readProfile();
+        if (profile) root.replaceChildren(back, window.ppIntroCard(profile, {slug, owner:true}));
+      }
     }
     window.addEventListener('profiprofit:language', translate);
     cleanup = () => {
+      for (const field of Object.values(rich)) field.destroy();
       clearTimeout(feedbackTimer);
       window.removeEventListener('profiprofit:language', translate);
     };
     async function run(task, error) {
       fields.disabled = true;
+      for (const field of Object.values(rich)) field.editor.inert = true;
       clearFeedback();
-      if (error === 'photoError') portraitRow.after(feedback);
+      if (error === 'photoError') identity.after(feedback);
       else fields.append(feedback);
       feedback.textContent = window.ppSharedMessage('common.loading');
       try { await task(); }
       catch { notify(error, true); }
-      finally { fields.disabled = false; }
+      finally {
+        fields.disabled = false;
+        for (const field of Object.values(rich)) field.editor.inert = false;
+      }
     }
     function persist(action) {
       const profile = action === 'hide' ? null : readProfile();
       if (!profile && action !== 'hide') return;
       run(async () => {
         const next = await save(action, profile);
+        if (active !== root) return;
         if (action !== 'hide') {
+          docs.splice(0, docs.length, ...(next.draft.docs || []));
+          mountDocs();
           photo = next.draft.photo;
           if (photo) image.src = photo;
         }
         showVisibility(next);
         notify({save:'saved', publish_public:'published', update_public:'published', hide:'hidden'}[action]);
-      }, 'saveError');
+      }, profile?.docs.some(doc => doc.file) ? 'uploadError' : 'saveError');
     }
     file.onchange = () => {
       const selected = file.files[0];

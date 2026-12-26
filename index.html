@@ -330,18 +330,23 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/students.p0-20261214.js?v=a32fda71793af1c9"></script>
 <script src="/legacy/js/platform-access.js?v=2860a735a81c6c4c"></script>
 <script src="/legacy/js/content-skeleton.js?v=b595795d1cb900cc"></script>
-<link rel="stylesheet" href="/legacy/css/intro-card.css?v=1d3dce21cc20bda3">
-<script src="/legacy/js/intro-card.js?v=7b6bcb3ce999ebe7"></script>
-<link rel="stylesheet" href="/legacy/css/teacher-intro.css?v=0e3332a435e956c9">
-<script src="/legacy/js/teacher-intro.js?v=15d5e117ff55c141"></script>
+<link rel="stylesheet" href="/legacy/css/intro-rich.css?v=b6557674e6df46d5">
+<link rel="stylesheet" href="/legacy/css/intro-docs.css?v=04543037bebd973b">
+<link rel="stylesheet" href="/legacy/css/intro-card.css?v=1738085d2d35b1e8">
+<script src="/legacy/js/intro-rich.js?v=0ceaf297d8247de9"></script>
+<script src="/legacy/js/intro-docs.js?v=118734733d78d16a"></script>
+<script src="/legacy/js/intro-files.js?v=994e8bde04f4c979"></script>
+<script src="/legacy/js/intro-card.js?v=989e84d0536d3444"></script>
+<link rel="stylesheet" href="/legacy/css/teacher-intro.css?v=e7da66105b24315f">
+<script src="/legacy/js/teacher-intro.js?v=d52fa3dc4ddb278b"></script>
 <script src="/legacy/js/teacher-ai-rules.js?v=5d7aace207142296"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=c138982ea8695b46"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=37e714e3958c43e2"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=b959e88c4bcf6a2b"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=36889cff0efdbc18"></script></template>
 <script src="/legacy/js/native-materials.js?v=75640496fbd1df75"></script>
 <script src="/legacy/js/lessons.js?v=16f58a557efbbba7"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=6a61cf31d6c6a5e9"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=53a168d06291f312"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=5bfa042539c318c5"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}

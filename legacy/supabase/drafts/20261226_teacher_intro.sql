@@ -14,12 +14,25 @@ alter table public.teacher_intros add column if not exists withdrawn boolean not
 alter table public.teacher_intros enable row level security;
 revoke all on public.teacher_intros from public, anon, authenticated;
 
+-- External Storage operations are restricted to the Edge function. Even a
+-- permissive policy on another bucket cannot grant direct access here.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('teacher-documents','teacher-documents',false,5242880,
+        array['application/pdf','image/jpeg','image/png','image/webp'])
+on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,
+  allowed_mime_types=excluded.allowed_mime_types;
+drop policy if exists intro_private on storage.objects;
+create policy intro_private on storage.objects as restrictive for all to anon,authenticated
+  using(bucket_id<>'teacher-documents') with check(bucket_id<>'teacher-documents');
+
 -- Only these RPCs access the table. Reject extra keys even on draft writes so
 -- account settings and service fields can never be published accidentally.
-create or replace function public.manage_teacher_intro(p_action text, p_profile jsonb default null)
+create or replace function public.commit_teacher_intro(owner_id uuid,p_action text,p_profile jsonb default null,p_new uuid[] default array[]::uuid[])
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  owner_id uuid := auth.uid();
+  old_row public.teacher_intros;
+  retired jsonb;
+  doc jsonb;
   link jsonb;
   photo text;
   image bytea;
@@ -32,35 +45,39 @@ declare
   result jsonb;
 begin
   if owner_id is null or not exists (select 1 from public.profiles where id=owner_id)
-    or exists (select 1 from public.platform_teacher_controls where teacher_id=owner_id and access_status='blocked')
+    or exists (select 1 from public.platform_teacher_controls where teacher_id=owner_id
+      and (access_status='blocked' or (access_status='paused' and (pause_until is null or pause_until>now()))))
   then raise insufficient_privilege; end if;
 
+  perform pg_advisory_xact_lock(hashtextextended('teacher-intro:'||owner_id::text,0));
+  select * into old_row from public.teacher_intros where teacher_id=owner_id;
   if p_action in ('save','publish_public','update_public') then
+    -- Exact visible-text/grapheme checks run at the only writable boundary,
+    -- the Edge function. Never trust a browser-supplied path or teacher ID.
     if jsonb_typeof(p_profile) is distinct from 'object'
-      or p_profile - array['name','bio','education','photo','links'] <> '{}'::jsonb
+      or p_profile - array['name','bio','education','photo','bioHtml','educationHtml','telegram','docs'] <> '{}'::jsonb
       or jsonb_typeof(p_profile->'name') is distinct from 'string'
       or jsonb_typeof(p_profile->'bio') is distinct from 'string'
       or jsonb_typeof(p_profile->'education') is distinct from 'string'
       or jsonb_typeof(p_profile->'photo') is distinct from 'string'
-      or jsonb_typeof(p_profile->'links') is distinct from 'array'
+      or jsonb_typeof(p_profile->'docs') is distinct from 'array'
+      or jsonb_array_length(p_profile->'docs')>10
       or (p_profile->>'name') !~ '[^[:space:]]'
-      or length(p_profile->>'name') > 100 or length(p_profile->>'bio') > 600
-      or length(p_profile->>'education') > 1000 or jsonb_array_length(p_profile->'links') > 5
+      or coalesce(p_profile->>'telegram','') !~ '^(@[A-Za-z0-9_]{5,32})?$'
+      or octet_length(p_profile::text)>1000000
+      or (p_profile-'photo')::text ~* '([?&#;]|%(25)*(3f|26|23))(student|token|access_token|refresh_token|student_id)(=|%(25)*3d)'
     then raise invalid_parameter_value; end if;
-    -- Prevent accidental sharing of cabinet URLs, including in prose and labels.
-    if (p_profile-'photo')::text ~* '([?&#;]|%(25)*(3f|26|23))(student|token|access_token|refresh_token|student_id)(=|%(25)*3d)'
-    then raise invalid_parameter_value; end if;
-    for link in select value from jsonb_array_elements(p_profile->'links') loop
-      if jsonb_typeof(link) <> 'object' or link - array['label','url'] <> '{}'::jsonb
-        or jsonb_typeof(link->'label') is distinct from 'string'
-        or jsonb_typeof(link->'url') is distinct from 'string'
-        or (link->>'label') !~ '[^[:space:]]' or length(link->>'label') > 80
-        or length(link->>'url') > 500
-        or (link->>'url') !~* '^https://[^/@?#[:space:]]+([/?#][^[:space:]]*)?$'
-        or strpos(link->>'url',chr(92)) > 0
-        or (link->>'url') ~* '^https://([a-z0-9-]+[.])*profiprofit[.]com([.:/?#]|$)'
-      then raise invalid_parameter_value; end if;
+    for doc in select value from jsonb_array_elements(p_profile->'docs') loop
+      if (doc->>'id') is null or not (
+        (doc->>'id')::uuid=any(p_new)
+        or exists (select from jsonb_array_elements(old_row.draft->'docs') d
+                   where d-'name'=doc-'name')
+      ) then raise insufficient_privilege; end if;
     end loop;
+    -- Retain obsolete useful links privately, never accept them from the client.
+    if old_row.draft ? 'links' then
+      p_profile:=p_profile||jsonb_build_object('links',old_row.draft->'links');
+    end if;
     photo := p_profile->>'photo';
     if photo <> '' then
       if length(photo)>300000 or left(photo,23)<>'data:image/jpeg;base64,' then raise invalid_parameter_value; end if;
@@ -119,13 +136,45 @@ begin
   end if;
   select jsonb_build_object('draft',draft,'withdrawn',withdrawn,'published',published,'slug',case when is_public then slug end)
     into result from public.teacher_intros where teacher_id=owner_id;
-  return coalesce(result,'{"draft":null,"published":null,"slug":null,"withdrawn":false}'::jsonb);
+  select coalesce(jsonb_agg(distinct d->>'id'),'[]') into retired
+    from jsonb_array_elements(coalesce(old_row.draft->'docs','[]')||coalesce(old_row.published->'docs','[]')) d
+    where not exists (select 1 from jsonb_array_elements(
+      coalesce(result->'draft'->'docs','[]')||coalesce(result->'published'->'docs','[]')
+    ) kept where kept->>'id'=d->>'id');
+  return jsonb_build_object('retired',retired,'state',coalesce(result,'{"draft":null,"published":null,"slug":null,"withdrawn":false}'::jsonb));
 end $$;
+
+revoke all on function public.commit_teacher_intro(uuid,text,jsonb,uuid[]) from public,anon,authenticated;
+grant execute on function public.commit_teacher_intro(uuid,text,jsonb,uuid[]) to service_role;
+create or replace function public.manage_teacher_intro(p_action text,p_profile jsonb default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+  if p_action is distinct from 'load' then raise invalid_parameter_value; end if;
+  return public.commit_teacher_intro(auth.uid(),'load')->'state';
+end $$;
+
+-- Internal locator only. Reads must match a document in the current snapshot.
+create or replace function public.teacher_intro_document(p_id uuid,p_owner uuid,p_slug text)
+returns jsonb language sql stable security definer set search_path='' as $$
+  select jsonb_build_object('path',t.teacher_id::text||'/'||p_id::text,'mime',d->>'mime')
+  from public.teacher_intros t
+  cross join lateral jsonb_array_elements(
+    case when p_owner is not null then t.draft else t.published end->'docs') d
+  where d->>'id'=p_id::text and (
+    (p_owner=t.teacher_id and p_slug is null)
+    or (p_owner is null and t.slug=p_slug and t.is_public and not t.withdrawn))
+    and not exists(select from public.platform_teacher_controls c
+      where c.teacher_id=t.teacher_id and (c.access_status='blocked'
+        or (p_owner is not null and c.access_status='paused' and (c.pause_until is null or c.pause_until>now()))))
+  limit 1
+$$;
+revoke all on function public.teacher_intro_document(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.teacher_intro_document(uuid,uuid,text) to service_role;
 
 create or replace function public.get_secure_teacher_intro(p_access_token uuid)
 returns jsonb language sql volatile security definer set search_path = '' as $$
   select set_config('response.headers','[{"Cache-Control":"private, no-store"}]',true);
-  select t.published || jsonb_build_object('slug',case when t.is_public then t.slug end)
+  select (t.published-'links') || jsonb_build_object('slug',case when t.is_public then t.slug end)
   from public.students s join public.teacher_intros t on t.teacher_id=s.teacher_id
   where s.id=public.resolve_student_portal_token(p_access_token) and not s.archived
     and not exists (select 1 from public.platform_teacher_controls c
@@ -144,9 +193,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   when t.is_public and t.published is not null then jsonb_build_object(
     'name',t.published->'name','bio',t.published->'bio',
     'education',t.published->'education','photo',t.published->'photo',
-    'links',coalesce((select jsonb_agg(jsonb_build_object(
-       'label',entry->'label','url',entry->'url') order by position)
-       from jsonb_array_elements(t.published->'links') with ordinality as items(entry,position)), '[]'::jsonb)
+    'bioHtml',t.published->'bioHtml','educationHtml',t.published->'educationHtml',
+    'telegram',t.published->'telegram','docs',coalesce(t.published->'docs','[]')
   ) end
   from public.teacher_intros t
   where t.slug=p_slug
