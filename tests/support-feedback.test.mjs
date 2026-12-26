@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {supportHandler} from '../legacy/supabase/functions/support-feedback/handler.mjs'
@@ -40,4 +41,19 @@ test('only Telegram acknowledgement for the support chat confirms delivery',asyn
   assert.deepEqual(payload,{chat_id:'-123',text:message,link_preview_options:{is_disabled:true}})
   assert.deepEqual(await result.json(),{sent:expected})
  }
+})
+
+test('feedback uses only the support bot and fails closed if either setting is absent',async()=>{
+ const entry=readFileSync(new URL('../legacy/supabase/functions/support-feedback/index.ts',import.meta.url),'utf8')
+ assert.match(entry,/token:\s*Deno\.env\.get\(["']SUPPORT_BOT_TOKEN["']\)/)
+ assert.match(entry,/chat:\s*Deno\.env\.get\(["']SUPPORT_CHAT_ID["']\)/)
+ assert.doesNotMatch(entry,/TELEGRAM_/)
+ let calls=0
+ for(const missing of [{token:undefined},{chat:undefined},{token:'',chat:''}]){
+  const handler=supportHandler({...config,...missing,transport:async()=>{calls++}})
+  const response=await handler(request())
+  assert.equal(response.status,503)
+  assert.deepEqual(await response.json(),{sent:false})
+ }
+ assert.equal(calls,0)
 })

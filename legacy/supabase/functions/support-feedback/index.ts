@@ -2,8 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { supportHandler } from "./handler.mjs";
 
 Deno.serve(supportHandler({
-  token: Deno.env.get("TELEGRAM_BOT_TOKEN"),
-  chat: Deno.env.get("TELEGRAM_SUPPORT_CHAT_ID"),
+  token: Deno.env.get("SUPPORT_BOT_TOKEN"),
+  chat: Deno.env.get("SUPPORT_CHAT_ID"),
   async authorize(authorization: string) {
     const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authorization } },
