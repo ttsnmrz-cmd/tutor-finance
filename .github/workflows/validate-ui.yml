@@ -8,6 +8,8 @@ on:
       - 'classroom-app/**'
       - 'legacy/supabase/migrations/20261129_teacher_material_numbers.sql'
       - 'legacy/js/calendar-live-entry.js'
+      - 'legacy/js/calendar-live-entry.p0-20261214.js'
+      - 'tests/materials-start-lesson-window.test.mjs'
       - 'legacy/js/app.js'
       - 'legacy/js/payment-creation.js'
       - 'legacy/js/students.js'
@@ -105,6 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
+          node --test tests/materials-start-lesson-window.test.mjs
           node --check legacy/js/app.js
           node --check legacy/js/payment-creation.js
           node --check legacy/js/students.js
