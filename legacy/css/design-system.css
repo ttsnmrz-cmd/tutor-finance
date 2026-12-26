@@ -2472,3 +2472,21 @@ html[data-theme] #teacher-app #tab-settings .native-detail-tabs button:focus-vis
 #settings-plan progress::-moz-progress-bar {background:var(--pp-plan-tone,var(--primary-color))}
 #settings-plan [data-plan-level] {color:var(--pp-plan-tone,var(--text-color))}
 #settings-plan [hidden] {display:none!important}
+#settings-plan .plan-row,#settings-plan .plan-actions {
+ display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between;
+}
+#settings-plan .plan-row {font-size:var(--pp-ui-section);font-weight:650}
+#plan-offer {display:grid;gap:14px;border-bottom:1px solid var(--pp-shell-border);padding-bottom:20px}
+#plan-badge {
+ font-size:var(--pp-ui-control);border-radius:var(--pp-control-radius);padding:4px 10px;
+ background:color-mix(in srgb,currentColor 10%,transparent);
+}
+#plan-headline {font-weight:700;font-size:var(--pp-ui-heading);margin-top:4px}
+#plan-offer ul {display:grid;gap:6px;list-style:none;padding:0}
+#plan-offer li {display:flex;gap:10px}
+#plan-offer li::before {content:"✓";color:var(--pp-violet-state-fg);font-weight:700}
+#settings-plan .plan-actions {justify-content:flex-start;gap:16px}
+#settings-plan .plan-actions .primary-btn {display:inline-flex;align-items:center;min-height:44px;width:fit-content;text-decoration:none}
+#plan-comparison {padding:14px;border-radius:var(--pp-control-radius);background:var(--pp-violet-hover-bg)}
+#plan-comparison a {display:inline-block;margin-top:8px;text-decoration:underline}
+#settings-trial,#plan-reminder {font-size:var(--pp-ui-control);color:var(--text-color)}

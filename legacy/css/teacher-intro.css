@@ -146,20 +146,23 @@
    the profile's violet action and a solid surface in both themes. */
 #teacher-app #tab-settings #pp-teacher-intro {
   background:var(--card-bg);
-  --intro-action:var(--primary-color);
 }
 html[data-theme=dark] #teacher-app #tab-settings #pp-teacher-intro {
   background:var(--pp-dark-surface,var(--card-bg));
-  --intro-action:color-mix(in srgb,var(--primary-color) 66%,black);
 }
+#teacher-app #tab-settings :is(#pp-teacher-intro,#settings-plan) {--intro-action:var(--primary-color)}
+html[data-theme=dark] #teacher-app #tab-settings :is(#pp-teacher-intro,#settings-plan) {--intro-action:color-mix(in srgb,var(--primary-color) 66%,black)}
+html[data-theme] #teacher-app #tab-settings #settings-plan .plan-actions .primary-btn,
 #teacher-app #tab-settings #pp-teacher-intro :is(.pp-intro-actions,.pp-intro-card) .primary-btn {
   background:var(--intro-action)!important;
   color:white!important;
   border-color:transparent!important;
 }
+html[data-theme] #teacher-app #tab-settings #settings-plan .plan-actions .primary-btn:hover,
 #teacher-app #tab-settings #pp-teacher-intro :is(.pp-intro-actions,.pp-intro-card) .primary-btn:enabled:hover {
   background:color-mix(in srgb,var(--intro-action) 85%,black)!important;
 }
+html[data-theme] #teacher-app #tab-settings #settings-plan a:not(.primary-btn),
 #teacher-app #tab-settings #pp-teacher-intro :is([data-intro-action=preview],[data-intro-action=removePhoto]) {
   background:transparent!important;
   border:0!important;

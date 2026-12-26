@@ -108,13 +108,29 @@ function ppAdminDetails(t,full){
  const access=ppAdminField(form,ppAdminTr('Access','Доступ'),ppAdminSelect(['active','paused','blocked'].map(s=>[s,ppAdminStatusLabel(s)]),oldStatus));
  const pause=ppAdminField(form,ppAdminTr('Pause until (optional)','Пауза до (необязательно)'),ppAdminInput('datetime-local',t.pause_until?ppAdminLocalDate(t.pause_until):''));
  const reason=ppAdminField(form,ppAdminTr('Reason for restriction / change','Причина ограничения / изменения'),ppAdminInput('text',t.access_reason||'',{maxLength:500}));
- const plan=ppAdminField(form,ppAdminTr('Plan label (no billing)','Тариф (без биллинга)'),ppAdminSelect([['free','Free'],['beta','Beta'],['custom','Custom']],t.plan||'free'));
+ const plans=[['free','Free'],['beta','Beta'],['custom','Custom']];
+ if(Object.hasOwn(t,'storage_alert_default'))plans.push(['demo',window.ppSharedMessage('teacherIntro.demo')],['paid',window.ppSharedMessage('teacherIntro.paid')]);
+ const plan=ppAdminField(form,ppAdminTr('Plan label (no billing)','Тариф (без биллинга)'),ppAdminSelect(plans,t.plan||'free'));
  const trial=Object.hasOwn(t,'trial_ends_on')?ppAdminField(form,window.ppSharedMessage('admin.trialUntil'),ppAdminInput('date',t.trial_ends_on||'',{name:'trial_ends_on'})):null;
  const students=ppAdminField(form,ppAdminTr('Active student limit','Лимит активных учеников'),ppAdminInput('number',String(t.student_limit??10),{min:0,max:100000,step:1,required:true}));
  const materials=ppAdminField(form,ppAdminTr('Material limit (empty = unlimited)','Лимит материалов (пусто — без лимита)'),ppAdminInput('number',t.material_limit??'',{min:0,max:100000,step:1}));
  // Preserve an existing sub-MB threshold when saving an unrelated field.
  const fractionalThreshold=t.storage_alert_bytes%1048576!==0;
  const storage=ppAdminField(form,ppAdminTr('Storage alert threshold, MB (monitoring only)','Порог хранилища, МБ (только мониторинг)'),ppAdminInput('number',t.storage_alert_bytes==null?'':String(Number(t.storage_alert_bytes)/1048576),{min:fractionalThreshold?1/1048576:1,max:1000000,step:fractionalThreshold?'any':1}));
+ // Defaults are shown in MB. An explicit higher threshold survives an upgrade.
+ const suggested=()=>plan.value==='paid'?'10240':plan.value==='demo'||trial?.value?'500':'';
+ let manual=t.storage_alert_default===true?'':storage.value;
+ let automatic;
+ function syncPlan(){
+   if(!Object.hasOwn(t,'storage_alert_default'))return;
+   automatic=!manual||(plan.value==='paid'&&t.plan!=='paid'&&Number(manual)<10240);
+   storage.value=automatic?suggested():manual;
+   trial.disabled=plan.value==='paid';
+ }
+ plan.addEventListener('change',syncPlan);
+ trial?.addEventListener('input',syncPlan);
+ storage.addEventListener('input',()=>{manual=storage.value;automatic=!manual;});
+ syncPlan();
  const notes=ppAdminField(form,ppAdminTr('Private admin note','Заметка администратора'),ppAdminEl('textarea'));notes.value=t.admin_note||'';notes.maxLength=4000;
  const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Pause: read-only. Block: no teacher access. Existing data and student portals are not deleted.','Пауза: только чтение. Блокировка: нет доступа преподавателя. Данные и кабинеты учеников не удаляются.'));form.append(explanation);
  const error=ppAdminEl('p','pp-admin-error');error.setAttribute('role','alert');form.append(error);const controls=ppAdminEl('div','pp-admin-actions'),save=ppAdminButton(ppAdminTr('Save changes','Сохранить изменения'),()=>{},'primary');save.type='submit';controls.append(ppAdminButton(ppAdminTr('Cancel','Отмена'),()=>{if(dlg.dataset.busy!=='true')dlg.close();}),save);form.append(controls);dlg.append(form);
@@ -122,7 +138,7 @@ function ppAdminDetails(t,full){
  if(t.email_confirmed===false&&t.email)dlg.append(ppAdminButton(ppAdminTr('Reissue expired invitation','Переоформить истёкшее приглашение'),()=>{if(dlg.dataset.busy!=='true')ppAdminInvite(t);}));
  const change=()=>{pause.disabled=access.value!=='paused';reason.required=access.value!==oldStatus||access.value!=='active';};access.addEventListener('change',change);change();
  form.addEventListener('submit',async e=>{e.preventDefault();if(!ppAdminAuthorized()||dlg.dataset.busy==='true')return;error.textContent='';if(access.value!==oldStatus&&!reason.value.trim()){error.textContent=ppAdminTr('Specify a reason for changing access.','Укажите причину изменения доступа.');return;}const until=access.value==='paused'&&pause.value?new Date(pause.value).toISOString():null;if(until&&Date.parse(until)<=Date.now()){error.textContent=ppAdminTr('Pause end must be in the future.','Дата окончания паузы должна быть в будущем.');return;}dlg.dataset.busy='true';save.disabled=true;try{
- const {error:err}=await supabaseClient.rpc('platform_admin_update_teacher',{p_teacher_id:t.id,p_access_status:access.value,p_pause_until:until,p_reason:reason.value.trim(),p_plan:plan.value,...(trial?{p_trial_ends_on:trial.value||null}:{}),p_student_limit:Number(students.value),p_material_limit:materials.value===''?null:Number(materials.value),p_storage_alert_bytes:storage.value===''?null:Math.round(Number(storage.value)*1048576),p_admin_note:notes.value});
+ const {error:err}=await supabaseClient.rpc('platform_admin_update_teacher',{p_teacher_id:t.id,p_access_status:access.value,p_pause_until:until,p_reason:reason.value.trim(),p_plan:plan.value,...(trial?{p_trial_ends_on:trial.disabled?null:trial.value||null}:{}),p_student_limit:Number(students.value),p_material_limit:materials.value===''?null:Number(materials.value),p_storage_alert_bytes:automatic||storage.value===''?null:Math.round(Number(storage.value)*1048576),p_admin_note:notes.value});
  if(err)throw err;ppAdminState.notice=ppAdminTr('Account settings saved.','Настройки аккаунта сохранены.');dlg.close();await ppAdminLoad();
  }catch(err){error.textContent=ppAdminTr('Unable to save. Check the entered values and server access.','Не удалось сохранить. Проверьте значения и доступ к серверу.');console.warn('Admin update failed',err?.code||'unknown');}finally{delete dlg.dataset.busy;save.disabled=false;}});
  dlg.showModal();void (async()=>{try{const {data,error}=await supabaseClient.rpc('platform_admin_teacher_history',{p_teacher_id:t.id});if(error)throw error;if(!dlg.isConnected||!ppAdminAuthorized())return;journal.replaceChildren(ppAdminEl('strong','',ppAdminTr('Audit history','История действий')));for(const item of Array.isArray(data)?data:[]){const row=ppAdminEl('p','',ppAdminDate(item.created_at)+' · '+String(item.action||'')+(item.reason?' · '+item.reason:''));journal.append(row);}if(!data?.length)journal.append(ppAdminEl('p','',ppAdminTr('No actions yet','Пока нет действий')));}catch{if(dlg.isConnected)journal.textContent=ppAdminTr('Audit history unavailable','История действий недоступна');}})();

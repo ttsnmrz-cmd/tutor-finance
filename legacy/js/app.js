@@ -690,10 +690,20 @@ function setupTeacherSettings(){
   const trial=root.querySelector('#settings-trial');
   const targets='#pp-mobile-menu,#profile-menu-button,.pp-mobile-profile-entry,#profile-settings-entry,#settings-tab-plan';
   const label=key=>window.ppSharedMessage('teacherIntro.'+key);
+  const offer=root.querySelector('#plan-offer');
+  const view=root.querySelector('#plan-view');
+  const comparison=root.querySelector('#plan-comparison');
+  function expandPlans(open){
+    comparison.hidden=!open;
+    view.setAttribute('aria-expanded',String(open));
+  }
+  view.addEventListener('click',()=>expandPlans(comparison.hidden));
+  let accountPlan;
   let owner,bytes,threshold,deadline,storageLevel=0,request=0,failed=false,freshUntil=0;
   function reset(){
     request++;
-    owner=bytes=threshold=deadline=undefined;
+    accountPlan=owner=bytes=threshold=deadline=undefined;
+    expandPlans(false);
     freshUntil=0;
     storageLevel=0;
     failed=false;
@@ -718,8 +728,23 @@ function setupTeacherSettings(){
         el.removeAttribute('aria-description');
       }
     });
+    const paid=accountPlan==='paid';
+    const renew=!!date&&days<=7;
+    offer.hidden=!paid&&!date&&accountPlan!=='demo';
+    const badge=root.querySelector('#plan-badge');
+    badge.textContent=label(paid?'paidActive':days<0?'trialOver':'trialActive');
+    badge.dataset.planLevel=state[trialLevel];
+    root.querySelector('#plan-headline').textContent=label(renew?'continueTitle':'activeTitle');
+    const mail=key=>'mailto:profiprofit.com@gmail.com?subject='+encodeURIComponent(label(key));
+    root.querySelector('#plan-question').href=mail('questionSubject');
+    root.querySelector('#plan-renew').href=mail('renewSubject');
+    const action=root.querySelector('#plan-action');
+    action.textContent=label(paid?'manage':'extend');
+    action.href=mail(paid?'manageSubject':'renewSubject');
+    view.hidden=paid||renew;
+    action.hidden=!view.hidden;
+    if(view.hidden||offer.hidden)expandPlans(false);
     trial.hidden=!date;
-    trial.dataset.planLevel=state[trialLevel];
     trial.textContent=date?label(days<0?'trialEnded':'trialUntil')+' '+date.toLocaleDateString(lang,{dateStyle:'long',timeZone:'UTC'}):'';
     const known=Number.isSafeInteger(bytes)&&bytes>=0&&!failed;
     const format=value=>{
@@ -730,9 +755,16 @@ function setupTeacherSettings(){
     };
     usage.textContent=known?format(bytes)+(threshold?' · '+label('storageThreshold')+' '+format(threshold):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
     if(known&&bytes>=1024&&!threshold)usage.textContent+=' ('+new Intl.NumberFormat(lang,{style:'unit',unit:'byte',unitDisplay:'long'}).format(bytes)+')';
+    root.querySelector('#plan-reminder').hidden=!threshold;
     bar.hidden=!known||!threshold;
     bar.dataset.planLevel=state[storageLevel];
-    if(!bar.hidden){bar.max=threshold;bar.value=bytes;}
+    if(!bar.hidden){
+      bar.max=threshold;
+      bar.value=bytes;
+      const percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1});
+      const ratio=bytes/threshold;
+      usage.textContent+=' · '+(ratio>0&&ratio<0.001?'< '+percent.format(0.001):percent.format(ratio));
+    }
     warning.hidden=bar.hidden||!storageLevel;
     warning.dataset.planLevel=state[storageLevel];
     warning.textContent=warning.hidden?'':label(bytes>=threshold?'storageReached':storageLevel===2?'storageCritical':'storageWarning');
@@ -743,7 +775,8 @@ function setupTeacherSettings(){
     owner=user;
     const limit=plan.storage_alert_bytes;
     threshold=Number.isSafeInteger(limit)&&limit>0?limit:null;
-    const end=plan.trial_ends_on;
+    accountPlan=plan.plan;
+    const end=accountPlan==='paid'?null:plan.trial_ends_on;
     deadline=/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(end))?end:null;
     if(!threshold)storageLevel=0;
     if(threshold||Number.isSafeInteger(plan.storage_bytes)){

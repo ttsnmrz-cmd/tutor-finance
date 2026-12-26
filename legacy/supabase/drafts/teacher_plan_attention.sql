@@ -5,15 +5,17 @@ begin;
 create or replace function public.get_my_plan_state(include_usage boolean default true)
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
-declare threshold bigint; deadline date; used numeric;
+declare account_plan text; threshold bigint; deadline date; used numeric;
 begin
   if auth.uid() is null then raise insufficient_privilege; end if;
-  select storage_alert_bytes, trial_ends_on into threshold, deadline
+  select plan, public.platform_storage_alert(plan,trial_ends_on,storage_alert_bytes),
+         case when plan <> 'paid' then trial_ends_on end
+    into account_plan, threshold, deadline
     from public.platform_teacher_controls where teacher_id=auth.uid();
   if include_usage or threshold is not null then
     used := public.get_my_storage_bytes();
   end if;
-  return jsonb_build_object('storage_alert_bytes',threshold,'trial_ends_on',deadline,'storage_bytes',used);
+  return jsonb_build_object('plan',coalesce(account_plan,'free'),'storage_alert_bytes',threshold,'trial_ends_on',deadline,'storage_bytes',used);
 end $$;
 revoke all on function public.get_my_plan_state(boolean) from public,anon,service_role;
 grant execute on function public.get_my_plan_state(boolean) to authenticated;

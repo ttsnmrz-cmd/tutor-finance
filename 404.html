@@ -30,7 +30,7 @@
 #student-public-view .pp-student-layout.sidebar-collapsed.native-layout{grid-template-columns:76px minmax(0,1fr)!important}
 #student-public-view .pp-student-layout>#student-public-content{min-width:0!important;width:100%!important}
 @media(max-width:780px){#student-public-view .pp-student-layout.native-layout{grid-template-columns:76px minmax(0,1fr)!important}}
-</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=43e9efa89fdffffc">
+</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=56c9d0409ef1a9af">
 <style>
 #pp-mobile-menu,.pp-mobile-profile-entry{display:none}
 @media(max-width:768px){
@@ -307,12 +307,35 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
   </section>
   </div>
   <div role="tabpanel" id="settings-plan" aria-labelledby="settings-tab-plan" hidden>
-    <section class="app-card rounded-3xl p-5 space-y-2" data-teacher-intro>
-      <h3 class="font-semibold" id="settings-storage-title" data-settings-label="storageUsed"></h3>
-      <p class="text-xl font-semibold" role="status" id="settings-storage-used"></p>
+    <section class="app-card rounded-3xl p-5 space-y-4" data-teacher-intro>
+      <div id="plan-offer" hidden>
+        <div class="plan-row"><h3 data-settings-label="yourPlan"></h3><span id="plan-badge"></span></div>
+        <h4 id="plan-headline"></h4>
+        <p data-settings-label="planIntro"></p>
+        <ul>
+          <li data-settings-label="lessonsBenefit"></li>
+          <li data-settings-label="studentsBenefit"></li>
+          <li data-settings-label="builderBenefit"></li>
+          <li data-settings-label="progressBenefit"></li>
+          <li data-settings-label="scheduleBenefit"></li>
+        </ul>
+        <div class="plan-actions">
+          <button type="button" class="primary-btn rounded-xl px-4 py-2 font-semibold" id="plan-view" aria-controls="plan-comparison" aria-expanded="false" data-settings-label="seePlans"></button>
+          <a class="primary-btn rounded-xl px-4 py-2 font-semibold" id="plan-action"></a>
+          <a id="plan-question" data-settings-label="questions"></a>
+        </div>
+        <div id="plan-comparison" hidden>
+          <p data-settings-label="planDetails"></p>
+          <a id="plan-renew" data-settings-label="extend"></a>
+        </div>
+        <p hidden id="settings-trial"></p>
+      </div>
+      <div class="plan-row"><h3 id="settings-storage-title" data-settings-label="storageTitle"></h3>
+        <span role="status" id="settings-storage-used"></span>
+      </div>
       <progress hidden aria-labelledby="settings-storage-title"></progress>
       <p hidden id="settings-storage-warning"></p>
-      <p hidden id="settings-trial"></p>
+      <p hidden id="plan-reminder" data-settings-label="softOnly"></p>
     </section>
   </div>
   <div role="tabpanel" id="settings-profile" aria-labelledby="settings-tab-profile" hidden></div>
@@ -334,7 +357,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/payment-creation.p0-20261214.js?v=f971e314d8072c7d"></script>
 <script src="/legacy/js/lesson-feedback.js?v=4875e5b3e9b13dfd"></script>
 <script src="/legacy/js/students.p0-20261214.js?v=a32fda71793af1c9"></script>
-<script src="/legacy/js/platform-access.js?v=56571655991c2eea"></script>
+<script src="/legacy/js/platform-access.js?v=6bf3494fd37bf84a"></script>
 <script src="/legacy/js/content-skeleton.js?v=b595795d1cb900cc"></script>
 <link rel="stylesheet" href="/legacy/css/intro-rich.css?v=822de436b7949271">
 <link rel="stylesheet" href="/legacy/css/intro-docs.css?v=04543037bebd973b">
@@ -343,16 +366,16 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/intro-docs.js?v=118734733d78d16a"></script>
 <script src="/legacy/js/intro-files.js?v=994e8bde04f4c979"></script>
 <script src="/legacy/js/intro-card.js?v=989e84d0536d3444"></script>
-<link rel="stylesheet" href="/legacy/css/teacher-intro.css?v=8e3e6ba957013c2a">
+<link rel="stylesheet" href="/legacy/css/teacher-intro.css?v=197e277f34b3b470">
 <script src="/legacy/js/teacher-intro.js?v=d52fa3dc4ddb278b"></script>
 <script src="/legacy/js/teacher-ai-rules.js?v=5d7aace207142296"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=9bc3b76b2acf8b49"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=d9a92c98ad4c7cdc"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=d1cb18a2ad82847a"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=acae2e3695d7af1e"></script></template>
 <script src="/legacy/js/native-materials.js?v=75640496fbd1df75"></script>
 <script src="/legacy/js/lessons.js?v=16f58a557efbbba7"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=6a61cf31d6c6a5e9"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=6c19ed5c9d3f234b"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=1467924639a91465"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}

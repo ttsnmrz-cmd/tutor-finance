@@ -2,6 +2,11 @@
 begin;
 do $$
 begin
+  assert public.platform_storage_alert('demo',null,null)=500*1048576;
+  assert public.platform_storage_alert('free',current_date-1,null)=500*1048576;
+  assert public.platform_storage_alert('paid',current_date-1,null)=10::bigint*1073741824;
+  assert public.platform_storage_alert('paid',null,21474836480)=21474836480;
+  assert public.platform_storage_alert('custom',null,null) is null;
   assert not has_function_privilege('anon','public.get_my_plan_state(boolean)','execute');
   assert to_regprocedure('public.get_my_plan_state(uuid)') is null;
 end $$;
@@ -9,6 +14,8 @@ insert into public.platform_teacher_controls(teacher_id,access_status,storage_al
 values ('10000000-0000-4000-8000-000000000001','active',120000,current_date+2),
        ('10000000-0000-4000-8000-000000000002','active',null,null)
 on conflict (teacher_id) do update set storage_alert_bytes=excluded.storage_alert_bytes,trial_ends_on=excluded.trial_ends_on;
+update public.platform_teacher_controls set plan='free'
+ where teacher_id in ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
 set local role authenticated;
 do $$
 declare state jsonb;
@@ -21,7 +28,7 @@ begin
   assert (state->>'trial_ends_on')::date=current_date+2;
   perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002"}',true);
   state := public.get_platform_access_state()->'plan_state';
-  assert state='{"storage_bytes":null,"storage_alert_bytes":null,"trial_ends_on":null}'::jsonb;
+  assert state='{"plan":"free","storage_bytes":null,"storage_alert_bytes":null,"trial_ends_on":null}'::jsonb;
   assert (public.get_my_plan_state()->>'storage_bytes')::numeric=public.get_my_storage_bytes();
 end $$;
 rollback;
