@@ -68,7 +68,16 @@ window.mountProfiProfitDiagnosticProgress=(target,studentId,client)=>{
  setLanguage(normalizeLanguage(document.documentElement.lang));
  target.setAttribute('data-classroom-root','');
  const root=createRoot(target);
- root.render(<TeacherProgress client={client} studentId={studentId}/>);
+ const materials=document.getElementById('classroom-materials-root');
+ const nav=document.querySelector<HTMLButtonElement>('[data-native-tab="materials"]');
+ const openTests=materials&&nav&&!nav.disabled&&!nav.hidden&&nav.getAttribute('aria-disabled')!=='true'?()=>{
+   // A cold library consumes the request on mount. A warm one handles it immediately.
+   materials.dataset.openDiagnostics='true';
+   nav.click();
+   materials.dispatchEvent(new Event('profiprofit:open-diagnostics'));
+ }:undefined;
+ const filterSlot=target.closest('#native-student-detail')?.querySelector<HTMLElement>('.pp-progress-filter-slot');
+ root.render(<TeacherProgress filterSlot={filterSlot} client={client} studentId={studentId} openTests={openTests}/>);
  return ()=>{root.unmount();target.removeAttribute('data-classroom-root');};
 };
 

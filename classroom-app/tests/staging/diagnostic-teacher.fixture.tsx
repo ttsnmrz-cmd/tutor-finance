@@ -78,7 +78,9 @@ try{
   let downloaded:Blob|undefined;
   const createObjectURL=URL.createObjectURL;
   URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
-  (await until(()=>host.querySelector<HTMLButtonElement>('button.ml-import-icon'))).click();
+  const firstImport=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-first-test button'));
+  check(firstImport.textContent===t('diagnostic.importTest')&&host.querySelector('.ml-import-icon'),'One labelled first import action');
+  firstImport.click();
   (await until(()=>button('AI Instructions'))).click();
   (await until(()=>button('Download AI instructions (.md)'))).click();
   URL.createObjectURL=createObjectURL;
@@ -147,15 +149,18 @@ try{
   disclosure.querySelector('summary')!.click();
   check(completed.querySelectorAll('.pp-diagnostic-scale-track > span').length===3,'Score scale distinguishes correct, incorrect and omitted units');
   check(!calls.includes('result'),'History must use summaries alone');
-  const hide=await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-hide-completed input[role="switch"]'));
-  check(host.querySelectorAll('.pp-diagnostic-history-row').length===3&&!hide.checked,'Completed and unfinished tests are visible initially');
+  const hide=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-hide-completed'));
+  check(host.querySelectorAll('.pp-diagnostic-history-row').length===3&&hide.getAttribute('aria-pressed')==='false','Completed and unfinished tests are visible initially');
   hide.click();
   await until(()=>host.querySelectorAll('.pp-diagnostic-history-row').length===2);
+  check(hide.getAttribute('aria-pressed')==='true','Filter reports its active state');
   check(!host.querySelector('.pp-diagnostic-scale'),'Completed tests are hidden without another RPC');
   hide.click();
   await until(()=>host.querySelectorAll('.pp-diagnostic-history-row').length===3);
   check(!calls.includes('result')&&calls.filter(action=>action==='history').length===1,'The switch filters the already loaded history');
-  (await until(()=>button(t('diagnostic.viewTest')))).click();
+  check(!button(t('diagnostic.viewTest')),'No separate view action');
+  check(host.querySelectorAll('.pp-diagnostic-history-row h4 button').length===1,'Unfinished attempts have plain titles');
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-history-row h4 button'))).click();
   const response=await until(()=>host.querySelector('.pp-diagnostic-dialog[open] .pp-diagnostic-response'));
   check(host.querySelector('.pp-diagnostic-dialog form>section:first-child .pp-diagnostic-topic-row'),'Topic statistics precede the exercise responses');
   check(response.querySelectorAll('.pp-diagnostic-answer').length===3&&response.textContent?.includes('do biblioteki'),'All three outcomes are shown inside their exercise text');
@@ -207,6 +212,32 @@ try{
     }
   }
   check(calls.join(',')==='catalog,save,assign,history,result,result','Unexpected request count or order');
+  let historyCalls=0,opened=0;
+  let finishLoad!:()=>void;
+  const historyClient={rpc:async()=>{
+    historyCalls++;
+    if(historyCalls===1){
+      await new Promise<void>(resolve=>{finishLoad=resolve;});
+      return {error:{message:'private error'}};
+    }
+    return {data:historyCalls===2?[attempt]:[]};
+  }} as unknown as SupabaseClient;
+  const progress=(id:string)=>root.render(<TeacherProgress client={historyClient} studentId={id} openTests={()=>opened++}/>);
+  const listAction=(state:string)=>host.querySelector<HTMLButtonElement>('.pp-list-state[data-state="'+state+'"] button');
+  progress('first');
+  await until(()=>historyCalls===1&&host.querySelector('[aria-busy=true] .pp-skeleton-row'));
+  check(!host.querySelector('.pp-list-state'),'Loading is not an empty history');
+  finishLoad();
+  const retry=await until(()=>listAction('error'));
+  check(host.textContent?.includes(t('diagnostic.progressFailed'))&&!host.textContent.includes('private error'),'Safe load failure');
+  retry.click();
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-hide-completed'))).click();
+  (await until(()=>listAction('filtered'))).click();
+  await until(()=>host.querySelector('.pp-diagnostic-history-row'));
+  check(historyCalls===2&&!opened,'Reset keeps the loaded attempts without requesting history again');
+  progress('second');
+  (await until(()=>listAction('empty'))).click();
+  check(opened===1&&!host.querySelector('.pp-diagnostic-history-row'),'Only empty history offers navigation');
   navigationFixture=true;
   const teacher='navigation-teacher';
   const languageCode=choiceExample.test.language.toLowerCase();

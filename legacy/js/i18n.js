@@ -1479,7 +1479,16 @@
       "vocabulary.otherMeanings": "Other meanings",
       "vocabulary.translationNotFound": "Translation not found. Add your own meaning.",
       "diagnostic.hideCompleted": "Hide completed",
-      "diagnostic.noUnfinishedTests": "No unfinished tests."
+      "diagnostic.noUnfinishedTests": "No unfinished tests.",
+      "diagnostic.progressFailed": "Couldn’t load learning progress",
+      "diagnostic.progressHint": "Assess your student’s progress",
+      "diagnostic.progressAdvice": "Assign a short diagnostic test. After a few lessons, revisit the same topics with similar but different tasks. Compare results by topic to see what the student has mastered and what still needs practice.",
+      "diagnostic.openTests": "Open diagnostic tests",
+      "diagnostic.showAllTests": "Show all tests",
+      "diagnostic.firstTest": "Create your first diagnostic test",
+      "diagnostic.firstTestAdvice": "Identify your student’s strengths and weaknesses to choose suitable activities and track their progress.",
+      "diagnostic.importTest": "Import test",
+      "diagnostic.catalogFailed": "Could not load diagnostic tests"
     },
     "ru": {
       "exchange.warning.missingMedia": "Нет медиафайла",
@@ -2958,8 +2967,17 @@
       "students.nativeLanguageEn": "Английский",
       "vocabulary.otherMeanings": "Другие значения",
       "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение.",
-      "diagnostic.hideCompleted": "Спрятать пройденные",
-      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
+      "diagnostic.hideCompleted": "Скрыть пройденные",
+      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов.",
+      "diagnostic.progressFailed": "Не удалось загрузить учебный прогресс",
+      "diagnostic.progressHint": "Оцените прогресс ученика",
+      "diagnostic.progressAdvice": "Назначьте короткий диагностический тест. Вернитесь к тем же темам через несколько уроков с похожими, но не теми же заданиями. Сравните результаты по темам: так будет видно, что закрепилось и что ещё стоит повторить.",
+      "diagnostic.openTests": "Открыть диагностические тесты",
+      "diagnostic.showAllTests": "Показать все тесты",
+      "diagnostic.firstTest": "Создайте первый диагностический тест",
+      "diagnostic.firstTestAdvice": "Определите сильные и слабые стороны ученика, чтобы подобрать подходящие задания и отслеживать прогресс обучения.",
+      "diagnostic.importTest": "Импортировать тест",
+      "diagnostic.catalogFailed": "Не удалось загрузить диагностические тесты"
     },
     "pl": {
       "exchange.warning.missingMedia": "Brak pliku",
@@ -4439,7 +4457,16 @@
       "vocabulary.otherMeanings": "Inne znaczenia",
       "vocabulary.translationNotFound": "Nie znaleziono tłumaczenia. Dodaj własne znaczenie.",
       "diagnostic.hideCompleted": "Ukryj ukończone",
-      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów."
+      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów.",
+      "diagnostic.progressFailed": "Nie udało się wczytać postępów w nauce",
+      "diagnostic.progressHint": "Oceń postępy ucznia",
+      "diagnostic.progressAdvice": "Zadaj krótki test diagnostyczny. Po kilku lekcjach wróć do tych samych tematów z podobnymi, ale innymi zadaniami. Porównaj wyniki dla każdego tematu, aby zobaczyć, co uczeń już opanował, a co warto jeszcze powtórzyć.",
+      "diagnostic.openTests": "Otwórz testy diagnostyczne",
+      "diagnostic.showAllTests": "Pokaż wszystkie testy",
+      "diagnostic.firstTest": "Utwórz pierwszy test diagnostyczny",
+      "diagnostic.firstTestAdvice": "Poznaj mocne i słabe strony ucznia, aby dobrać odpowiednie zadania i śledzić postępy w nauce.",
+      "diagnostic.importTest": "Importuj test",
+      "diagnostic.catalogFailed": "Nie udało się wczytać testów diagnostycznych"
     }
   };
   // END GENERATED SHARED MESSAGES

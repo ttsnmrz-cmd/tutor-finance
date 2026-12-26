@@ -9,6 +9,7 @@ import {aspects,type Branch,type Catalog} from './catalog';
 import {catalogTree,emptyLayout,insertAt,type Folder,type Layout,type Row} from './catalogTree';
 import type {SavedDiagnostic} from './teacherApi';
 import {Review} from './Review';
+import {ListState} from '../ui/ListState';
 import './catalog.css';
 
 export type CatalogPath={language:string;id:string};
@@ -245,7 +246,10 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
     </fieldset>
    </form>:<>
     {selection&&!tests&&<label>{check(items(current.id),label(current))} {label(current)}</label>}
-    {!matches.length&&<p>{t(query?'diagnostic.catalog.none':tests?'diagnostic.empty':'diagnostic.catalog.empty')}</p>}
+    {!matches.length&&(query.trim()?
+     <ListState kind="filtered" title={t('diagnostic.catalog.none')} icon={<ToolIcon kind="filter"/>}
+      action={{label:t('common.clearSearch'),onClick:()=>search('')}}/>:
+     <p>{t(tests?'diagnostic.empty':'diagnostic.catalog.empty')}</p>)}
     <div className={cards?"dc-list ul-cards":"dc-list"}>{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
      {selection&&r.exercise&&check([r],r.title)}
      <button className="dc-row" disabled={busy||!!selection&&tests}
