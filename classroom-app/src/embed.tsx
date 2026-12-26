@@ -76,7 +76,8 @@ window.mountProfiProfitDiagnosticProgress=(target,studentId,client)=>{
    nav.click();
    materials.dispatchEvent(new Event('profiprofit:open-diagnostics'));
  }:undefined;
- root.render(<TeacherProgress client={client} studentId={studentId} openTests={openTests}/>);
+ const filterSlot=target.closest('#native-student-detail')?.querySelector<HTMLElement>('.pp-progress-filter-slot');
+ root.render(<TeacherProgress filterSlot={filterSlot} client={client} studentId={studentId} openTests={openTests}/>);
  return ()=>{root.unmount();target.removeAttribute('data-classroom-root');};
 };
 

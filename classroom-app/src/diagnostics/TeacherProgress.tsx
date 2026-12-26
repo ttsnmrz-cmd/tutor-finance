@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {Fragment,useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {defaultLessonDuration} from '../planning/model';
@@ -195,12 +196,12 @@ function Responses({client,result,mode,onUpdate}:{client:SupabaseClient;result:D
   </form>;
 }
 
-type ProgressProps={client:SupabaseClient;studentId:string;openTests?:()=>void};
+type ProgressProps={filterSlot?:HTMLElement|null;client:SupabaseClient;studentId:string;openTests?:()=>void};
 export function TeacherProgress(props:ProgressProps){
   return <ProgressHistory key={props.studentId} {...props}/>;
 }
 
-function ProgressHistory({client,studentId,openTests}:ProgressProps) {
+function ProgressHistory({client,studentId,openTests,filterSlot}:ProgressProps) {
   useLanguage();
   const [history,setHistory] = useState<AttemptSummary[]|null>(null);
   const [result,setResult] = useState<DiagnosticResult|null>(null);
@@ -258,11 +259,22 @@ function ProgressHistory({client,studentId,openTests}:ProgressProps) {
   const attempts=history?.filter(attempt=>!hideCompleted||attempt.status!=='completed')
     .sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed'));
   const formatDate=new Intl.DateTimeFormat(dateLocale(),{day:'2-digit',month:'2-digit',year:'numeric'});
+  useEffect(()=>{
+    const tabs=filterSlot?.previousElementSibling;
+    if(!tabs||typeof ResizeObserver==='undefined')return;
+    // Keep the active (last) tab visible when the filter appears or its label changes width.
+    const observer=new ResizeObserver(()=>{tabs.scrollLeft=tabs.scrollWidth;});
+    observer.observe(tabs);
+    return ()=>observer.disconnect();
+  },[filterSlot]);
+  const filterLabel=t('diagnostic.hideCompleted');
+  const filter=!!history?.length&&<button type="button" className="pp-diagnostic-hide-completed"
+    title={filterLabel} aria-label={filterLabel} aria-pressed={hideCompleted} onClick={()=>setHideCompleted(value=>!value)}>
+    <ToolIcon kind="filter"/><span>{filterLabel}</span>
+  </button>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress" aria-busy={history===null&&!failed}>
     <h3>{t('diagnostic.progress')}</h3>
-    {!!history?.length&&<div className="pp-diagnostic-history-controls">
-      <label className="pp-diagnostic-hide-completed"><input type="checkbox" role="switch" checked={hideCompleted} onChange={event=>setHideCompleted(event.target.checked)}/>{t('diagnostic.hideCompleted')}</label>
-    </div>}
+    {filterSlot?createPortal(filter,filterSlot):filter}
     {failed?<ListState kind="error" title={t('diagnostic.progressFailed')}
       action={{label:t('diagnostic.tryAgain'),onClick:()=>{setFailed(false);setHistoryReload(v=>v+1);}}}/>:
       history===null?<ListState kind="loading" label={t('common.loading')}/>:

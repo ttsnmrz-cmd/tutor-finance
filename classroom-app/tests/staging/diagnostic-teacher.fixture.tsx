@@ -149,10 +149,11 @@ try{
   disclosure.querySelector('summary')!.click();
   check(completed.querySelectorAll('.pp-diagnostic-scale-track > span').length===3,'Score scale distinguishes correct, incorrect and omitted units');
   check(!calls.includes('result'),'History must use summaries alone');
-  const hide=await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-hide-completed input[role="switch"]'));
-  check(host.querySelectorAll('.pp-diagnostic-history-row').length===3&&!hide.checked,'Completed and unfinished tests are visible initially');
+  const hide=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-hide-completed'));
+  check(host.querySelectorAll('.pp-diagnostic-history-row').length===3&&hide.getAttribute('aria-pressed')==='false','Completed and unfinished tests are visible initially');
   hide.click();
   await until(()=>host.querySelectorAll('.pp-diagnostic-history-row').length===2);
+  check(hide.getAttribute('aria-pressed')==='true','Filter reports its active state');
   check(!host.querySelector('.pp-diagnostic-scale'),'Completed tests are hidden without another RPC');
   hide.click();
   await until(()=>host.querySelectorAll('.pp-diagnostic-history-row').length===3);
@@ -230,7 +231,7 @@ try{
   const retry=await until(()=>listAction('error'));
   check(host.textContent?.includes(t('diagnostic.progressFailed'))&&!host.textContent.includes('private error'),'Safe load failure');
   retry.click();
-  (await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-hide-completed input'))).click();
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-hide-completed'))).click();
   (await until(()=>listAction('filtered'))).click();
   await until(()=>host.querySelector('.pp-diagnostic-history-row'));
   check(historyCalls===2&&!opened,'Reset keeps the loaded attempts without requesting history again');

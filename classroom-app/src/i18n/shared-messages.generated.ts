@@ -2966,7 +2966,7 @@ export const sharedMessages = {
     "students.nativeLanguageEn": "Английский",
     "vocabulary.otherMeanings": "Другие значения",
     "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение.",
-    "diagnostic.hideCompleted": "Спрятать пройденные",
+    "diagnostic.hideCompleted": "Скрыть пройденные",
     "diagnostic.noUnfinishedTests": "Нет незавершённых тестов.",
     "diagnostic.progressFailed": "Не удалось загрузить учебный прогресс",
     "diagnostic.progressHint": "Оцените прогресс ученика",

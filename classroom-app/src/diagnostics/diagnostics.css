@@ -84,9 +84,50 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-section summary{font-weight:600}
 [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-field:has(textarea){grid-column:1/-1}
 [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-field textarea{resize:vertical;min-block-size:60px}
-[data-classroom-root] .pp-diagnostic-history-controls{display:flex;justify-content:flex-end;align-items:center;margin-block:0 2px}
-[data-classroom-root] .pp-diagnostic-hide-completed{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem}
-[data-classroom-root] .pp-diagnostic-hide-completed input[type=checkbox]{appearance:auto;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;margin:0!important;padding:0!important;accent-color:var(--pp-violet-state-fg,#654493)}
+#native-student-detail .pp-progress-tab-row {
+  display:flex;
+  align-items:center;
+  container:progress-tabs / inline-size;
+  margin-block:12px 14px;
+  border-bottom:1px solid var(--border-color);
+}
+html[data-theme] #teacher-app #native-student-detail .pp-progress-tab-row .native-detail-tabs {
+  flex:1 1 auto;
+  margin:0;
+  border-bottom:0;
+}
+.pp-progress-filter-slot {flex:none}
+.pp-progress-filter-slot .pp-diagnostic-hide-completed {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:36px;
+  min-height:36px;
+  padding:6px 9px;
+  border:1px solid transparent;
+  border-radius:var(--pp-control-radius,8px);
+  background:transparent;
+  color:var(--text-color);
+  font:inherit;
+  font-size:var(--pp-ui-control,.9rem);
+  white-space:nowrap;
+  cursor:pointer;
+}
+.pp-progress-filter-slot .pp-diagnostic-hide-completed:hover {background:var(--pp-violet-hover-bg)}
+.pp-progress-filter-slot .pp-diagnostic-hide-completed[aria-pressed=true] {
+  background:var(--pp-violet-active-bg);
+  border-color:var(--pp-violet-active-border);
+  color:var(--pp-violet-state-fg);
+}
+.pp-progress-filter-slot .pp-diagnostic-hide-completed:focus-visible {
+  outline:2px solid var(--pp-violet-active-border);
+  outline-offset:-2px;
+}
+@container progress-tabs (max-width:680px) {
+  .pp-progress-filter-slot .pp-diagnostic-hide-completed span {display:none}
+}
+
 [data-classroom-root] .pp-diagnostic-dialog form>section:first-child:has(.pp-diagnostic-topic-row){margin-block-end:10px}
 
 /* Diagnostic authoring: the same compact tree/editor hierarchy as lesson materials. */
