@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {Fragment,useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {defaultLessonDuration} from '../planning/model';
@@ -6,6 +7,8 @@ import {dateLocale,t,useLanguage} from '../i18n';
 import {gapCount,revisionPackage,rulesToReview,type AttemptSummary,type DiagnosticResult,type Grade,type ResultUnit,type Stats} from './model';
 import {diagnosticTeacher,downloadDiagnostic} from './teacherApi';
 import exchangeGuide from '../../../ai/lesson-instructions.md?raw';
+import {ListState} from '../ui/ListState';
+import {ToolIcon} from '../materials/LibraryTools';
 import './diagnostics.css';
 
 const grades = {
@@ -24,7 +27,9 @@ function ScoreScale({stats,compact=false}:{stats:Stats;compact?:boolean}) {
   const values:Grade[]=['correct','incorrect','unanswered','manual'];
   const label=values.map(grade=>t(grades[grade])+': '+stats[grade]).join(' · ');
   return <span className="pp-diagnostic-scale" title={label} aria-label={score(stats)+' · '+label}>
-    <strong>{compact?stats.correct+'/'+stats.total:score(stats)}</strong>
+    <strong>{compact?stats.correct+'/'+stats.total:score(stats)}
+      {!compact&&stats.total>0&&stats.manual===0&&' · '+(stats.correct/stats.total).toLocaleString(dateLocale(),{style:'percent'})}
+    </strong>
     <span className="pp-diagnostic-scale-track" aria-hidden="true">
       {values.filter(grade=>stats[grade]>0).map(grade=><span key={grade} data-grade={grade} style={{flex:stats[grade]}}/>)}
     </span>
@@ -191,7 +196,12 @@ function Responses({client,result,mode,onUpdate}:{client:SupabaseClient;result:D
   </form>;
 }
 
-export function TeacherProgress({client,studentId}:{client:SupabaseClient;studentId:string}) {
+type ProgressProps={filterSlot?:HTMLElement|null;client:SupabaseClient;studentId:string;openTests?:()=>void};
+export function TeacherProgress(props:ProgressProps){
+  return <ProgressHistory key={props.studentId} {...props}/>;
+}
+
+function ProgressHistory({client,studentId,openTests,filterSlot}:ProgressProps) {
   useLanguage();
   const [history,setHistory] = useState<AttemptSummary[]|null>(null);
   const [result,setResult] = useState<DiagnosticResult|null>(null);
@@ -207,9 +217,16 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
   const selectedId=selection?.id;
   useEffect(()=>{
     let active=true;
-    void diagnosticTeacher<AttemptSummary[]>(client,'history',{p_student_id:studentId}).then(
-      value=>{if(active)setHistory(value);},()=>{if(active)setFailed(true);},
-    );
+    void diagnosticTeacher<AttemptSummary[]>(client,'history',{p_student_id:studentId}).then(value=>{
+      if(!active)return;
+      if(!Array.isArray(value))throw new TypeError();
+      setHistory(value);
+    }).catch(error=>{
+      if(!active)return;
+      const code=error?.code;
+      console.warn('diagnostic_teacher history',typeof code==='string'&&/^(PGRST[0-9]{3}|[A-Z0-9]{5})$/.test(code)?code:'failed');
+      setFailed(true);
+    });
     return ()=>{active=false;};
   },[client,studentId,historyReload]);
   useEffect(()=>{
@@ -242,35 +259,57 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
   const attempts=history?.filter(attempt=>!hideCompleted||attempt.status!=='completed')
     .sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed'));
   const formatDate=new Intl.DateTimeFormat(dateLocale(),{day:'2-digit',month:'2-digit',year:'numeric'});
-  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress">
+  useEffect(()=>{
+    const tabs=filterSlot?.previousElementSibling;
+    if(!tabs||typeof ResizeObserver==='undefined')return;
+    // Keep the active (last) tab visible when the filter appears or its label changes width.
+    const observer=new ResizeObserver(()=>{tabs.scrollLeft=tabs.scrollWidth;});
+    observer.observe(tabs);
+    return ()=>observer.disconnect();
+  },[filterSlot]);
+  const filterLabel=t('diagnostic.hideCompleted');
+  const filter=!!history?.length&&<button type="button" className="pp-diagnostic-hide-completed"
+    title={filterLabel} aria-label={filterLabel} aria-pressed={hideCompleted} onClick={()=>setHideCompleted(value=>!value)}>
+    <ToolIcon kind="filter"/><span>{filterLabel}</span>
+  </button>;
+  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress" aria-busy={history===null&&!failed}>
     <h3>{t('diagnostic.progress')}</h3>
-    {!!history?.length&&<div className="pp-diagnostic-history-controls">
-      <label className="pp-diagnostic-hide-completed"><input type="checkbox" role="switch" checked={hideCompleted} onChange={event=>setHideCompleted(event.target.checked)}/>{t('diagnostic.hideCompleted')}</label>
-    </div>}
-    {failed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setFailed(false);setHistoryReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
-    {history===null&&!failed&&<p role="status">{t('common.loading')}</p>}
-    {history?.length===0&&<p>{t('diagnostic.studentEmpty')}</p>}
-    {!!history?.length&&!attempts?.length&&<p>{t('diagnostic.noUnfinishedTests')}</p>}
+    {filterSlot?createPortal(filter,filterSlot):filter}
+    {failed?<ListState kind="error" title={t('diagnostic.progressFailed')}
+      action={{label:t('diagnostic.tryAgain'),onClick:()=>{setFailed(false);setHistoryReload(v=>v+1);}}}/>:
+      history===null?<ListState kind="loading" label={t('common.loading')}/>:
+      history.length===0?<ListState kind="empty" icon={<ToolIcon kind="diagnostics"/>}
+        title={t('diagnostic.progressHint')} description={t('diagnostic.progressAdvice')}
+        action={openTests&&{label:t('diagnostic.openTests')+' →',onClick:openTests}}/>:
+      !attempts?.length?<ListState kind="filtered" icon={<ToolIcon kind="filter"/>}
+        title={t('diagnostic.noUnfinishedTests')}
+        action={{label:t('diagnostic.showAllTests'),onClick:()=>setHideCompleted(false)}}/>:null}
     {!!attempts?.length&&<ul className="pp-diagnostic-attempts">{attempts.map(attempt=>{
-      const started=attempt.status==='submitted'||attempt.status==='completed';
+      const canView=attempt.status==='submitted'||attempt.status==='completed';
       const topics=rulesToReview(attempt.topics??[]);
       const date=attempt.completedAt??attempt.assignedAt;
       return <li key={attempt.id}>
         <article className="pp-diagnostic-history-row">
-          <header><h4>{attempt.title}</h4>
+          <header>
+            <h4>{canView?<button type="button" className="pp-diagnostic-test-title" aria-haspopup="dialog"
+              onClick={event=>open(attempt,'all',event.currentTarget)}>{attempt.title}</button>:attempt.title}</h4>
             <p className="pp-diagnostic-meta"><time dateTime={date}>{formatDate.format(new Date(date))}</time> · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
-            {attempt.stats&&started&&<ScoreScale stats={attempt.stats}/>}
+            <div className="pp-diagnostic-outcome">
+              {attempt.status!=='completed'&&<span data-status={attempt.status}>{t(statuses[attempt.status])}</span>}
+              {attempt.stats&&canView&&<ScoreScale stats={attempt.stats}/>}
+            </div>
           </header>
-          {attempt.status!=='completed'&&<p>{t(statuses[attempt.status])}</p>}
-          {started&&<div className="pp-diagnostic-actions">
-            <button type="button" onClick={event=>open(attempt,'all',event.currentTarget)}>{t('diagnostic.viewTest')}</button>
-            {attempt.status==='completed'&&<>
+          {attempt.status==='completed'&&<div className="pp-diagnostic-actions">
               <details className="pp-diagnostic-review-disclosure">
                 <summary>{t('diagnostic.whatToReview')}</summary>
                 {topics.length>0?<ul className="pp-diagnostic-review-list">{topics.map(topic=><li key={topic.id}>{topic.title}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
               </details>
-              <button type="button" onClick={event=>open(attempt,'revision',event.currentTarget)}>{t('diagnostic.prepareRevision')}</button>
-            </>}
+              <button type="button" onClick={event=>open(attempt,'revision',event.currentTarget)}>
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                  <path d="M10 3Q10 13 1 13Q10 13 10 23Q10 13 19 13Q10 13 10 3Z"/><circle cx="19" cy="5" r="3"/>
+                </svg>
+                {t('diagnostic.prepareRevision')}
+              </button>
           </div>}
         </article>
       </li>;

@@ -1,5 +1,6 @@
 import {usePreference} from '../materials/LibraryTree';
-import {LibraryTools} from '../materials/LibraryTools';
+import {ListState} from '../ui/ListState';
+import {LibraryTools,ToolIcon} from '../materials/LibraryTools';
 import {StudentPreview} from './StudentPreview';
 import {Assignment} from './Assignment';
 import {DiagnosticBreadcrumbs,DiagnosticCatalog,type CatalogLocation,type CatalogPath} from './DiagnosticCatalog';
@@ -192,6 +193,7 @@ function Editor({studentPreview,onReturn,onList,initialExercise,test,settingsOpe
 
 export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;onBackToMaterials?:()=>void;tabs?:ReactNode}) {
   const [catalog,setCatalog]=useState<Catalog>();
+  const [catalogFailed,setCatalogFailed]=useState(false);
   const pref='materials.nav:'+user+':';
   const [path,setPath]=usePreference<CatalogPath>(pref+'path',{language:'',id:'tests'});
   const [initialExercise,setInitialExercise]=useState<string>();
@@ -233,9 +235,14 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     let active=true;
     void Promise.resolve(supabase.rpc('diagnostic_catalog')).then(({data,error})=>{
       if(!active)return;
-      if(error||!data)setMessage(t('diagnostic.studentFailed'));
-      else setCatalog(data);
-    }).catch(()=>{if(active)setMessage(t('diagnostic.studentFailed'));});
+      if(error||!Array.isArray(data?.materials)||!Array.isArray(data.nodes))throw error??new TypeError();
+      setCatalogFailed(false);
+      setCatalog(data);
+    }).catch(error=>{
+      if(!active)return;
+      console.warn('diagnostic_catalog',typeof error?.code==='string'&&/^(PGRST[0-9]{3}|[A-Z0-9]{5})$/.test(error.code)?error.code:'failed');
+      setCatalogFailed(true);
+    });
     return ()=>{active=false;};
   },[user,loadVersion]);
   const start = (value:DiagnosticPackage)=>{
@@ -341,15 +348,22 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   else body=<>
 
     {importOpen&&<DiagnosticImportDialog replacing={false} onClose={()=>setImportOpen(false)} onImport={value=>{start(value);setImportOpen(false);}}/>}
-    {!catalog&&!message&&<p role="status">{t('common.loading')}</p>}
-    {!catalog&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
-    {catalog&&<DiagnosticCatalog key={user} user={user} catalog={catalog} update={setCatalog}
+    {catalogFailed?<ListState kind="error" title={t('diagnostic.catalogFailed')}
+      action={{label:t('diagnostic.tryAgain'),onClick:()=>{setCatalogFailed(false);refresh();}}}/>:
+      !catalog&&<ListState kind="loading" label={t('common.loading')}/>}
+    {catalog?.materials.length===0&&catalog.editable&&!catalogFailed?
+      <div className="pp-diagnostic-first-test">
+        <ListState kind="empty" icon={<ToolIcon kind="diagnostics"/>}
+          title={t('diagnostic.firstTest')} description={t('diagnostic.firstTestAdvice')}
+          action={{label:t('diagnostic.importTest'),icon:<ExchangeActionIcon kind="import"/>,onClick:()=>setImportOpen(true)}}/>
+      </div>:
+      catalog&&<DiagnosticCatalog key={user} user={user} catalog={catalog} update={setCatalog}
       record={record} notify={setMessage} path={path} navigate={setPath} busy={busy||trash.busy||exerciseTrash.busy||folderTrash.busy}
       importButton={importButton} hide={(kind,payload)=>(kind==='exercise'?exerciseTrash:folderTrash).move(crypto.randomUUID(),payload)}
       open={openMaterial} onMaterials={onBackToMaterials} trash={id=>trash.move(id)}/>}
   </>;
-  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    {!draft?(!catalog?.materials.length&&<LibraryTools title={t('materials.diagnostics')} actions={importButton}/>):<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
+  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||(!draft&&!catalog&&!catalogFailed)}>
+    {!draft?(!catalog?.materials.length&&<LibraryTools title={t('materials.diagnostics')} actions={catalog?.editable&&importButton}/>):<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
       <DiagnosticBreadcrumbs location={origin} inTest disabled={busy} onMaterials={onBackToMaterials}
         navigate={next=>void backToList(next)}/>
       <h1 title={draft.package.test.title.trim()}>{draft.package.test.title.trim()}</h1>

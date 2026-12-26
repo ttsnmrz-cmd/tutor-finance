@@ -1,0 +1,31 @@
+[data-classroom-root] .pp-list-state {
+  display:grid;
+  justify-items:center;
+  gap:16px;
+  max-inline-size:480px;
+  min-inline-size:0;
+  margin-inline:auto;
+  padding-block:clamp(16px,4vw,36px);
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+[data-classroom-root] .pp-list-state > span {
+  display:grid;
+  place-items:center;
+  inline-size:48px;
+  block-size:48px;
+  border-radius:50%;
+  color:var(--pp-violet-state-fg);
+  background:var(--pp-violet-hover-bg);
+}
+[data-classroom-root] .pp-list-state svg {width:26px;height:26px}
+[data-classroom-root] .pp-list-state h4 {font-size:1.125rem;font-weight:700;line-height:1.35}
+[data-classroom-root] .pp-list-state div p {margin-block-start:8px;line-height:1.55}
+[data-classroom-root] .pp-list-state button.native-add-button {
+  text-align:center;
+  white-space:normal;
+}
+[data-classroom-root] .pp-list-state button.native-add-button:focus-visible {
+  outline:2px solid var(--pp-violet-state-fg);
+  outline-offset:3px;
+}

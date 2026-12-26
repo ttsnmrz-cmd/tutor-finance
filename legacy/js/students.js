@@ -624,7 +624,10 @@ function renderNativeStudentDetail({lessonFilterFocus=null}={}){
       '<div class="native-history-scroll native-divided-list">'+nativeStudentPaymentRows(s)+'</div>';
   }
   const previousScroll=panel.querySelector('.native-detail-tabs')?.scrollLeft||0;
-  panel.innerHTML=head+nav+'<div class="native-detail-body">'+content+'</div>';
+  const tabRow=nativeStudentDetailTab==='progress'
+    ? '<div class="pp-progress-tab-row">'+nav+'<div class="pp-progress-filter-slot"></div></div>'
+    : nav;
+  panel.innerHTML=head+tabRow+'<div class="native-detail-body">'+content+'</div>';
   const tabBar=panel.querySelector('.native-detail-tabs');
   requestAnimationFrame(()=>{
     if(!tabBar?.isConnected||tabBar.scrollWidth<=tabBar.clientWidth)return;
