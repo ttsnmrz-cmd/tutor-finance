@@ -61,6 +61,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'||(window.currentUser&&session?.user?.id!==window.currentUser.id))window.ppTeacherIntro?.close();
   if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;window.ppTeacherRules?.reset();resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
@@ -2508,6 +2509,45 @@ function ppOpenStudentBackgrounds(){
   }
  });
 }
+// #245 remains independent of Settings. The server derives ownership from
+// the authenticated session or the student's existing cabinet token.
+async function ppIntroRpc(method,args){
+ const {data,error}=await supabaseClient.rpc(method,args);
+ if(error)throw error;
+ return data;
+}
+function ppInstallTeacherIntro(){
+ const menu=document.getElementById('profile-menu');
+ if(!menu||!window.ppTeacherIntro||!window.ppSharedMessage||new URLSearchParams(location.search).has('token'))return;
+ let entry=menu.querySelector('[data-intro-editor]');
+ if(!entry){
+  entry=document.createElement('button');
+  entry.type='button';
+  entry.className='profile-menu-item';
+  entry.dataset.introEditor='';
+  entry.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span></span>';
+  entry.onclick=()=>{
+   menu.classList.add('hidden');
+   const trigger=document.getElementById('profile-menu-button');
+   trigger?.setAttribute('aria-expanded','false');
+   trigger?.focus();
+   const id=window.currentUser?.id;
+   if(!id)return;
+   const request=(action,profile=null)=>{
+    if(window.currentUser?.id!==id)throw new Error('Session changed');
+    return ppIntroRpc('manage_teacher_intro',{p_action:action,p_profile:profile});
+   };
+   window.ppTeacherIntro.edit({
+    name:window.teacherProfile?.id===id?window.teacherProfile.name||'':'',
+    load:()=>request('load'),save:request
+   });
+  };
+  menu.insertBefore(entry,menu.querySelector('.profile-menu-divider'));
+ }
+ entry.querySelector('span').textContent=window.ppSharedMessage('teacherIntro.editor');
+}
+document.addEventListener('DOMContentLoaded',ppInstallTeacherIntro);
+window.addEventListener('profiprofit:language',ppInstallTeacherIntro);
 function installStudentProfileMenu(actions){
  ppApplyStudentBackground();
  actions.querySelectorAll('.pp-student-settings,.pp-student-theme-toggle').forEach(n=>n.remove());
@@ -2518,6 +2558,13 @@ function installStudentProfileMenu(actions){
  const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');};
  function refresh(){const en=window.getLanguage?.()==='en',dark=document.documentElement.dataset.theme==='dark';menu.replaceChildren();
  const item=(label,icon,action)=>{const b=document.createElement('button');b.type='button';b.className='pp-student-settings-item';const symbol=document.createElement('span');symbol.className='pp-student-settings-icon';symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg>';const text=document.createElement('span');text.textContent=label;b.append(symbol,text);b.onclick=action;menu.append(b);return b;};
+ const token=new URLSearchParams(location.search).get('token');
+ if(token&&window.ppTeacherIntro){
+  item(window.ppSharedMessage('teacherIntro.title'),'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',()=>{
+   close();trigger.focus();
+   window.ppTeacherIntro.view({load:()=>ppIntroRpc('get_secure_teacher_intro',{p_access_token:token})});
+  });
+ }
  const languageRow=document.createElement('label');languageRow.className='pp-student-language-row';
  const languageLabel=document.createElement('span');languageLabel.textContent=window.ppSharedMessage?.('profile.language')||(en?'Language':'Язык');
  const language=document.createElement('select');language.className='pp-language-select';language.dataset.languageSelect='';
