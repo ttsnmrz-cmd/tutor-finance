@@ -107,6 +107,43 @@ async function publicRoutes(context){
  });
  return requests;
 }
+async function checkSettingsFocus(t){
+ const page=t.p, rail=page.locator('.pp-settings-tabs');
+ await page.evaluate(()=>document.fonts.ready);
+ await rail.locator('[aria-selected=true]').hover();
+ const states=await rail.evaluate(el=>{
+  const color=value=>{
+   const ctx=document.createElement('canvas').getContext('2d');
+   ctx.fillStyle=value;ctx.fillRect(0,0,1,1);
+   const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
+   const lin=x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+   return {l:.2126*lin(r)+.7152*lin(g)+.0722*lin(b),a};
+  };
+  const panel=color(getComputedStyle(el).backgroundColor);
+  return [...el.children].map(btn=>{
+   const css=getComputedStyle(btn),bg=color(css.backgroundColor),fg=color(css.color);
+   const l=bg.a?bg.l:panel.l;
+   return {contrast:(Math.max(l,fg.l)+.05)/(Math.min(l,fg.l)+.05),opaque:panel.a===255&&fg.a===255&&css.opacity==='1',
+    filled:btn.ariaSelected==='true'?bg.a===255:true,
+    metrics:[btn.offsetHeight,css.fontSize,css.padding,css.fontWeight],grow:css.flexGrow};
+  });
+ });
+ for(const s of states){
+  assert.ok(s.opaque&&s.filled&&s.contrast>=4.5,JSON.stringify(s));
+  assert.deepEqual(s.metrics,states[0].metrics);
+  assert.equal(s.grow,'0');
+ }
+ const frame=t.modal.locator('.rich-frame').first();
+ const size=()=>frame.evaluate(el=>[el.offsetWidth,el.offsetHeight]);
+ const before=await size();
+ await t.field('bio').focus();
+ assert.deepEqual(await size(),before);
+ assert.equal(await t.field('bio').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+ await page.keyboard.press('Shift+Tab');
+ assert.ok(await frame.evaluate(el=>getComputedStyle(el).outlineStyle!=='none'&&
+  el.querySelector('.rich-toolbar button:focus-visible')&&getComputedStyle(document.activeElement).outlineStyle!=='none'));
+ assert.deepEqual(await size(),before);
+}
 async function fileAccess(id,slug,n,status){
  const headers={'Content-Type':'application/json'};
  if(n)headers.Authorization='Bearer '+jwt(n);
@@ -130,6 +167,7 @@ const documents=[];
   const t=await run(browser,n,false,n===1?1280:390,n===1?'ru':'en',n===1?'light':'dark');
   teachers[n]=t;
   await t.open();
+  await checkSettingsFocus(t);
   assert.equal(await t.field('name').inputValue(),n===1?'Anna':'Boris');
   await t.field('bio').fill(n===1?'Помогаю заговорить по-английски.':'Polish for travel and work.');
   await t.field('education').fill(n===1?'Варшавский университет':'University of Warsaw');

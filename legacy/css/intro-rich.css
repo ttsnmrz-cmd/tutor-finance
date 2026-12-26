@@ -38,7 +38,8 @@
 }
 .rich-frame:focus-within {
   border-color:var(--violet);
-  box-shadow:0 0 0 2px var(--tint);
+  outline:2px solid var(--violet);
+  outline-offset:-1px;
 }
 .rich-over .rich-count {color:var(--error);font-weight:600}
 .rich-over .rich-frame {border-color:var(--error)}
