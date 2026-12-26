@@ -30,7 +30,7 @@ function openedCalendarEntry(id,start){
  try{return (JSON.parse(sessionStorage.getItem(startedStorageKey)||'[]')).includes(key);}catch{return false;}
 }
 function rememberCalendarEntry(id){
- if(!id)return;
+ if(!id||typeof lessons==='undefined')return;
  const row=lessons.find(l=>String(l.id)===String(id));
  const start=row&&lessonTimestamp(row);
  if(!Number.isFinite(start))return;

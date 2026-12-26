@@ -71,3 +71,9 @@ test('a started lesson blocks the next until server-confirmed completion',async(
  assert.equal(f.receipts.length,2);
  assert.equal(f.window.ppUpcomingLesson('m').open().id,2);
 });
+test('remembering an already opened snapshot is safe before calendar data loads',()=>{
+ const ctx=vm.createContext({window:{},tr:en=>en});
+ const selector=source.slice(source.indexOf('const startedHere='),source.indexOf('window.openCalendarLivePicker='));
+ vm.runInContext(selector,ctx);
+ assert.doesNotThrow(()=>ctx.rememberCalendarEntry(42));
+});
