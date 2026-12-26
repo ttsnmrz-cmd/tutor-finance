@@ -685,39 +685,102 @@ function setupTeacherSettings(){
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
   const usage=root.querySelector('#settings-storage-used');
-  let bytes,request=0;
-  root.addEventListener('pp-account-reset',()=>{
+  const bar=root.querySelector('#settings-plan progress');
+  const warning=root.querySelector('#settings-storage-warning');
+  const trial=root.querySelector('#settings-trial');
+  const targets='#pp-mobile-menu,#profile-menu-button,.pp-mobile-profile-entry,#profile-settings-entry,#settings-tab-plan';
+  const label=key=>window.ppSharedMessage('teacherIntro.'+key);
+  let owner,bytes,quota,deadline,storageLevel=0,request=0,failed=false,freshUntil=0;
+  function reset(){
     request++;
-    bytes=undefined;
-    if(usage)usage.textContent='';
-  });
+    owner=bytes=quota=deadline=undefined;
+    freshUntil=0;
+    storageLevel=0;
+    failed=false;
+    renderUsage();
+  }
+  root.addEventListener('pp-account-reset',reset);
   function renderUsage(){
-    if(!usage)return;
-    if(!Number.isSafeInteger(bytes)||bytes<0){
-      usage.textContent=window.ppSharedMessage(bytes===undefined?'teacherIntro.storageLoading':'teacherIntro.storageUnknown');
+    const lang=window.getLanguage();
+    const state=['','warning','critical'];
+    const date=deadline&&new Date(deadline+'T00:00:00Z');
+    const now=new Date();
+    const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+    const days=date?(date.getTime()-today)/86400000:Infinity;
+    const trialLevel=days<=2?2:days<=7?1:0;
+    const level=Math.max(storageLevel,trialLevel);
+    document.querySelectorAll(targets).forEach(el=>{
+      if(level){
+        el.dataset.planAttention=state[level];
+        el.setAttribute('aria-description',label(level===2?'attentionCritical':'attentionWarning'));
+      }else{
+        delete el.dataset.planAttention;
+        el.removeAttribute('aria-description');
+      }
+    });
+    trial.hidden=!date;
+    trial.dataset.planLevel=state[trialLevel];
+    trial.textContent=date?label(days<0?'trialEnded':'trialUntil')+' '+date.toLocaleDateString(lang,{dateStyle:'long',timeZone:'UTC'}):'';
+    const known=Number.isSafeInteger(bytes)&&bytes>=0&&!failed;
+    const format=value=>{
+      const units=['byte','kilobyte','megabyte','gigabyte','terabyte'];
+      let i=0;
+      while(i<units.length-1&&value>=1000**(i+1))i++;
+      return new Intl.NumberFormat(lang,{style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:2}).format(value/1000**i);
+    };
+    usage.textContent=known?format(bytes)+(quota?' / '+format(quota):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
+    if(known&&bytes>=1000&&!quota)usage.textContent+=' ('+new Intl.NumberFormat(lang,{style:'unit',unit:'byte',unitDisplay:'long'}).format(bytes)+')';
+    bar.hidden=!known||!quota;
+    bar.dataset.planLevel=state[storageLevel];
+    if(!bar.hidden){bar.max=quota;bar.value=bytes;}
+    warning.hidden=bar.hidden||!storageLevel;
+    warning.dataset.planLevel=state[storageLevel];
+    warning.textContent=warning.hidden?'':label(bytes>=quota?'storageFull':storageLevel===2?'storageCritical':'storageWarning');
+  }
+  function applyPlan(user,plan){
+    if(!user||!plan)return;
+    if(owner&&owner!==user)reset();
+    owner=user;
+    const limit=plan.storage_limit_bytes;
+    quota=Number.isSafeInteger(limit)&&limit>0?limit:null;
+    const end=plan.trial_ends_on;
+    deadline=/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(end))?end:null;
+    if(!quota)storageLevel=0;
+    if(quota||Number.isSafeInteger(plan.storage_bytes)){
+      bytes=plan.storage_bytes;
+      failed=false;
+      if(quota&&Number.isSafeInteger(bytes)&&bytes>=0){
+        storageLevel=bytes>=quota*.95?2:bytes>=quota*.80?1:0;
+      }
+    }
+    renderUsage();
+  }
+  // Existing access check runs at login and on return to the window.
+  window.ppApplyTeacherPlan=(user,plan)=>{
+    applyPlan(user,plan);
+    freshUntil=quota&&Number.isSafeInteger(bytes)&&bytes>=0?Date.now()+30000:0;
+  };
+  async function loadUsage(){
+    const user=window.currentUser?.id;
+    if(!user)return;
+    if(Date.now()<freshUntil&&owner===user){
+      freshUntil=0;
+      renderUsage();
       return;
     }
-    const units=['byte','kilobyte','megabyte','gigabyte','terabyte'];
-    let scale=0;
-    while(scale<units.length-1&&bytes>=1000**(scale+1))scale++;
-    const format=i=>new Intl.NumberFormat(window.getLanguage(),{
-      style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:2
-    }).format(bytes/1000**i);
-    usage.textContent=scale?format(scale)+' ('+format(0)+')':format(0);
-  }
-  async function loadUsage(){
-    const owner=window.currentUser?.id,token=++request;
-    bytes=undefined;
-    renderUsage();
-    let value=null;
+    const token=++request;
     try{
-      if(owner){
-        const {data,error}=await supabaseClient.rpc('get_my_storage_bytes');
-        if(!error)value=data;
+      const {data,error}=await supabaseClient.rpc('get_my_plan_state');
+      if(token!==request||user!==window.currentUser?.id)return;
+      if(!error&&data){
+        bytes=data.storage_bytes;
+        failed=false;
+        applyPlan(user,data);
+        return;
       }
-    }catch{ /* Keep the unknown state on network failure. */ }
-    if(token!==request||owner!==window.currentUser?.id)return;
-    bytes=value;
+    }catch{ /* Keep the last confirmed attention level. */ }
+    if(token!==request||user!==window.currentUser?.id)return;
+    failed=true;
     renderUsage();
   }
   function translate(){
@@ -738,6 +801,7 @@ function setupTeacherSettings(){
   let rulesOpened=false;
   function select(index,focus=false){
     tabs.forEach((tab,i)=>{
+      tab.classList.toggle('is-active',index===i);
       tab.setAttribute('aria-selected',String(index===i));
       tab.tabIndex=index===i?0:-1;
       panels[i].hidden=index!==i;

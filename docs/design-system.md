@@ -64,8 +64,9 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 
 [Interactive UI Kit examples](https://ttsnmrz-cmd.github.io/profiprofit-staging/ui-kit/fields/) cover light and dark surfaces, three wallpapers and RU, EN and PL labels.
 
-- Use `.pp-tab-strip[role=tablist]` with direct button children carrying `role=tab` and `aria-selected`. Keep the rail opaque using the light surface or raised dark surface. Use normal text at full opacity for idle tabs and white on solid brand violet for the selection, including hover. Maintain at least 4.5:1 text contrast. Reserve a visible keyboard outline inside the tab.
-- Use the same semibold section font, 44 px minimum height and 10 × 14 px padding in every state. Size to content. Scroll the row horizontally on narrow screens and reveal the selected tab without widening the page.
+- Settings shares the Students workspace surface, shell border and blur on the outer section. Keep the heading, tab rail and nested panels transparent. Do not layer wallpaper filters. Match the computed Students surface with and without wallpaper.
+- Use .native-detail-tabs with role=tablist and content-sized buttons. Synchronize .is-active and aria-selected. Share Students metrics, violet selection tokens and the 2 px bottom stroke. Keep the row scrollable and keyboard focus visible.
+- Use data-plan-attention on the avatar, mobile menu, Settings item and Plan tab. The absolute dot never changes layout. Critical takes precedence over warning. Keep an accessible description and explain the cause in the panel. Viewing a tab never acknowledges a warning.
 - A formatting toolbar and editable body form one field. Keep the label outside. Use `:focus-within` to highlight the rounded outer frame without changing layout. Suppress the inner outline only when an equivalent outer indicator exists. Preserve `:focus-visible` on tools, nested controls, links and selectable media. Notes with toolbar controls in their heading use their common notebook panel.
 - Verify with mouse and keyboard. Compare dimensions before and after focus. Tab between tools and text, then leave the field and confirm that the frame clears. Check both themes on light, dark and busy wallpapers.
 

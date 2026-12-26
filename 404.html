@@ -30,7 +30,7 @@
 #student-public-view .pp-student-layout.sidebar-collapsed.native-layout{grid-template-columns:76px minmax(0,1fr)!important}
 #student-public-view .pp-student-layout>#student-public-content{min-width:0!important;width:100%!important}
 @media(max-width:780px){#student-public-view .pp-student-layout.native-layout{grid-template-columns:76px minmax(0,1fr)!important}}
-</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=329825e758868d5a">
+</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=43e9efa89fdffffc">
 <style>
 #pp-mobile-menu,.pp-mobile-profile-entry{display:none}
 @media(max-width:768px){
@@ -158,7 +158,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <div id="profile-menu" class="hidden profile-menu-dropdown absolute right-0 top-full mt-2 z-50 app-card rounded-2xl p-2 w-56 shadow-xl">
 <div class="px-3 py-2 text-xs text-slate-500 font-semibold" data-profile-heading>Профиль и настройки</div>
 <div class="profile-menu-row"><span>Язык</span><select data-language-select class="pp-language-select" aria-label="Language"><option value="en">English</option><option value="ru">Русский</option><option value="pl">Polski</option></select></div>
-<button type="button" onclick="switchTab('settings');toggleProfileMenu()" class="profile-menu-item"><span>⚙️</span><span>Настройки</span></button>
+<button type="button" onclick="switchTab('settings');toggleProfileMenu()" class="profile-menu-item" id="profile-settings-entry"><span>⚙️</span><span>Настройки</span></button>
 <button id="theme-toggle-button" type="button" onclick="toggleDarkMode('teacher')" class="profile-menu-item"><svg id="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><span id="theme-toggle-label">Тёмная тема</span></button>
 <button type="button" onclick="openHelp()" class="profile-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg><span>FAQ</span></button>
 
@@ -246,7 +246,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <section id="tab-system-health" class="hidden"><div id="platform-system-health-content" data-classroom-root aria-live="polite"></div></section>
 <section id="tab-settings" class="hidden space-y-5">
   <h2 class="text-2xl font-bold" id="settings-heading">Настройки</h2>
-  <div role="tablist" aria-labelledby="settings-heading" class="pp-settings-tabs pp-tab-strip" data-teacher-intro>
+  <div role="tablist" aria-labelledby="settings-heading" class="pp-settings-tabs native-detail-tabs" data-teacher-intro>
     <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-general" aria-selected="true" data-settings-label="general"></button>
     <button type="button" role="tab" id="settings-tab-notifications" aria-controls="settings-notifications" aria-selected="false" tabindex="-1" data-settings-label="notifications"></button>
     <button type="button" role="tab" id="settings-tab-plan" aria-controls="settings-plan" aria-selected="false" tabindex="-1" data-settings-label="plan"></button>
@@ -308,8 +308,11 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
   </div>
   <div role="tabpanel" id="settings-plan" aria-labelledby="settings-tab-plan" hidden>
     <section class="app-card rounded-3xl p-5 space-y-2" data-teacher-intro>
-      <h3 class="font-semibold" data-settings-label="storageUsed"></h3>
+      <h3 class="font-semibold" id="settings-storage-title" data-settings-label="storageUsed"></h3>
       <p class="text-xl font-semibold" role="status" id="settings-storage-used"></p>
+      <progress hidden aria-labelledby="settings-storage-title"></progress>
+      <p hidden id="settings-storage-warning"></p>
+      <p hidden id="settings-trial"></p>
     </section>
   </div>
   <div role="tabpanel" id="settings-profile" aria-labelledby="settings-tab-profile" hidden></div>
@@ -331,7 +334,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/payment-creation.p0-20261214.js?v=f971e314d8072c7d"></script>
 <script src="/legacy/js/lesson-feedback.js?v=4875e5b3e9b13dfd"></script>
 <script src="/legacy/js/students.p0-20261214.js?v=a32fda71793af1c9"></script>
-<script src="/legacy/js/platform-access.js?v=2860a735a81c6c4c"></script>
+<script src="/legacy/js/platform-access.js?v=9b7a2e4a58ccef9e"></script>
 <script src="/legacy/js/content-skeleton.js?v=b595795d1cb900cc"></script>
 <link rel="stylesheet" href="/legacy/css/intro-rich.css?v=822de436b7949271">
 <link rel="stylesheet" href="/legacy/css/intro-docs.css?v=04543037bebd973b">
@@ -343,13 +346,13 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <link rel="stylesheet" href="/legacy/css/teacher-intro.css?v=8e3e6ba957013c2a">
 <script src="/legacy/js/teacher-intro.js?v=d52fa3dc4ddb278b"></script>
 <script src="/legacy/js/teacher-ai-rules.js?v=5d7aace207142296"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=2d1389c7550dadd6"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=3aea324487098e65"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=d1cb18a2ad82847a"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=acae2e3695d7af1e"></script></template>
 <script src="/legacy/js/native-materials.js?v=75640496fbd1df75"></script>
 <script src="/legacy/js/lessons.js?v=16f58a557efbbba7"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=6a61cf31d6c6a5e9"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=042c8543692fa64c"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=394bf4310aca678a"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
