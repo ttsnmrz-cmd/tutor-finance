@@ -27,10 +27,16 @@
       img.alt='';
       img.src=profile.photo;
       heading.append(img);
+    } else {
+      const initial=element('span',Array.from(profile.name.trim())[0]);
+      initial.setAttribute('aria-hidden','true');
+      heading.append(initial);
     }
-    heading.append(element('h3',profile.name));
+    const identity=element('div');
+    identity.append(element('h3',profile.name));
+    if (profile.bio) identity.append(element('p',profile.bio));
+    heading.append(identity);
     card.append(heading);
-    if (profile.bio) card.append(element('p',profile.bio));
     if (profile.education) card.append(element('h4',t('education')),element('p',profile.education));
     const links=element('ul');
     for (const link of profile.links) {

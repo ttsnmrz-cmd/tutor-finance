@@ -1516,10 +1516,11 @@
   "teacherIntro.copy": "Skopiuj link do profilu",
   "teacherIntro.copied": "Skopiowano link do profilu",
   "teacherIntro.copyError": "Nie udało się skopiować linku. Skopiuj go ręcznie.",
-  "teacherIntro.open": "Otwórz profil publiczny",
   "teacherIntro.publicTitle": "Profil nauczyciela",
   "teacherIntro.unavailable": "Profil niedostępny",
   "teacherIntro.light": "Jasny motyw",
   "teacherIntro.dark": "Ciemny motyw",
-  "teacherIntro.privateLink": "Usuń link do prywatnego panelu lub token dostępu."
+  "teacherIntro.privateLink": "Usuń link do prywatnego panelu lub token dostępu.",
+  "teacherIntro.share": "Udostępnij",
+  "teacherIntro.linkCopied": "Link skopiowany"
 }

@@ -1516,10 +1516,11 @@
   "teacherIntro.copy": "Скопировать ссылку на профиль",
   "teacherIntro.copied": "Ссылка на профиль скопирована",
   "teacherIntro.copyError": "Не удалось скопировать ссылку. Скопируйте её вручную.",
-  "teacherIntro.open": "Открыть публичный профиль",
   "teacherIntro.publicTitle": "Профиль преподавателя",
   "teacherIntro.unavailable": "Профиль недоступен",
   "teacherIntro.light": "Светлая тема",
   "teacherIntro.dark": "Тёмная тема",
-  "teacherIntro.privateLink": "Уберите ссылку на личный кабинет или токен доступа."
+  "teacherIntro.privateLink": "Уберите ссылку на личный кабинет или токен доступа.",
+  "teacherIntro.share": "Поделиться",
+  "teacherIntro.linkCopied": "Ссылка скопирована"
 }

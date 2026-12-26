@@ -1518,12 +1518,13 @@ export const sharedMessages = {
     "teacherIntro.copy": "Copy profile link",
     "teacherIntro.copied": "Profile link copied",
     "teacherIntro.copyError": "Could not copy the link. Copy it manually.",
-    "teacherIntro.open": "Open public profile",
     "teacherIntro.publicTitle": "Teacher profile",
     "teacherIntro.unavailable": "Profile unavailable",
     "teacherIntro.light": "Light theme",
     "teacherIntro.dark": "Dark theme",
-    "teacherIntro.privateLink": "Remove the private cabinet link or access token."
+    "teacherIntro.privateLink": "Remove the private cabinet link or access token.",
+    "teacherIntro.share": "Share",
+    "teacherIntro.linkCopied": "Link copied"
   },
   "ru": {
     "exchange.warning.missingMedia": "Нет медиафайла",
@@ -3043,12 +3044,13 @@ export const sharedMessages = {
     "teacherIntro.copy": "Скопировать ссылку на профиль",
     "teacherIntro.copied": "Ссылка на профиль скопирована",
     "teacherIntro.copyError": "Не удалось скопировать ссылку. Скопируйте её вручную.",
-    "teacherIntro.open": "Открыть публичный профиль",
     "teacherIntro.publicTitle": "Профиль преподавателя",
     "teacherIntro.unavailable": "Профиль недоступен",
     "teacherIntro.light": "Светлая тема",
     "teacherIntro.dark": "Тёмная тема",
-    "teacherIntro.privateLink": "Уберите ссылку на личный кабинет или токен доступа."
+    "teacherIntro.privateLink": "Уберите ссылку на личный кабинет или токен доступа.",
+    "teacherIntro.share": "Поделиться",
+    "teacherIntro.linkCopied": "Ссылка скопирована"
   },
   "pl": {
     "exchange.warning.missingMedia": "Brak pliku",
@@ -4568,12 +4570,13 @@ export const sharedMessages = {
     "teacherIntro.copy": "Skopiuj link do profilu",
     "teacherIntro.copied": "Skopiowano link do profilu",
     "teacherIntro.copyError": "Nie udało się skopiować linku. Skopiuj go ręcznie.",
-    "teacherIntro.open": "Otwórz profil publiczny",
     "teacherIntro.publicTitle": "Profil nauczyciela",
     "teacherIntro.unavailable": "Profil niedostępny",
     "teacherIntro.light": "Jasny motyw",
     "teacherIntro.dark": "Ciemny motyw",
-    "teacherIntro.privateLink": "Usuń link do prywatnego panelu lub token dostępu."
+    "teacherIntro.privateLink": "Usuń link do prywatnego panelu lub token dostępu.",
+    "teacherIntro.share": "Udostępnij",
+    "teacherIntro.linkCopied": "Link skopiowany"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

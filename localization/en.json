@@ -1516,10 +1516,11 @@
   "teacherIntro.copy": "Copy profile link",
   "teacherIntro.copied": "Profile link copied",
   "teacherIntro.copyError": "Could not copy the link. Copy it manually.",
-  "teacherIntro.open": "Open public profile",
   "teacherIntro.publicTitle": "Teacher profile",
   "teacherIntro.unavailable": "Profile unavailable",
   "teacherIntro.light": "Light theme",
   "teacherIntro.dark": "Dark theme",
-  "teacherIntro.privateLink": "Remove the private cabinet link or access token."
+  "teacherIntro.privateLink": "Remove the private cabinet link or access token.",
+  "teacherIntro.share": "Share",
+  "teacherIntro.linkCopied": "Link copied"
 }

@@ -47,7 +47,8 @@ async function run(browser,n,student,width,lang,theme){
  const open=async()=>{
   if(student){
    await p.locator('.pp-student-settings-trigger').click();
-   await p.locator('.pp-student-settings-item').first().click();
+   const title=await p.evaluate(()=>window.ppSharedMessage('teacherIntro.title'));
+   await p.locator('.pp-student-settings-menu').getByRole('button',{name:title,exact:true}).click();
   }else{
    if(width<=768){await p.locator('#pp-mobile-menu').click();await p.locator('.pp-mobile-profile-entry').click();}
    else await p.locator('#profile-menu-button').click();
@@ -141,6 +142,7 @@ async function publicRoutes(context){
   students[n]=student;
   await student.open();
   assert.equal(await student.modal.locator('article').count(),0);
+  assert.equal(await student.action('share').count(),0);
   await student.action('close').click();
   assert.equal(await t.action('copy').count(),0);
   assert.equal(await t.modal.locator('[readonly]').count(),0);
@@ -165,8 +167,15 @@ async function publicRoutes(context){
   assert.doesNotMatch(await card.innerText(),/private-|draft only/);
   assert.equal(await s.modal.locator('input,textarea').count(),0);
   await shot(s,'student'+n);
-  assert.equal(await s.action('open').getAttribute('href'),urls[n]);
-  await copied(s,urls[n]);
+  assert.equal(await s.action('open').count()+await s.action('copy').count(),0);
+  await s.p.bringToFront();
+  await s.p.evaluate(()=>{
+   Object.defineProperty(navigator,'share',{configurable:true,value:undefined});
+   return navigator.clipboard.writeText('unchanged');
+  });
+  await s.action('share').click();
+  await s.p.waitForFunction(value=>navigator.clipboard.readText().then(x=>x===value),urls[n]);
+  assert.equal(await s.modal.locator('[role=status]').innerText(),await s.p.evaluate(()=>ppSharedMessage('teacherIntro.linkCopied')));
   await s.action('close').click();
  }
  assert.notEqual(urls[1],urls[2]);
@@ -174,20 +183,25 @@ async function publicRoutes(context){
  const other=await run(browser,3,true,360,'ru','light');
  await check(1,other);
  await other.open();
- const popupRequests=await publicRoutes(other.p.context());
- const [page]=await Promise.all([other.p.waitForEvent('popup'),other.action('open').click()]);
- await page.locator('article').waitFor({timeout:6000});
- assert.equal(page.url(),urls[1]);
- assert.equal(await page.evaluate(()=>document.referrer), '');
- assert.equal(await page.evaluate(()=>window.opener),null);
- assert.ok(popupRequests.every(isolated));
- await page.selectOption('select','ru');
- if(process.env.INTRO_SHOTS)await page.screenshot({path:process.env.INTRO_SHOTS+'/public245.png',fullPage:true});
- await page.close();
+ await other.p.evaluate(()=>{
+  Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{ window.shared=data; }});
+  return navigator.clipboard.writeText('unchanged');
+ });
+ await other.action('share').click();
+ assert.deepEqual(await other.p.evaluate(()=>window.shared),{url:urls[1]});
+ await other.p.evaluate(()=>Object.defineProperty(navigator,'share',{value:async()=>{throw new DOMException('cancel','AbortError')}}));
+ await other.action('share').click();
+ assert.equal(await other.p.evaluate(()=>navigator.clipboard.readText()),'unchanged');
+ assert.equal(await other.modal.locator('[role=status]').textContent(),'');
+ await guest.goto(urls[1]);
+ await guest.locator('article').waitFor({timeout:6000});
+ assert.equal(await guest.evaluate(()=>document.referrer),'');
+ assert.equal(await guest.evaluate(()=>window.opener),null);
+ if(process.env.INTRO_SHOTS)await guest.screenshot({path:process.env.INTRO_SHOTS+'/public245.png',fullPage:true});
  await teachers[1].field('bio').fill('Long text '.repeat(60));
  await teachers[1].save('save');
  await guest.bringToFront();
- const html=await (await guest.goto(urls[1])).text();
+ const html=await (await guest.reload()).text();
  assert.doesNotMatch(html,/token|student|dashboard|balance|crm|Anna|Boris/i);
  await guest.locator('article').waitFor({timeout:5000});
  assert.equal(await guest.locator('article h3').innerText(),'Anna');

@@ -64,14 +64,30 @@
     const url = publicURL(profile.slug);
     if (!url) return;
     const actions = el('div', 'pp-intro-row pp-intro-share');
-    const open = el('a', '', t('open'));
-    open.dataset.introAction = 'open';
-    open.href = url;
-    open.target = '_blank';
-    open.rel = 'noopener noreferrer';
-    open.referrerPolicy = 'no-referrer';
-    open.append(icon('M14 4h6v6 M20 4 9 15 M10 5H4v15h15v-6'));
-    actions.append(open, copyButton(url, status));
+    const share = button('share', async () => {
+      status.textContent = '';
+      share.disabled = true;
+      const data = {url};
+      try {
+        if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
+          await navigator.share(data);
+          return;
+        }
+      } catch (error) {
+        // Cancelling the system sheet must leave the clipboard untouched.
+        if (error.name === 'AbortError') return;
+      } finally {
+        share.disabled = false;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = t('linkCopied');
+      } catch {
+        status.textContent = t('copyError') + ' ' + url;
+      }
+    }, true);
+    share.prepend(icon('M8 11 16 6 M8 13 16 18 M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0'));
+    actions.append(share);
     body.append(actions);
   }
 

@@ -81,8 +81,20 @@
   stroke-linecap:round;
   flex:none;
 }
-#pp-teacher-intro .pp-intro-share {margin-top:var(--pp-ui-gap);justify-content:space-between}
-#pp-teacher-intro .pp-intro-share a,
+#pp-teacher-intro .pp-intro-share {
+  margin-top:20px;
+  padding-top:20px;
+  border-top:1px solid var(--border-color);
+}
+#pp-teacher-intro [data-intro-action=share] {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  min-height:44px;
+  font-size:var(--pp-ui-section);
+}
 #pp-teacher-intro [data-intro-action=preview] {
   display:inline-flex;
   align-items:center;
