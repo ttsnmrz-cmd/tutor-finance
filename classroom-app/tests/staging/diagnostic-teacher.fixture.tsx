@@ -157,7 +157,9 @@ try{
   hide.click();
   await until(()=>host.querySelectorAll('.pp-diagnostic-history-row').length===3);
   check(!calls.includes('result')&&calls.filter(action=>action==='history').length===1,'The switch filters the already loaded history');
-  (await until(()=>button(t('diagnostic.viewTest')))).click();
+  check(!button(t('diagnostic.viewTest')),'No separate view action');
+  check(host.querySelectorAll('.pp-diagnostic-history-row h4 button').length===1,'Unfinished attempts have plain titles');
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-history-row h4 button'))).click();
   const response=await until(()=>host.querySelector('.pp-diagnostic-dialog[open] .pp-diagnostic-response'));
   check(host.querySelector('.pp-diagnostic-dialog form>section:first-child .pp-diagnostic-topic-row'),'Topic statistics precede the exercise responses');
   check(response.querySelectorAll('.pp-diagnostic-answer').length===3&&response.textContent?.includes('do biblioteki'),'All three outcomes are shown inside their exercise text');

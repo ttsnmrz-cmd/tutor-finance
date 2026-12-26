@@ -26,7 +26,9 @@ function ScoreScale({stats,compact=false}:{stats:Stats;compact?:boolean}) {
   const values:Grade[]=['correct','incorrect','unanswered','manual'];
   const label=values.map(grade=>t(grades[grade])+': '+stats[grade]).join(' · ');
   return <span className="pp-diagnostic-scale" title={label} aria-label={score(stats)+' · '+label}>
-    <strong>{compact?stats.correct+'/'+stats.total:score(stats)}</strong>
+    <strong>{compact?stats.correct+'/'+stats.total:score(stats)}
+      {!compact&&stats.total>0&&stats.manual===0&&' · '+(stats.correct/stats.total).toLocaleString(dateLocale(),{style:'percent'})}
+    </strong>
     <span className="pp-diagnostic-scale-track" aria-hidden="true">
       {values.filter(grade=>stats[grade]>0).map(grade=><span key={grade} data-grade={grade} style={{flex:stats[grade]}}/>)}
     </span>
@@ -271,25 +273,31 @@ function ProgressHistory({client,studentId,openTests}:ProgressProps) {
         title={t('diagnostic.noUnfinishedTests')}
         action={{label:t('diagnostic.showAllTests'),onClick:()=>setHideCompleted(false)}}/>:null}
     {!!attempts?.length&&<ul className="pp-diagnostic-attempts">{attempts.map(attempt=>{
-      const started=attempt.status==='submitted'||attempt.status==='completed';
+      const canView=attempt.status==='submitted'||attempt.status==='completed';
       const topics=rulesToReview(attempt.topics??[]);
       const date=attempt.completedAt??attempt.assignedAt;
       return <li key={attempt.id}>
         <article className="pp-diagnostic-history-row">
-          <header><h4>{attempt.title}</h4>
+          <header>
+            <h4>{canView?<button type="button" className="pp-diagnostic-test-title" aria-haspopup="dialog"
+              onClick={event=>open(attempt,'all',event.currentTarget)}>{attempt.title}</button>:attempt.title}</h4>
             <p className="pp-diagnostic-meta"><time dateTime={date}>{formatDate.format(new Date(date))}</time> · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
-            {attempt.stats&&started&&<ScoreScale stats={attempt.stats}/>}
+            <div className="pp-diagnostic-outcome">
+              {attempt.status!=='completed'&&<span data-status={attempt.status}>{t(statuses[attempt.status])}</span>}
+              {attempt.stats&&canView&&<ScoreScale stats={attempt.stats}/>}
+            </div>
           </header>
-          {attempt.status!=='completed'&&<p>{t(statuses[attempt.status])}</p>}
-          {started&&<div className="pp-diagnostic-actions">
-            <button type="button" onClick={event=>open(attempt,'all',event.currentTarget)}>{t('diagnostic.viewTest')}</button>
-            {attempt.status==='completed'&&<>
+          {attempt.status==='completed'&&<div className="pp-diagnostic-actions">
               <details className="pp-diagnostic-review-disclosure">
                 <summary>{t('diagnostic.whatToReview')}</summary>
                 {topics.length>0?<ul className="pp-diagnostic-review-list">{topics.map(topic=><li key={topic.id}>{topic.title}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
               </details>
-              <button type="button" onClick={event=>open(attempt,'revision',event.currentTarget)}>{t('diagnostic.prepareRevision')}</button>
-            </>}
+              <button type="button" onClick={event=>open(attempt,'revision',event.currentTarget)}>
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                  <path d="M10 3Q10 13 1 13Q10 13 10 23Q10 13 19 13Q10 13 10 3Z"/><circle cx="19" cy="5" r="3"/>
+                </svg>
+                {t('diagnostic.prepareRevision')}
+              </button>
           </div>}
         </article>
       </li>;
