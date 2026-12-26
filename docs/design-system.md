@@ -60,6 +60,15 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Keep teacher/student shared exercise presentation aligned. Do not add a separate student-only visual implementation merely to fix a shared layout issue.
 - Support RU/EN and light/dark themes. Test labels with longer Russian text, narrow screens and wallpaper backgrounds. Avoid hard-coded colors that bypass theme variables.
 
+### Tabs over wallpaper and formatting fields
+
+[Interactive UI Kit examples](https://ttsnmrz-cmd.github.io/profiprofit-staging/ui-kit/fields/) cover light and dark surfaces, three wallpapers and RU, EN and PL labels.
+
+- Use `.pp-tab-strip[role=tablist]` with direct button children carrying `role=tab` and `aria-selected`. Keep the rail opaque using the light surface or raised dark surface. Use normal text at full opacity for idle tabs and white on solid brand violet for the selection, including hover. Maintain at least 4.5:1 text contrast. Reserve a visible keyboard outline inside the tab.
+- Use the same semibold section font, 44 px minimum height and 10 × 14 px padding in every state. Size to content. Scroll the row horizontally on narrow screens and reveal the selected tab without widening the page.
+- A formatting toolbar and editable body form one field. Keep the label outside. Use `:focus-within` to highlight the rounded outer frame without changing layout. Suppress the inner outline only when an equivalent outer indicator exists. Preserve `:focus-visible` on tools, nested controls, links and selectable media. Notes with toolbar controls in their heading use their common notebook panel.
+- Verify with mouse and keyboard. Compare dimensions before and after focus. Tab between tools and text, then leave the field and confirm that the frame clears. Check both themes on light, dark and busy wallpapers.
+
 ### Compactness and efficient use of space
 
 **Default: give the working content priority over interface chrome.** A control, short label or small metric must not consume an entire row or a large card merely because space is available. Compactness means eliminating wasted space, not shrinking readable text or usable hit targets.

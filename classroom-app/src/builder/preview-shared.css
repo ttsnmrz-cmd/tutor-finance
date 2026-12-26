@@ -213,7 +213,7 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-stud
 .mb-builder :is(span,font)[style*="background-color: #F3DFAB" i]{color:#1F242D!important;border-radius:4px;padding-inline:.08em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* Keep the active exercise formatting controls within reach while scrolling. */
-.mb-builder :is(.mb-rich-field,.mb-gap-surface,.mb-inline-author)>.mb-format-toolbar{position:sticky;top:var(--mb-format-toolbar-top,8px);z-index:35;background:var(--card);border-radius:12px;padding:4px;box-shadow:0 2px 8px #20113012}
+.mb-builder :is(.mb-format-frame,.mb-gap-surface,.mb-inline-manual)>.mb-format-toolbar{position:sticky;top:var(--mb-format-toolbar-top,8px);z-index:35;background:var(--card);border-radius:12px;padding:4px;box-shadow:0 2px 8px #20113012}
 
 /* Shared themed paragraph-style dropdown. */
 .mb-builder .mb-paragraph-group{position:relative}
@@ -815,3 +815,46 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
 @media(max-width:700px){.mb-image-label-stage.mb-spot-stage{width:100%!important}}
 .mb-image-label-preview .mb-image-label-stage.mb-spot-stage{overflow:visible}
 .mb-spot-stage>img{border-radius:inherit}
+
+/* Only group fields that actually own a formatting toolbar. Keep sticky tools
+   and popovers outside any new clipping or scrolling context. */
+:is(.mb-format-frame,.mb-gap-surface,.mb-inline-manual):has(> .mb-format-toolbar) {
+  min-width:0;
+  border:1px solid var(--line);
+  border-radius:var(--pp-ui-radius-control,12px);
+  background:var(--page);
+}
+:is(.mb-format-frame,.mb-gap-surface,.mb-inline-manual):has(> .mb-format-toolbar):focus-within {
+  outline:2px solid var(--pp-control-focus-ring,var(--purple,currentColor));
+  outline-offset:-1px;
+}
+.mb-builder :is(.mb-format-frame,.mb-gap-surface,.mb-inline-manual) > .mb-format-toolbar {
+  margin-bottom:0;
+  border-radius:inherit;
+  border-bottom-left-radius:0;
+  border-bottom-right-radius:0;
+  box-shadow:none;
+  border-bottom:1px solid var(--line);
+}
+:is(.mb-format-frame,.mb-gap-surface,.mb-inline-manual):has(> .mb-format-toolbar) > [contenteditable=true]:is(.mb-rich-input,.mb-gap-editable) {
+  border:0;
+  border-radius:0 0 var(--pp-ui-radius-control,12px) var(--pp-ui-radius-control,12px);
+  outline:none;
+  box-shadow:none;
+}
+/* Preview notes portal their toolbar into the heading. Keep the editor a
+   flex item and show focus on the common notebook panel. */
+.mb-format-frame:not(:has(> .mb-format-toolbar)) {display:contents}
+.mb-preview-notes:has(.mb-notes-format):focus-within {
+  outline:2px solid var(--pp-control-focus-ring,var(--purple,currentColor));
+  outline-offset:-2px;
+}
+.mb-preview-notes:has(.mb-notes-format) .mb-rich-input[contenteditable=true] {
+  border-color:transparent;
+  outline:none;
+  box-shadow:none;
+}
+:is(.mb-format-toolbar,.mb-notes-format) :is(button,input,select,[tabindex]):focus-visible {
+  outline:2px solid var(--pp-control-focus-ring,var(--purple,currentColor));
+  outline-offset:-2px;
+}

@@ -4,3 +4,17 @@
 .live-stage-done{color:#6fbf8f;display:inline-block;min-width:20px;font-weight:800}.live-timer-control{min-width:55px}.live-stage-row>button{width:100%}.sr-only{position:absolute!important;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .exercise-pane{position:relative}.exercise-pane[data-empty=true] .pp-session-content{visibility:hidden}.live-empty-stage{position:absolute;inset:0;padding:36px;border:1px solid var(--line);border-radius:14px;background:var(--paper,var(--card));z-index:1}
+
+.live-shell .live-notebook:has(> .notes-editor[contenteditable=true]):focus-within {
+  outline:2px solid var(--pp-control-focus-ring,var(--purple,currentColor));
+  outline-offset:-2px;
+}
+.live-shell .live-notebook > .notes-editor[contenteditable=true] {
+  border-color:transparent;
+  outline:none;
+  box-shadow:none;
+}
+.live-notebook .format-toolbar button:focus-visible {
+  outline:2px solid var(--pp-control-focus-ring,var(--purple,currentColor));
+  outline-offset:-2px;
+}

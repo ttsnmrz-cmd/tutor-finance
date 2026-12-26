@@ -80,7 +80,7 @@
 #pp-teacher-intro button[data-intro-action]:enabled:hover {background:var(--accent-soft)}
 #pp-teacher-intro button[data-intro-action]:disabled {opacity:.55;cursor:default}
 #pp-teacher-intro [data-intro-action=close] {font-size:1.4rem;line-height:1;padding:0;min-width:38px}
-#pp-teacher-intro :focus-visible {outline:3px solid var(--pp-ui-focus);outline-offset:2px}
+#pp-teacher-intro :focus-visible:where(:not(.rich-editor)) {outline:3px solid var(--pp-ui-focus);outline-offset:2px}
 #pp-teacher-intro .pp-intro-actions {justify-content:flex-end;gap:10px;border-top:1px solid var(--border-color);padding-top:20px}
 #pp-teacher-intro .pp-intro-public {
   display:grid;

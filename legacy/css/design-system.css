@@ -818,13 +818,13 @@ html[data-theme="dark"] #teacher-app #tab-settings :is(input:not([type=checkbox]
  box-shadow:none!important;color-scheme:dark;
 }
 html[data-theme="dark"] #teacher-app #tab-settings input::placeholder{color:#C6BCD0!important;opacity:1;}
-html[data-theme="dark"] #teacher-app #tab-settings :is(input,select,button,a):focus-visible{
+html[data-theme="dark"] #teacher-app #tab-settings :is(input,select,button:where(:not([role=tab])),a):focus-visible{
  outline:2px solid #C2A5EC!important;outline-offset:2px;
 }
-html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn),a[href]){
+html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn):where(:not([role=tab])),a[href]){
  background:#393245!important;color:#E5D4FF!important;border:1px solid #82738F!important;
 }
-html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn),a[href]):hover{
+html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn):where(:not([role=tab])),a[href]):hover{
  background:#51475F!important;color:#fff!important;
 }
 
@@ -2438,18 +2438,43 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-builder
 /* Teacher settings use compact tabs and keep the selected panel in the page. */
 #tab-settings {max-width:900px;margin-inline:auto;min-width:0}
 #tab-settings [role=tabpanel][hidden] {display:none!important}
-#tab-settings .pp-settings-tabs {
- display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border-color);
- scrollbar-width:thin;max-width:100%;
+/* Opaque tab rail. Keep the same metrics for every selection state. */
+.pp-tab-strip {
+ --pp-tab-fill:var(--primary-color);
+ display:flex;align-items:stretch;gap:4px;padding:4px;
+ box-sizing:border-box;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin;
+ border:1px solid var(--pp-shell-border,var(--border-color));border-radius:var(--pp-panel-radius);
+ background:var(--pp-light-surface,var(--pp-raised));
 }
-html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[role=tab] {
+html[data-theme=dark] .pp-tab-strip {
+ --pp-tab-fill:color-mix(in srgb,var(--primary-color) 72%,black);
+ background:var(--pp-dark-surface-raised,var(--pp-raised));
+}
+html[data-theme] .pp-tab-strip > button[role=tab] {
  flex:none;width:auto;white-space:nowrap;min-height:44px;padding:10px 14px;
  font:600 var(--pp-ui-section)/1.4 var(--pp-ui-font);cursor:pointer;
- border:0!important;border-bottom:3px solid transparent!important;
- border-radius:var(--pp-control-radius) var(--pp-control-radius) 0 0;
- background:transparent!important;color:var(--text-secondary)!important;
+ border:0!important;border-radius:var(--pp-control-radius);opacity:1;
+ background:transparent!important;color:var(--pp-dark-text,var(--text-color))!important;
+ box-shadow:none!important;filter:none!important;transform:none!important;
 }
-html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[aria-selected=true] {
- color:var(--primary-color)!important;background:var(--accent-soft)!important;border-bottom-color:currentColor!important;
+html[data-theme] .pp-tab-strip > button[role=tab][aria-selected=false]:enabled:hover {
+ background:var(--pp-violet-hover-bg)!important;
 }
-#tab-settings .pp-settings-tabs button:focus-visible {outline:2px solid var(--pp-ui-focus);outline-offset:-3px}
+html[data-theme] .pp-tab-strip > button[role=tab][aria-selected=true] {
+ color:white!important;background:var(--pp-tab-fill)!important;
+}
+html[data-theme] .pp-tab-strip > button[role=tab]:focus-visible {
+ outline:2px solid currentColor!important;outline-offset:-4px!important;
+}
+/* The Settings heading is also over wallpaper. Join it to the opaque strip
+   while keeping only the row of tabs horizontally scrollable. */
+html[data-pp-teacher-wallpaper] #settings-heading {
+ margin-bottom:0;padding:12px 18px 4px;
+ color:var(--pp-dark-text,var(--text-color));
+ background:var(--pp-dark-surface-raised,var(--pp-light-surface));
+ border:1px solid var(--pp-shell-border);border-bottom:0;
+ border-radius:var(--pp-panel-radius) var(--pp-panel-radius) 0 0;
+}
+html[data-pp-teacher-wallpaper] #settings-heading + .pp-tab-strip {
+ margin-top:0;border-top:0;border-radius:0 0 var(--pp-panel-radius) var(--pp-panel-radius);
+}

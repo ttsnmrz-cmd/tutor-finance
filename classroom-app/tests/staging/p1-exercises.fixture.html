@@ -696,6 +696,15 @@ try{
   mount(React.createElement(SafeListFixture,{key:'safe-list-'+mode}));
   const field=holder.querySelector('.mb-inline-editable,.mb-gap-editable,.mb-rich-input');
   check(field,'missing editor '+mode);
+  const frame=field.closest('.mb-format-frame,.mb-gap-surface,.mb-inline-manual');
+  check(frame?.querySelector(':scope > .mb-format-toolbar'),'shared formatting frame '+mode);
+  const dimensions=()=>[frame.offsetWidth,frame.offsetHeight,field.offsetWidth,field.offsetHeight].join('/');
+  const initialSize=dimensions();
+  field.focus();
+  check(getComputedStyle(field).outlineStyle==='none'&&getComputedStyle(frame).outlineStyle==='solid','single editor focus '+mode);
+  check(dimensions()===initialSize,'focus resized editor '+mode);
+  frame.querySelector('.mb-format-toolbar button:enabled').focus();
+  check(getComputedStyle(frame).outlineStyle==='solid'&&dimensions()===initialSize,'toolbar focus '+mode);
   const marker=mode==='inline'?'[data-choice]':'[data-gap]';
   const originalAtoms=[...field.querySelectorAll(marker)].map(el=>el.outerHTML);
   const originalItems=JSON.stringify(current.items);
