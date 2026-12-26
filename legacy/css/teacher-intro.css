@@ -12,21 +12,15 @@
   overscroll-behavior: contain;
 }
 #pp-teacher-intro::backdrop {background:color-mix(in srgb,black 42%,transparent)}
-#pp-teacher-intro [hidden], #pp-teacher-intro :is(.pp-intro-links,[role=status]):empty {display:none}
-#pp-teacher-intro :is(h2,h3,h4,p,ul,fieldset) {margin:0;padding:0;border:0}
-#pp-teacher-intro :is(fieldset,.pp-intro-card,.pp-intro-links) {display:grid;min-width:0;gap:12px}
+#pp-teacher-intro [hidden], #pp-teacher-intro .pp-intro-row[hidden], #pp-teacher-intro :is(.pp-intro-links,[role=status]):empty {display:none}
+#pp-teacher-intro :is(h2,fieldset,fieldset h3,.pp-intro-hint) {margin:0;padding:0;border:0}
+#pp-teacher-intro :is(fieldset,.pp-intro-links) {display:grid;min-width:0;gap:12px}
 #pp-teacher-intro .pp-intro-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #pp-teacher-intro > .pp-intro-row {justify-content:space-between;margin-bottom:var(--pp-ui-gap);flex-wrap:nowrap}
-#pp-teacher-intro :is(h2,h3,h4) {font-size:var(--pp-ui-section);font-weight:700;line-height:1.2}
-#pp-teacher-intro :is(h2,.pp-intro-card h3) {font-size:var(--pp-ui-heading)}
-#pp-teacher-intro .pp-intro-card h3 {flex:1 1 10rem}
-#pp-teacher-intro .pp-intro-card p {white-space:pre-wrap}
-#pp-teacher-intro .pp-intro-card h4 {margin-top:4px}
-#pp-teacher-intro .pp-intro-card ul {list-style:none;display:grid;gap:8px}
-#pp-teacher-intro .pp-intro-card a {color:inherit;text-decoration:underline;text-underline-offset:3px}
+#pp-teacher-intro :is(h2,fieldset h3) {font-size:var(--pp-ui-section);font-weight:700;line-height:1.2}
+#pp-teacher-intro > .pp-intro-row h2 {font-size:var(--pp-ui-heading)}
 #pp-teacher-intro .pp-intro-card + button {margin-top:var(--pp-ui-gap)}
-#pp-teacher-intro img {width:72px;height:72px;border-radius:var(--pp-ui-radius-card);object-fit:cover}
-#pp-teacher-intro .pp-intro-card img {width:108px;height:108px}
+#pp-teacher-intro fieldset img {width:72px;height:72px;border-radius:var(--pp-ui-radius-card);object-fit:cover}
 #pp-teacher-intro .pp-intro-hint {font-size:var(--pp-ui-control);color:var(--text-secondary)}
 #pp-teacher-intro [role=status] {margin-top:12px;color:var(--text-color)}
 #pp-teacher-intro label {display:grid;gap:4px;font-weight:600;min-width:0}
@@ -52,3 +46,58 @@
 #pp-teacher-intro [data-intro-action=close] {font-size:1.4rem;line-height:1;padding:0;min-width:38px}
 #pp-teacher-intro :focus-visible {outline:3px solid var(--pp-ui-focus);outline-offset:2px}
 #pp-teacher-intro .pp-intro-actions {justify-content:flex-end;border-top:1px solid var(--border-color);padding-top:12px}
+#pp-teacher-intro .pp-intro-public {
+  display:grid;
+  min-width:0;
+  gap:12px;
+  padding:clamp(12px,3vw,18px);
+  border:1px solid var(--border-color);
+  border-radius:var(--pp-ui-radius-card);
+}
+#pp-teacher-intro .pp-intro-badge {
+  margin-inline-start:auto;
+  padding:4px 10px;
+  border-radius:8px;
+  font-size:var(--pp-ui-control);
+  font-weight:600;
+  background:var(--accent-soft);
+}
+#pp-teacher-intro .pp-intro-address {align-items:end;flex-wrap:nowrap}
+#pp-teacher-intro .pp-intro-address label {flex:1;font-size:var(--pp-ui-control)}
+#pp-teacher-intro .pp-intro-address input {height:38px}
+#pp-teacher-intro [data-intro-action=copy] {
+  display:grid;
+  place-items:center;
+  padding:0;
+  min-width:38px;
+}
+#pp-teacher-intro [data-intro-action] svg {
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.75;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+  flex:none;
+}
+#pp-teacher-intro .pp-intro-share {margin-top:var(--pp-ui-gap);justify-content:space-between}
+#pp-teacher-intro .pp-intro-share a,
+#pp-teacher-intro [data-intro-action=preview] {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-inline-end:auto;
+  padding-inline:0;
+  color:var(--primary-color);
+  font-weight:600;
+  border:0;
+  background:transparent;
+}
+#pp-teacher-intro [data-intro-action=preview]:enabled:hover {text-decoration:underline;background:transparent}
+#pp-teacher-intro .pp-intro-public > .pp-intro-row:first-child {flex-wrap:nowrap}
+#pp-teacher-intro .pp-intro-badge {flex-shrink:0;max-width:50%}
+html[data-theme=dark] #pp-teacher-intro .primary-btn {color:var(--bg-color)!important}
+@media (max-width:380px) {
+  #pp-teacher-intro .pp-intro-actions button {padding-inline:6px}
+}

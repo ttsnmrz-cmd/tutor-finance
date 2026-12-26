@@ -1,0 +1,16 @@
+.pp-intro-card {
+  display:grid;
+  min-width:0;
+  gap:12px;
+  overflow-wrap:anywhere;
+  font:400 var(--pp-ui-section,.9375rem)/1.5 var(--pp-ui-font);
+  color:var(--text-color);
+}
+.pp-intro-card > header {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pp-intro-card :is(h3,h4,p,ul) {margin:0;padding:0}
+.pp-intro-card > header img {width:108px;height:108px;object-fit:cover;border-radius:var(--pp-ui-radius-card,16px)}
+.pp-intro-card > header h3 {flex:1 1 10rem;min-width:0;font-size:var(--pp-ui-heading,1.5625rem);font-weight:700;line-height:1.2}
+.pp-intro-card > p {white-space:pre-wrap}
+.pp-intro-card > h4 {margin-top:4px;font-size:inherit;font-weight:700}
+.pp-intro-card > ul {list-style:none;display:grid;gap:8px}
+.pp-intro-card a {color:inherit;text-decoration:underline;text-underline-offset:3px}

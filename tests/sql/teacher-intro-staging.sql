@@ -27,5 +27,7 @@ insert into public.profiles values
  ('10000000-0000-4000-8000-000000000002','Boris','private-b@example.invalid');
 insert into public.students(id,teacher_id)
  select overlay(id::text placing '2' from 1 for 1)::uuid,id from public.profiles;
+insert into public.students(id,teacher_id)
+ values('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
 insert into public.student_portal_access
  select id,teacher_id,overlay(id::text placing '3' from 1 for 1)::uuid from public.students;

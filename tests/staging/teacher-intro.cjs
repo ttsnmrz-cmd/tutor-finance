@@ -11,6 +11,7 @@ function jwt(n){
 async function run(browser,n,student,width,lang,theme){
  const p=await browser.newPage({viewport:{width,height:940}});
  p.setDefaultTimeout(6000);
+ await p.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
  const name=n===1?'Anna':'Boris';
  const session=student?null:{access_token:jwt(n),refresh_token:'fixture',expires_at:Math.floor(Date.now()/1000)+600,user:{id:id(1,n),user_metadata:{}}};
  await p.addInitScript(({session,lang,theme})=>{
@@ -65,13 +66,47 @@ async function run(browser,n,student,width,lang,theme){
  };
  return {p,open,modal,field,action,save};
 }
+async function copied(ctx,url){
+ await ctx.p.bringToFront();
+ await ctx.action('copy').click();
+ await ctx.p.waitForFunction(value=>navigator.clipboard.readText().then(x=>x===value),url);
+}
+function isolated([path,ref,auth,cookie]){
+ // The self-hosted font can receive only the static stylesheet as referrer.
+ return !auth&&!cookie&&(!ref||(path.endsWith('.ttf')&&ref.startsWith(origin+'/legacy/css/style.p0-')&&!/student|token/i.test(ref)));
+}
+async function publicRoutes(context){
+ const requests=[];
+ await context.route('**/*',async r=>{
+  const req=r.request(),url=new URL(req.url());
+  requests.push([url.pathname,req.headers().referer,req.headers().authorization,req.headers().cookie]);
+  if(url.hostname==='example.org')return r.fulfill({body:'External'});
+  if(url.origin!==origin)return r.abort();
+  if(url.pathname==='/legacy/js/intro-public-config.js')return r.fulfill({
+    contentType:'text/javascript',body:"window.ppIntroConfig={endpoint:'/rest/v1/rpc/get_public_teacher_intro',key:'test-only'};"
+  });
+  if(url.pathname==='/rest/v1/rpc/get_public_teacher_intro'){
+   assert.deepEqual(Object.keys(req.postDataJSON()),['p_slug']);
+   const res=await fetch('http://127.0.0.1:8245/rpc/get_public_teacher_intro',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:req.postData()});
+   assert.match(res.headers.get('cache-control'),/no-store/);
+   const data=await res.json();
+   if(data)assert.deepEqual(Object.keys(data).sort(),['bio','education','links','name','photo']);
+   return r.fulfill({json:data,headers:{'Cache-Control':'private, no-store'}});
+  }
+  return r.continue();
+ });
+ return requests;
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
  const shot=async (ctx,label)=>{
   if(process.env.INTRO_SHOTS)await ctx.modal.screenshot({path:process.env.INTRO_SHOTS+'/'+label+'.png'});
  };
- const teachers=[],students=[];
+ const teachers=[],students=[],urls=[];
+ const guest=await browser.newPage({viewport:{width:390,height:900},locale:'ru-RU'});
+ const requests=await publicRoutes(guest.context());
  for(const n of [1,2]){
   const t=await run(browser,n,false,n===1?1280:390,n===1?'ru':'en',n===1?'light':'dark');
   teachers[n]=t;
@@ -107,11 +142,21 @@ async function run(browser,n,student,width,lang,theme){
   await student.open();
   assert.equal(await student.modal.locator('article').count(),0);
   await student.action('close').click();
+  assert.equal(await t.action('copy').count(),0);
+  assert.equal(await t.modal.locator('[readonly]').count(),0);
   await t.save('publish');
+  const panel=t.modal.locator('.pp-intro-public');
+  urls[n]=await panel.locator('[readonly]').inputValue();
+  assert.match(urls[n],/^http:\/\/127\.0\.0\.1:8246\/t\/#[a-f0-9]{32}$/);
+  await copied(t,urls[n]);
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  if(process.env.INTRO_SHOTS)await panel.screenshot({path:process.env.INTRO_SHOTS+'/panel'+n+'.png'});
+  await t.action('preview').click();
+  assert.equal(await t.modal.locator('article h3').innerText(),n===1?'Anna':'Boris');
+  await t.action('back').click();
   console.log('draft, preview and publication',n);
  }
- async function check(n){
-  const s=students[n];
+ async function check(n,s=students[n]){
   await s.open();
   const card=s.modal.locator('article');
   assert.equal(await card.locator('h3').innerText(),n===1?'Anna':'Boris');
@@ -120,15 +165,57 @@ async function run(browser,n,student,width,lang,theme){
   assert.doesNotMatch(await card.innerText(),/private-|draft only/);
   assert.equal(await s.modal.locator('input,textarea').count(),0);
   await shot(s,'student'+n);
+  assert.equal(await s.action('open').getAttribute('href'),urls[n]);
+  await copied(s,urls[n]);
   await s.action('close').click();
  }
- await teachers[1].field('bio').fill('draft only');
- await teachers[1].save('save');
+ assert.notEqual(urls[1],urls[2]);
  await check(1); await check(2);
+ const other=await run(browser,3,true,360,'ru','light');
+ await check(1,other);
+ await other.open();
+ const popupRequests=await publicRoutes(other.p.context());
+ const [page]=await Promise.all([other.p.waitForEvent('popup'),other.action('open').click()]);
+ await page.locator('article').waitFor({timeout:6000});
+ assert.equal(page.url(),urls[1]);
+ assert.equal(await page.evaluate(()=>document.referrer), '');
+ assert.equal(await page.evaluate(()=>window.opener),null);
+ assert.ok(popupRequests.every(isolated));
+ await page.selectOption('select','ru');
+ if(process.env.INTRO_SHOTS)await page.screenshot({path:process.env.INTRO_SHOTS+'/public245.png',fullPage:true});
+ await page.close();
+ await teachers[1].field('bio').fill('Long text '.repeat(60));
+ await teachers[1].save('save');
+ await guest.bringToFront();
+ const html=await (await guest.goto(urls[1])).text();
+ assert.doesNotMatch(html,/token|student|dashboard|balance|crm|Anna|Boris/i);
+ await guest.locator('article').waitFor({timeout:5000});
+ assert.equal(await guest.locator('article h3').innerText(),'Anna');
+ assert.match(await guest.locator('article p').first().innerText(),/Long text/);
+ for(const [lang,width] of [['ru',390],['pl',820],['en',1280]]){
+  await guest.setViewportSize({width,height:900});
+  await guest.selectOption('select',lang);
+  assert.ok(await guest.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
+  if(process.env.INTRO_SHOTS)await guest.screenshot({path:process.env.INTRO_SHOTS+'/card-'+lang+'.png',fullPage:true});
+  await guest.locator('button').click();
+ }
+ const [external]=await Promise.all([guest.waitForEvent('popup'),guest.locator('article a').click()]);
+ assert.equal(await external.evaluate(()=>document.referrer),'');
+ await external.close();
+ assert.ok(requests.every(isolated));
+ assert.equal(await guest.locator('article img').evaluate(async img=>{await img.decode();return img.naturalWidth}),512);
  await teachers[1].save('hide');
  await students[1].open();
  assert.equal(await students[1].modal.locator('article').count(),0);
  await check(2);
- console.log('PASS student isolation, unpublished edits and independent hiding');
+ await teachers[1].field('bio').fill('draft only');
+ await teachers[1].save('save');
+ await guest.bringToFront();
+ await guest.reload();
+ await guest.getByText('Профиль недоступен').waitFor({timeout:5000});
+ assert.equal(await guest.locator('article').count(),0);
+ await teachers[1].save('publish');
+ assert.equal(await teachers[1].modal.locator('[readonly]').inputValue(),urls[1]);
+ console.log('PASS student isolation, public URL, no session forwarding, external link, withdrawal and republication');
  }finally{await browser.close()}
 })();
