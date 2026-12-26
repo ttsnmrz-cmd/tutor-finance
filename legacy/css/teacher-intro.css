@@ -1,0 +1,179 @@
+#pp-teacher-intro {
+  box-sizing:border-box;
+  min-width:0;
+  font:400 var(--pp-ui-section)/1.45 var(--pp-ui-font);
+  overflow-wrap:anywhere;
+}
+#pp-teacher-intro[data-teacher-intro=student] {
+  width:min(460px, calc(100% - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 24px);
+  margin:auto;
+  padding:clamp(14px, 3vw, 24px);
+  border:1px solid var(--border-color);
+  border-radius:var(--pp-ui-radius-panel);
+  overscroll-behavior:contain;
+}
+#pp-teacher-intro[data-teacher-intro=editor] {
+  width:100%;
+  container:teacher-intro / inline-size;
+  padding:clamp(12px,2.4vw,20px);
+  border:1px solid var(--profile-line,var(--border-color));
+  border-radius:var(--pp-ui-radius-control);
+}
+#pp-teacher-intro .pp-intro-card {gap:4px}
+#pp-teacher-intro .pp-intro-card > h4 {margin-top:12px}
+#pp-teacher-intro::backdrop {background:color-mix(in srgb,black 42%,transparent)}
+#pp-teacher-intro [hidden], #pp-teacher-intro .pp-intro-row[hidden], #pp-teacher-intro :is(.pp-intro-links,[role=status]):empty {display:none}
+#pp-teacher-intro :is(h2,fieldset,fieldset h3,.pp-intro-hint) {margin:0;padding:0;border:0}
+#pp-teacher-intro :is(fieldset,.pp-intro-links) {display:grid;min-width:0;gap:12px}
+#pp-teacher-intro .pp-intro-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pp-teacher-intro > .pp-intro-row {justify-content:space-between;margin-bottom:var(--pp-ui-gap);flex-wrap:nowrap}
+#pp-teacher-intro :is(h2,fieldset h3) {font-size:var(--pp-ui-section);font-weight:700;line-height:1.2}
+#pp-teacher-intro > .pp-intro-row h2 {font-size:var(--pp-ui-heading)}
+#pp-teacher-intro [data-intro-action=back] {margin-bottom:var(--pp-ui-gap)}
+#pp-teacher-intro .pp-intro-portrait > :is(img,.pp-intro-initials) {
+  flex:none;
+  width:64px;
+  height:64px;
+  border-radius:50%;
+  object-fit:cover;
+}
+#pp-teacher-intro .pp-intro-initials:not([hidden]) {
+  display:grid;
+  place-items:center;
+  text-transform:uppercase;
+  font-size:1.5rem;
+  font-weight:600;
+  color:var(--profile-accent,var(--primary-color));
+  background:var(--accent-soft);
+}
+#pp-teacher-intro .pp-intro-portrait > .pp-intro-row {flex:1 1 8rem;min-width:0}
+#pp-teacher-intro .pp-intro-portrait .pp-intro-hint {flex-basis:100%}
+#pp-teacher-intro .pp-intro-hint {font-size:var(--pp-ui-control);color:var(--text-secondary)}
+#pp-teacher-intro[data-teacher-intro=student] [role=status] {margin-top:12px;color:var(--text-color)}
+#pp-teacher-intro [data-state=saved] {color:var(--green-text);justify-self:start;border-radius:8px;padding:4px 8px;background:var(--green-bg)}
+#pp-teacher-intro [data-state=error] {color:var(--red-text)}
+#pp-teacher-intro label {display:grid;gap:4px;font-weight:600;min-width:0}
+#pp-teacher-intro .pp-intro-links .pp-intro-row {align-items:end}
+#pp-teacher-intro .pp-intro-links label {flex:1 1 9rem}
+#pp-teacher-intro .pp-intro-links label:nth-child(2) {flex:2 1 12rem}
+#pp-teacher-intro :is(button,input,textarea) {
+  box-sizing:border-box;
+  min-height:38px;
+  padding:8px 12px;
+  border:1px solid var(--border-color);
+  border-radius:var(--pp-ui-radius-control);
+  color:inherit;
+  font:inherit;
+  font-weight:400;
+}
+#pp-teacher-intro :is(input,textarea) {width:100%;min-width:0;resize:vertical}
+#pp-teacher-intro input[name=name] {max-width:15rem}
+#pp-teacher-intro button {cursor:pointer;background:var(--pp-modal-input);font-size:var(--pp-ui-control);font-weight:600}
+#pp-teacher-intro button.primary-btn {border-color:transparent}
+#pp-teacher-intro button:enabled:hover {background:var(--accent-soft)}
+#pp-teacher-intro button:disabled {opacity:.55;cursor:default}
+#pp-teacher-intro [data-intro-action=close] {font-size:1.4rem;line-height:1;padding:0;min-width:38px}
+#pp-teacher-intro :focus-visible {outline:3px solid var(--pp-ui-focus);outline-offset:2px}
+#pp-teacher-intro .pp-intro-actions {justify-content:flex-end;border-top:1px solid var(--border-color);padding-top:12px}
+#pp-teacher-intro .pp-intro-public {
+  display:grid;
+  min-width:0;
+  gap:8px;
+  border-bottom:1px solid var(--profile-line,var(--border-color));
+  padding-bottom:var(--pp-ui-gap);
+}
+#pp-teacher-intro .pp-intro-badge {
+  padding:4px 10px;
+  border-radius:8px;
+  font-size:var(--pp-ui-control);
+  font-weight:600;
+  background:var(--accent-soft);
+}
+#pp-teacher-intro .pp-intro-badge[data-state=withdrawnBadge] {color:var(--profile-muted,var(--text-secondary))}
+#pp-teacher-intro .pp-intro-public > .pp-intro-row h3 {font-size:1.125rem}
+#pp-teacher-intro .pp-intro-address {align-items:end;flex-wrap:nowrap;max-width:36rem}
+#pp-teacher-intro .pp-intro-address label {flex:1;font-size:var(--pp-ui-control)}
+#pp-teacher-intro [data-intro-action=copy] {
+  display:grid;
+  place-items:center;
+  padding:0;
+  min-width:38px;
+}
+#pp-teacher-intro :is([data-intro-action],.pp-intro-initials) svg {
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.75;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+  flex:none;
+}
+#pp-teacher-intro .pp-intro-share {
+  justify-content:flex-end;
+  margin-top:16px;
+  padding-top:16px;
+  border-top:1px solid var(--border-color);
+}
+#pp-teacher-intro [data-intro-action=share] {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:fit-content;
+  min-height:44px;
+  font-size:var(--pp-ui-section);
+}
+#pp-teacher-intro [data-intro-action=preview] {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-inline-end:auto;
+  padding-inline:0;
+  color:var(--primary-color);
+  font-weight:600;
+  border:0;
+  background:transparent;
+}
+#pp-teacher-intro [data-intro-action=preview]:enabled:hover {text-decoration:underline;background:transparent}
+#pp-teacher-intro .pp-intro-badge {max-width:100%}
+#pp-teacher-intro fieldset .pp-intro-hint {font-size:.875rem}
+#pp-teacher-intro fieldset [data-intro-action=copy] {width:40px;height:40px;padding:0}
+#pp-teacher-intro .pp-intro-address input {height:40px}
+@container teacher-intro (max-width:31rem) {
+  #pp-teacher-intro .pp-intro-actions [data-intro-action=preview] {flex-basis:100%;justify-content:start}
+  #pp-teacher-intro .pp-intro-links label {flex-basis:100%!important}
+  #pp-teacher-intro .pp-intro-links .pp-intro-row {justify-content:flex-end}
+}
+@container teacher-intro (max-width:20rem) {
+  #pp-teacher-intro .pp-intro-actions button:not([hidden]) {flex-basis:100%}
+}
+html[data-theme=dark] #pp-teacher-intro .primary-btn {color:var(--bg-color)!important}
+@media (max-width:380px) {
+  #pp-teacher-intro .pp-intro-actions button {padding-inline:6px}
+}
+/* The teacher shell normally assigns gold to primary-btn. Publication uses
+   the profile's violet action and a solid surface in both themes. */
+#teacher-app #tab-settings #pp-teacher-intro {
+  background:var(--card-bg);
+  --intro-action:var(--primary-color);
+}
+html[data-theme=dark] #teacher-app #tab-settings #pp-teacher-intro {
+  background:var(--pp-dark-surface,var(--card-bg));
+  --intro-action:color-mix(in srgb,var(--primary-color) 66%,black);
+}
+#teacher-app #tab-settings #pp-teacher-intro .primary-btn {
+  background:var(--intro-action)!important;
+  color:white!important;
+  border-color:transparent!important;
+}
+#teacher-app #tab-settings #pp-teacher-intro .primary-btn:enabled:hover {
+  background:color-mix(in srgb,var(--intro-action) 85%,black)!important;
+}
+#teacher-app #tab-settings #pp-teacher-intro [data-intro-action=preview] {
+  background:transparent!important;
+  border:0!important;
+  color:var(--pp-violet-state-fg)!important;
+}

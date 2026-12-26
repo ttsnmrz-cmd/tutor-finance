@@ -1,0 +1,20 @@
+.pp-intro-card {
+  display:grid;
+  min-width:0;
+  gap:12px;
+  overflow-wrap:anywhere;
+  font:400 var(--pp-ui-section,.9375rem)/1.5 var(--pp-ui-font);
+  color:var(--text-color);
+}
+.pp-intro-card > header {display:flex;align-items:center;gap:14px}
+.pp-intro-card :is(h3,h4,p,ul) {margin:0;padding:0}
+.pp-intro-card > header > :is(img,span) {width:64px;height:64px;flex:none;object-fit:cover;border-radius:50%}
+.pp-intro-card > header > span {display:grid;place-items:center;background:var(--accent-soft);color:var(--primary-color);font-size:1.75rem;text-transform:uppercase}
+.pp-intro-card > header > div {min-width:0}
+.pp-intro-card > header p {margin-top:4px;color:var(--text-secondary)}
+.pp-intro-card > header:not(:last-child) {padding-bottom:18px;border-bottom:1px solid var(--border-color)}
+.pp-intro-card > header h3 {font-size:var(--pp-ui-heading,1.5625rem);font-weight:700;line-height:1.2}
+.pp-intro-card p {white-space:pre-wrap}
+.pp-intro-card > h4 {margin-top:4px;font-size:inherit;font-weight:700}
+.pp-intro-card > ul {list-style:none;display:grid;gap:8px}
+.pp-intro-card a {color:var(--primary-color);text-decoration:underline;text-underline-offset:3px}
