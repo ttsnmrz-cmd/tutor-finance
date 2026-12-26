@@ -61,7 +61,10 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'||(window.currentUser&&session?.user?.id!==window.currentUser.id))window.ppTeacherIntro?.close();
+  if(event==='SIGNED_OUT'||(window.currentUser&&session?.user?.id!==window.currentUser.id)){
+    window.ppTeacherIntro?.close();
+    document.getElementById('tab-settings')?.dispatchEvent(new Event('pp-account-reset'));
+  }
   if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;window.ppTeacherRules?.reset();resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
@@ -681,7 +684,152 @@ function setupTeacherSettings(){
   if(!list)return;
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+  const usage=root.querySelector('#settings-storage-used');
+  const bar=root.querySelector('#settings-plan progress');
+  const warning=root.querySelector('#settings-storage-warning');
+  const trial=root.querySelector('#settings-trial');
+  const targets='#pp-mobile-menu,#profile-menu-button,.pp-mobile-profile-entry,#profile-settings-entry,#settings-tab-plan';
+  const label=key=>window.ppSharedMessage('teacherIntro.'+key);
+  const offer=root.querySelector('#plan-offer');
+  const view=root.querySelector('#plan-view');
+  const comparison=root.querySelector('#plan-comparison');
+  function expandPlans(open){
+    comparison.hidden=!open;
+    view.setAttribute('aria-expanded',String(open));
+  }
+  view.addEventListener('click',()=>expandPlans(comparison.hidden));
+  let accountPlan;
+  let owner,bytes,threshold,deadline,storageLevel=0,request=0,failed=false,freshUntil=0;
+  function reset(){
+    request++;
+    accountPlan=owner=bytes=threshold=deadline=undefined;
+    expandPlans(false);
+    freshUntil=0;
+    storageLevel=0;
+    failed=false;
+    renderUsage();
+  }
+  root.addEventListener('pp-account-reset',reset);
+  function renderUsage(){
+    const lang=window.getLanguage();
+    const state=['','warning','critical'];
+    const date=deadline&&new Date(deadline+'T00:00:00Z');
+    const now=new Date();
+    const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+    const days=date?(date.getTime()-today)/86400000:Infinity;
+    const trialLevel=days<=2?2:days<=7?1:0;
+    const level=Math.max(storageLevel,trialLevel);
+    document.querySelectorAll(targets).forEach(el=>{
+      if(level){
+        el.dataset.planAttention=state[level];
+        el.setAttribute('aria-description',label(level===2?'attentionCritical':'attentionWarning'));
+      }else{
+        delete el.dataset.planAttention;
+        el.removeAttribute('aria-description');
+      }
+    });
+    const paid=accountPlan==='paid';
+    const renew=!!date&&days<=7;
+    offer.hidden=!paid&&!date&&accountPlan!=='demo';
+    const badge=root.querySelector('#plan-badge');
+    badge.textContent=label(paid?'paidActive':days<0?'trialOver':'trialActive');
+    badge.dataset.planLevel=state[trialLevel];
+    root.querySelector('#plan-headline').textContent=label(renew?'continueTitle':'activeTitle');
+    const mail=key=>'mailto:profiprofit.com@gmail.com?subject='+encodeURIComponent(label(key));
+    root.querySelector('#plan-question').href=mail('questionSubject');
+    root.querySelector('#plan-renew').href=mail('renewSubject');
+    const action=root.querySelector('#plan-action');
+    action.textContent=label(paid?'manage':'extend');
+    action.href=mail(paid?'manageSubject':'renewSubject');
+    view.hidden=paid||renew;
+    action.hidden=!view.hidden;
+    if(view.hidden||offer.hidden)expandPlans(false);
+    trial.hidden=!date;
+    trial.textContent=date?label(days<0?'trialEnded':'trialUntil')+' '+date.toLocaleDateString(lang,{dateStyle:'long',timeZone:'UTC'}):'';
+    const known=Number.isSafeInteger(bytes)&&bytes>=0&&!failed;
+    const format=value=>{
+      const units=['byte','kilobyte','megabyte','gigabyte','terabyte'];
+      let i=0;
+      while(i<units.length-1&&value>=1024**(i+1))i++;
+      return new Intl.NumberFormat(lang,{style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:1}).format(value/1024**i);
+    };
+    usage.textContent=known?format(bytes)+(threshold?' · '+label('storageAllocated')+' '+format(threshold):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
+    if(known&&bytes>=1024&&!threshold)usage.textContent+=' ('+new Intl.NumberFormat(lang,{style:'unit',unit:'byte',unitDisplay:'long'}).format(bytes)+')';
+    root.querySelector('#plan-reminder').hidden=!threshold;
+    bar.hidden=!known||!threshold;
+    bar.dataset.planLevel=state[storageLevel];
+    if(!bar.hidden){
+      bar.max=threshold;
+      bar.value=Math.min(bytes,threshold);
+      const percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1});
+      const ratio=bytes/threshold;
+      const displayed=ratio>0&&ratio<0.001?'< '+percent.format(0.001):
+        ratio>1&&ratio<1.001?'> '+percent.format(1):percent.format(ratio);
+      usage.textContent+=' · '+displayed;
+      bar.setAttribute('aria-valuetext',usage.textContent);
+    }
+    const notice=root.querySelector('#settings-storage-notice');
+    notice.hidden=bar.hidden||!storageLevel;
+    if(!notice.hidden){
+      warning.dataset.planLevel=state[storageLevel];
+      const message=bytes>threshold?'storageExceeded':bytes===threshold?'storageReached':
+        storageLevel===2?'storageCritical':'storageWarning';
+      warning.textContent=label(message);
+      const upgrade=!paid&&(accountPlan==='demo'||!!date);
+      const requestSpace=root.querySelector('#settings-storage-action');
+      requestSpace.textContent=label(upgrade?'upgradePlan':'requestSpace');
+      requestSpace.href=mail(upgrade?'upgradeSubject':'spaceSubject');
+    }
+  }
+  function applyPlan(user,plan){
+    if(!user||!plan)return;
+    if(owner&&owner!==user)reset();
+    owner=user;
+    const limit=plan.storage_alert_bytes;
+    threshold=Number.isSafeInteger(limit)&&limit>0?limit:null;
+    accountPlan=plan.plan;
+    const end=accountPlan==='paid'?null:plan.trial_ends_on;
+    deadline=/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(end))?end:null;
+    if(!threshold)storageLevel=0;
+    if(threshold||Number.isSafeInteger(plan.storage_bytes)){
+      bytes=plan.storage_bytes;
+      failed=false;
+      if(threshold&&Number.isSafeInteger(bytes)&&bytes>=0){
+        storageLevel=bytes>=threshold*.95?2:bytes>=threshold*.80?1:0;
+      }
+    }
+    renderUsage();
+  }
+  // Existing access check runs at login and on return to the window.
+  window.ppApplyTeacherPlan=(user,plan)=>{
+    applyPlan(user,plan);
+    freshUntil=threshold&&Number.isSafeInteger(bytes)&&bytes>=0?Date.now()+30000:0;
+  };
+  async function loadUsage(){
+    const user=window.currentUser?.id;
+    if(!user)return;
+    if(Date.now()<freshUntil&&owner===user){
+      freshUntil=0;
+      renderUsage();
+      return;
+    }
+    const token=++request;
+    try{
+      const {data,error}=await supabaseClient.rpc('get_my_plan_state');
+      if(token!==request||user!==window.currentUser?.id)return;
+      if(!error&&data){
+        bytes=data.storage_bytes;
+        failed=false;
+        applyPlan(user,data);
+        return;
+      }
+    }catch{ /* Keep the last confirmed attention level. */ }
+    if(token!==request||user!==window.currentUser?.id)return;
+    failed=true;
+    renderUsage();
+  }
   function translate(){
+    renderUsage();
     root.querySelectorAll('[data-settings-label]').forEach(node=>{
       node.textContent=window.ppSharedMessage('teacherIntro.'+node.dataset.settingsLabel);
     });
@@ -698,12 +846,14 @@ function setupTeacherSettings(){
   let rulesOpened=false;
   function select(index,focus=false){
     tabs.forEach((tab,i)=>{
+      tab.classList.toggle('is-active',index===i);
       tab.setAttribute('aria-selected',String(index===i));
       tab.tabIndex=index===i?0:-1;
       panels[i].hidden=index!==i;
     });
     if(focus)tabs[index].focus();
     revealSelectedTab();
+    if(panels[index].id==='settings-plan')void loadUsage();
     if(panels[index].id==='settings-profile')openTeacherIntroSettings(panels[index]);
     if(index===0&&!rulesOpened){
       rulesOpened=true;

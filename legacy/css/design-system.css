@@ -1224,7 +1224,7 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-buil
 
 /* The teacher shell uses the same primary surface as Materials. Students has
    one enclosing workspace, while Dashboard retains its standalone cards. */
-html[data-theme] #teacher-app #teacher-main #tab-students,
+html[data-theme] #teacher-app #teacher-main :is(#tab-students,#tab-settings),
 html[data-theme] #teacher-app #teacher-main #tab-dashboard :is(#dashboard-cards>*,#dashboard-calendar){
  background:var(--pp-classroom-surface,var(--pp-surface))!important;
  background-image:none!important;
@@ -1234,9 +1234,10 @@ html[data-theme] #teacher-app #teacher-main #tab-dashboard :is(#dashboard-cards>
  -webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
  box-shadow:none!important;
 }
-html[data-theme] #teacher-app #teacher-main #tab-students{
- padding:18px 20px 24px!important;box-sizing:border-box!important;margin:0!important;
+html[data-theme] #teacher-app #teacher-main :is(#tab-students,#tab-settings){
+ padding:18px 20px 24px!important;box-sizing:border-box!important;
 }
+html[data-theme] #teacher-app #teacher-main #tab-students{margin:0!important;}
 html[data-theme] #teacher-app #teacher-main #tab-students>.native-page-heading{
  padding:0!important;margin:0 0 14px!important;
 }
@@ -1247,14 +1248,15 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview .ml-title-ro
 }
 html[data-theme="dark"] #teacher-app #teacher-main #tab-students>.native-page-heading h1,
 html[data-theme="dark"] #teacher-app #classroom-materials-root .ml-preview .ml-title-row h1{color:#f0edf5!important;}
-/* No second glass layer inside the Students workspace. Individual rows/stats
+/* No second glass layer inside Students or Settings. Individual rows/stats
    retain their own readable card surfaces and selected/status styling. */
-html[data-theme] #teacher-app #teacher-main #tab-students :is(.native-students-panel,.native-student-detail){
+html[data-theme] #teacher-app #teacher-main #tab-students :is(.native-students-panel,.native-student-detail),
+html[data-theme] #teacher-app #teacher-main #tab-settings [role=tabpanel] > :is(.app-card,.profile-card){
  background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  border-color:var(--pp-shell-border)!important;
 }
 @media(max-width:900px){
- html[data-theme] #teacher-app #teacher-main #tab-students{padding:12px!important;}
+ html[data-theme] #teacher-app #teacher-main :is(#tab-students,#tab-settings){padding:12px!important;}
 }
 
 /* Time and tariff occupy one row, aligned with the date/duration grid. */
@@ -1534,9 +1536,11 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-settings-trigger{width:36px!important;min-width:36px!important;padding:0!important;}
 
 /* System Health: scoped dashboard; shared admin button and surface tokens. */
-.pp-health-page{--health-border:var(--pp-shell-border,var(--border-color,#DADCE3));--health-card:var(--card,var(--card-bg,#fff));--health-muted:var(--muted,#6B7280);--health-accent:#4E2A84;--health-track:#E8E5ED;--health-warning:#805500;--health-critical:#A1283A;--health-alert:#FFF5F4;--health-notice:#F4EFFA;--health-soft:#F8F7FA;--health-gold:#D99B26;min-width:0}
+:root{--pp-warning-ink:#805500;--pp-critical-ink:#A1283A}
+html[data-theme=dark]{--pp-warning-ink:#FFD378;--pp-critical-ink:#FF9BAA}
+.pp-health-page{--health-border:var(--pp-shell-border,var(--border-color,#DADCE3));--health-card:var(--card,var(--card-bg,#fff));--health-muted:var(--muted,#6B7280);--health-accent:#4E2A84;--health-track:#E8E5ED;--health-warning:var(--pp-warning-ink);--health-critical:var(--pp-critical-ink);--health-alert:#FFF5F4;--health-notice:#F4EFFA;--health-soft:#F8F7FA;--health-gold:#D99B26;min-width:0}
 .pp-health-dashboard{min-width:0;container-type:inline-size}
-html[data-theme="dark"] .pp-health-page{--health-accent:#D2B7F6;--health-track:#51475F;--health-warning:#FFD378;--health-critical:#FF9BAA;--health-alert:#392830;--health-notice:#393245;--health-soft:#393245;--health-muted:#C0B5CC}
+html[data-theme="dark"] .pp-health-page{--health-accent:#D2B7F6;--health-track:#51475F;--health-alert:#392830;--health-notice:#393245;--health-soft:#393245;--health-muted:#C0B5CC}
 .pp-health-page *{box-sizing:border-box}
 .pp-health-top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
 .pp-health-alerts,.pp-health-fair{border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);background:var(--health-card);padding:12px 14px;min-width:0}
@@ -2213,7 +2217,7 @@ html[data-theme] #teacher-app #native-student-detail {
   font-size: var(--pp-ui-control);
   line-height: 1.4;
 }
-html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
+html[data-theme] #teacher-app :is(#native-student-detail,#tab-settings) .native-detail-tabs {
   display: flex !important;
   flex-wrap: nowrap !important;
   overflow-x: auto;
@@ -2225,7 +2229,7 @@ html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
   min-inline-size: 0;
   inline-size: 100%;
 }
-html[data-theme] #teacher-app #native-student-detail .native-detail-tabs button {
+html[data-theme] #teacher-app :is(#native-student-detail,#tab-settings) .native-detail-tabs button {
   font-family: var(--pp-ui-font);
   font-size: var(--pp-ui-control) !important;
   font-weight: 650;
@@ -2438,43 +2442,51 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-builder
 /* Teacher settings use compact tabs and keep the selected panel in the page. */
 #tab-settings {max-width:900px;margin-inline:auto;min-width:0}
 #tab-settings [role=tabpanel][hidden] {display:none!important}
-/* Opaque tab rail. Keep the same metrics for every selection state. */
-.pp-tab-strip {
- --pp-tab-fill:var(--primary-color);
- display:flex;align-items:stretch;gap:4px;padding:4px;
- box-sizing:border-box;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin;
- border:1px solid var(--pp-shell-border,var(--border-color));border-radius:var(--pp-panel-radius);
- background:var(--pp-light-surface,var(--pp-raised));
+
+/* Settings uses the Students shell, tab metrics and violet interaction states. */
+html[data-theme] #teacher-app #tab-settings .native-detail-tabs {
+ border-bottom:1px solid var(--pp-shell-border);
 }
-html[data-theme=dark] .pp-tab-strip {
- --pp-tab-fill:color-mix(in srgb,var(--primary-color) 72%,black);
- background:var(--pp-dark-surface-raised,var(--pp-raised));
+html[data-theme] #teacher-app #tab-settings .native-detail-tabs button {
+ border:0;border-bottom:2px solid transparent;
+ opacity:1;cursor:pointer;background:transparent;color:var(--text-color);
+ box-shadow:none!important;
 }
-html[data-theme] .pp-tab-strip > button[role=tab] {
- flex:none;width:auto;white-space:nowrap;min-height:44px;padding:10px 14px;
- font:600 var(--pp-ui-section)/1.4 var(--pp-ui-font);cursor:pointer;
- border:0!important;border-radius:var(--pp-control-radius);opacity:1;
- background:transparent!important;color:var(--pp-dark-text,var(--text-color))!important;
- box-shadow:none!important;filter:none!important;transform:none!important;
+html[data-theme] #teacher-app #tab-settings .native-detail-tabs button:focus-visible {
+ outline-offset:-3px!important;
 }
-html[data-theme] .pp-tab-strip > button[role=tab][aria-selected=false]:enabled:hover {
- background:var(--pp-violet-hover-bg)!important;
+[data-plan-attention] {position:relative}
+[data-plan-attention]::after {
+ content:"";position:absolute;pointer-events:none;inline-size:8px;block-size:8px;
+ inset-inline-end:3px;inset-block-start:3px;border-radius:50%;
+ background:var(--pp-plan-tone);box-shadow:0 0 0 1px var(--pp-shell-border);
 }
-html[data-theme] .pp-tab-strip > button[role=tab][aria-selected=true] {
- color:white!important;background:var(--pp-tab-fill)!important;
+.profile-menu-item[data-plan-attention]::after,.pp-mobile-profile-entry[data-plan-attention]::after {
+ inset-inline-end:12px;inset-block-start:calc(50% - 4px);
 }
-html[data-theme] .pp-tab-strip > button[role=tab]:focus-visible {
- outline:2px solid currentColor!important;outline-offset:-4px!important;
+[data-plan-attention=warning],[data-plan-level=warning] {--pp-plan-tone:var(--pp-warning-ink)}
+[data-plan-attention=critical],[data-plan-level=critical] {--pp-plan-tone:var(--pp-critical-ink)}
+#settings-plan progress {display:block;width:100%;height:10px;border:none;border-radius:var(--pp-control-radius);overflow:hidden;background:var(--pp-shell-border)}
+#settings-plan progress::-webkit-progress-bar {background:var(--pp-shell-border)}
+#settings-plan progress::-webkit-progress-value {background:var(--pp-plan-tone,var(--primary-color))}
+#settings-plan progress::-moz-progress-bar {background:var(--pp-plan-tone,var(--primary-color))}
+#settings-plan [data-plan-level] {color:var(--pp-plan-tone,var(--text-color))}
+#settings-plan [hidden] {display:none!important}
+#settings-plan .plan-row,#settings-plan .plan-actions {
+ display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between;
 }
-/* The Settings heading is also over wallpaper. Join it to the opaque strip
-   while keeping only the row of tabs horizontally scrollable. */
-html[data-pp-teacher-wallpaper] #settings-heading {
- margin-bottom:0;padding:12px 18px 4px;
- color:var(--pp-dark-text,var(--text-color));
- background:var(--pp-dark-surface-raised,var(--pp-light-surface));
- border:1px solid var(--pp-shell-border);border-bottom:0;
- border-radius:var(--pp-panel-radius) var(--pp-panel-radius) 0 0;
+#settings-plan .plan-row {font-size:var(--pp-ui-section);font-weight:650}
+#plan-offer {display:grid;gap:14px;border-bottom:1px solid var(--pp-shell-border);padding-bottom:20px}
+#plan-badge {
+ font-size:var(--pp-ui-control);border-radius:var(--pp-control-radius);padding:4px 10px;
+ background:color-mix(in srgb,currentColor 10%,transparent);
 }
-html[data-pp-teacher-wallpaper] #settings-heading + .pp-tab-strip {
- margin-top:0;border-top:0;border-radius:0 0 var(--pp-panel-radius) var(--pp-panel-radius);
-}
+#plan-headline {font-weight:700;font-size:var(--pp-ui-heading);margin-top:4px}
+#plan-offer ul {display:grid;gap:6px;list-style:none;padding:0}
+#plan-offer li {display:flex;gap:10px}
+#plan-offer li::before {content:"✓";color:var(--pp-violet-state-fg);font-weight:700}
+#settings-plan .plan-actions {justify-content:flex-start;gap:16px}
+#settings-plan .plan-actions .primary-btn {display:inline-flex;align-items:center;min-height:44px;width:fit-content;text-decoration:none}
+#plan-comparison {padding:14px;border-radius:var(--pp-control-radius);background:var(--pp-violet-hover-bg)}
+#plan-comparison a {display:inline-block;margin-top:8px;text-decoration:underline}
+#settings-trial,#plan-reminder {font-size:var(--pp-ui-control);color:var(--text-color)}

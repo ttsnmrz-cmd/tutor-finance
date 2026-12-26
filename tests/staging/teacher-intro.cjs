@@ -29,7 +29,7 @@ async function run(browser,n,student,width,lang,theme){
    .replace(/^const SUPABASE_URL = .*$/m,"const SUPABASE_URL = location.origin;")
    .replace(/^const SUPABASE_KEY = .*$/m,"const SUPABASE_KEY = 'test-only';")});
   if(!path.startsWith('/rest/v1/'))return r.continue();
-  if(['/rpc/manage_teacher_intro','/rpc/get_secure_teacher_intro'].includes(path.slice(8))){
+  if(['/rpc/get_my_plan_state','/rpc/manage_teacher_intro','/rpc/get_secure_teacher_intro'].includes(path.slice(8))){
    const headers={'Content-Type':'application/json'};
    if(!student)headers.Authorization=req.headers().authorization;
    const res=await fetch('http://127.0.0.1:8245'+path.slice(8),{method:'POST',headers,body:req.postData()});
@@ -107,6 +107,33 @@ async function publicRoutes(context){
  });
  return requests;
 }
+// Pure UI boundary checks. Real account totals are verified separately in SQL.
+async function checkPlanAttention(page){
+ const results=await page.evaluate(()=>{
+  const id=window.currentUser.id;
+  const targets=['#pp-mobile-menu','#profile-menu-button','.pp-mobile-profile-entry','#profile-settings-entry','#settings-tab-plan'].map(s=>document.querySelector(s));
+  const size=()=>targets.map(el=>[el.offsetWidth,el.offsetHeight]);
+  const before=JSON.stringify(size());
+  for(const plan of ['demo','paid']){
+   window.ppApplyTeacherPlan(id,{plan,storage_bytes:125,storage_alert_bytes:100});
+   const notice=document.querySelector('#settings-storage-notice');
+   if(notice.hidden||!document.querySelector('#settings-storage-used').textContent.includes('125'))throw Error('Missing overage');
+   for(const link of document.querySelectorAll('#plan-action,#plan-renew,#plan-question,#settings-storage-action')){
+    const url=new URL(link.href);
+    if(url.protocol!=='mailto:'||url.pathname!=='profiprofit.com@gmail.com'||!url.searchParams.get('subject')||url.searchParams.size!==1)throw Error('Plan actions must only draft a support email');
+   }
+  }
+  return [[79,8],[80,8],[94,7],[95,7],[null,2],[null,3],[null,7],[null,8],[80,1],[null,null]].map(([used,days])=>{
+   const d=new Date();
+   d.setDate(d.getDate()+days);
+   window.ppApplyTeacherPlan(id,{storage_bytes:used,storage_alert_bytes:used===null?null:100,trial_ends_on:days===null?null:d.toLocaleDateString('sv-SE')});
+   const levels=new Set(targets.map(el=>el.dataset.planAttention||''));
+   if(levels.size!==1||JSON.stringify(size())!==before)throw Error('Inconsistent indicators or shifted controls');
+   return [...levels][0];
+  });
+ });
+ assert.deepEqual(results,['','warning','warning','critical','critical','warning','warning','','critical','']);
+}
 async function checkSettingsFocus(t){
  const page=t.p, rail=page.locator('.pp-settings-tabs');
  await page.evaluate(()=>document.fonts.ready);
@@ -119,12 +146,18 @@ async function checkSettingsFocus(t){
    const lin=x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4;
    return {l:.2126*lin(r)+.7152*lin(g)+.0722*lin(b),a};
   };
-  const panel=color(getComputedStyle(el).backgroundColor);
+  const surface=getComputedStyle(el.closest('#tab-settings'));
+  const student=getComputedStyle(document.querySelector('#tab-students'));
+  for(const key of ['backgroundColor','backdropFilter','opacity','borderBottom']){
+   if(surface[key]!==student[key])throw Error('Settings surface differs: '+key);
+  }
+  const panel=color(surface.backgroundColor);
+  const dark=document.documentElement.dataset.theme==='dark';
   return [...el.children].map(btn=>{
    const css=getComputedStyle(btn),bg=color(css.backgroundColor),fg=color(css.color);
-   const l=bg.a?bg.l:panel.l;
-   return {contrast:(Math.max(l,fg.l)+.05)/(Math.min(l,fg.l)+.05),opaque:panel.a===255&&fg.a===255&&css.opacity==='1',
-    filled:btn.ariaSelected==='true'?bg.a===255:true,
+   const l=bg.a?bg.l:(panel.a?panel.l:(dark?0:1));
+   return {contrast:(Math.max(l,fg.l)+.05)/(Math.min(l,fg.l)+.05),opaque:fg.a===255&&css.opacity==='1',
+    filled:btn.ariaSelected==='true'?bg.a===255&&css.borderBottomWidth==='2px':true,
     metrics:[btn.offsetHeight,css.fontSize,css.padding,css.fontWeight],grow:css.flexGrow};
   });
  });
@@ -168,6 +201,7 @@ const documents=[];
   teachers[n]=t;
   await t.open();
   await checkSettingsFocus(t);
+  await checkPlanAttention(t.p);
   assert.equal(await t.field('name').inputValue(),n===1?'Anna':'Boris');
   await t.field('bio').fill(n===1?'Помогаю заговорить по-английски.':'Polish for travel and work.');
   await t.field('education').fill(n===1?'Варшавский университет':'University of Warsaw');

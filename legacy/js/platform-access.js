@@ -29,6 +29,7 @@ async function ppCheckTeacherAccess(user){
  const {data,error}=await supabaseClient.rpc('get_platform_access_state');
  if(ppAdminMissing(error)){ppCheckedAdminRole=null;return true;}if(error)throw error;
  const {data:sessionData}=await supabaseClient.auth.getSession();if(sessionData?.session?.user?.id!==user?.id)return false;
+ if(data?.plan_state)window.ppApplyTeacherPlan?.(user.id,data.plan_state);
  ppCheckedAdminRole=typeof data?.is_admin==='boolean'?{owner:user.id,value:data.is_admin}:null;
  if(data?.is_admin===false&&typeof platformAdmin!=='undefined'&&platformAdmin){platformAdmin=false;ppAdminReset();if(['tab-admin','tab-system-health'].some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden');}))switchTab('dashboard',{replace:true});}
  if(data?.access_status==='blocked'){await supabaseClient.auth.signOut({scope:'local'});const text=ppAdminTr('Your teacher account is blocked. Contact the platform administrator.','Аккаунт преподавателя заблокирован. Обратитесь к администратору платформы.');if(typeof ppNotify==='function')void ppNotify(text);return false;}
@@ -43,7 +44,7 @@ async function ppRefreshPlatformHealthAlerts(){const owner=window.currentUser?.i
 // Load each administrative screen once on demand. A failed request can be retried.
 const ppPlatformScriptPromises=new Map();
 function ppLoadPlatformScript(name){
- const files={admin:'/legacy/js/platform-admin.js?v=20261205-content-skeleton',health:'/legacy/js/system-health.js?v=20261222-visible-freshness'};
+ const files={admin:'/legacy/js/platform-admin.js?v=storage-allocation',health:'/legacy/js/system-health.js?v=20261222-visible-freshness'};
  if(!Object.hasOwn(files,name))return Promise.reject(Error('Unknown platform screen'));
  if(ppPlatformScriptPromises.has(name))return ppPlatformScriptPromises.get(name);
  const script=document.createElement('script');script.src=files[name];script.async=true;
