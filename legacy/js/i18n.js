@@ -1484,7 +1484,11 @@
       "diagnostic.progressHint": "Assess your student’s progress",
       "diagnostic.progressAdvice": "Assign a short diagnostic test. After a few lessons, revisit the same topics with similar but different tasks. Compare results by topic to see what the student has mastered and what still needs practice.",
       "diagnostic.openTests": "Open diagnostic tests",
-      "diagnostic.showAllTests": "Show all tests"
+      "diagnostic.showAllTests": "Show all tests",
+      "diagnostic.firstTest": "Create your first diagnostic test",
+      "diagnostic.firstTestAdvice": "Identify your student’s strengths and weaknesses to choose suitable activities and track their progress.",
+      "diagnostic.importTest": "Import test",
+      "diagnostic.catalogFailed": "Could not load diagnostic tests"
     },
     "ru": {
       "exchange.warning.missingMedia": "Нет медиафайла",
@@ -2969,7 +2973,11 @@
       "diagnostic.progressHint": "Оцените прогресс ученика",
       "diagnostic.progressAdvice": "Назначьте короткий диагностический тест. Вернитесь к тем же темам через несколько уроков с похожими, но не теми же заданиями. Сравните результаты по темам: так будет видно, что закрепилось и что ещё стоит повторить.",
       "diagnostic.openTests": "Открыть диагностические тесты",
-      "diagnostic.showAllTests": "Показать все тесты"
+      "diagnostic.showAllTests": "Показать все тесты",
+      "diagnostic.firstTest": "Создайте первый диагностический тест",
+      "diagnostic.firstTestAdvice": "Определите сильные и слабые стороны ученика, чтобы подобрать подходящие задания и отслеживать прогресс обучения.",
+      "diagnostic.importTest": "Импортировать тест",
+      "diagnostic.catalogFailed": "Не удалось загрузить диагностические тесты"
     },
     "pl": {
       "exchange.warning.missingMedia": "Brak pliku",
@@ -4454,7 +4462,11 @@
       "diagnostic.progressHint": "Oceń postępy ucznia",
       "diagnostic.progressAdvice": "Zadaj krótki test diagnostyczny. Po kilku lekcjach wróć do tych samych tematów z podobnymi, ale innymi zadaniami. Porównaj wyniki dla każdego tematu, aby zobaczyć, co uczeń już opanował, a co warto jeszcze powtórzyć.",
       "diagnostic.openTests": "Otwórz testy diagnostyczne",
-      "diagnostic.showAllTests": "Pokaż wszystkie testy"
+      "diagnostic.showAllTests": "Pokaż wszystkie testy",
+      "diagnostic.firstTest": "Utwórz pierwszy test diagnostyczny",
+      "diagnostic.firstTestAdvice": "Poznaj mocne i słabe strony ucznia, aby dobrać odpowiednie zadania i śledzić postępy w nauce.",
+      "diagnostic.importTest": "Importuj test",
+      "diagnostic.catalogFailed": "Nie udało się wczytać testów diagnostycznych"
     }
   };
   // END GENERATED SHARED MESSAGES

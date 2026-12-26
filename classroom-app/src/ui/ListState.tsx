@@ -4,7 +4,7 @@ import './list-state.css';
 type Props =
   | {kind:'loading'; label:string}
   | {kind:'error'|'empty'|'filtered'; title:string; description?:string; icon?:ReactNode;
-     action?:{label:string; onClick:()=>void}};
+     action?:{label:string; icon?:ReactNode; onClick:()=>void}};
 
 export function ListState(props:Props){
   if(props.kind==='loading')return (
@@ -25,6 +25,6 @@ export function ListState(props:Props){
       <h4>{title}</h4>
       {description&&<p>{description}</p>}
     </div>
-    {action&&<button type="button" className="native-add-button" onClick={action.onClick}>{action.label}</button>}
+    {action&&<button type="button" className="native-add-button" onClick={action.onClick}>{action.icon}{action.label}</button>}
   </div>;
 }

@@ -1481,5 +1481,9 @@
   "diagnostic.progressHint": "Oceń postępy ucznia",
   "diagnostic.progressAdvice": "Zadaj krótki test diagnostyczny. Po kilku lekcjach wróć do tych samych tematów z podobnymi, ale innymi zadaniami. Porównaj wyniki dla każdego tematu, aby zobaczyć, co uczeń już opanował, a co warto jeszcze powtórzyć.",
   "diagnostic.openTests": "Otwórz testy diagnostyczne",
-  "diagnostic.showAllTests": "Pokaż wszystkie testy"
+  "diagnostic.showAllTests": "Pokaż wszystkie testy",
+  "diagnostic.firstTest": "Utwórz pierwszy test diagnostyczny",
+  "diagnostic.firstTestAdvice": "Poznaj mocne i słabe strony ucznia, aby dobrać odpowiednie zadania i śledzić postępy w nauce.",
+  "diagnostic.importTest": "Importuj test",
+  "diagnostic.catalogFailed": "Nie udało się wczytać testów diagnostycznych"
 }

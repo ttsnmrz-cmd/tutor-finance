@@ -78,7 +78,9 @@ try{
   let downloaded:Blob|undefined;
   const createObjectURL=URL.createObjectURL;
   URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
-  (await until(()=>host.querySelector<HTMLButtonElement>('button.ml-import-icon'))).click();
+  const firstImport=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-first-test button'));
+  check(firstImport.textContent===t('diagnostic.importTest')&&host.querySelector('.ml-import-icon'),'One labelled first import action');
+  firstImport.click();
   (await until(()=>button('AI Instructions'))).click();
   (await until(()=>button('Download AI instructions (.md)'))).click();
   URL.createObjectURL=createObjectURL;

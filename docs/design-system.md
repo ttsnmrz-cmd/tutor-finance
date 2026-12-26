@@ -224,3 +224,5 @@ Use a flexible homework title and aligned columns for the optional stopwatch and
 ## List states
 
 `classroom-app/src/ui/ListState.tsx` uses the shared list skeleton during loading and an optional icon, title, description and button for empty, filtered and error states. The host supplies localized text and actions, sets aria-busy and distinguishes an empty successful response from an empty filtered view. Learning progress is the first consumer. Retry reloads only the failed list. Reset clears the local filter.
+
+Diagnostic materials also use ListState. Only a successfully loaded empty catalog with edit access offers the first import. The button and the toolbar use the same dialog. The centered hint has no enclosing card. Search reset is local and never creates content.

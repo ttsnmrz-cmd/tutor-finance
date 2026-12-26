@@ -289,3 +289,27 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog :is(inp
 [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-actions .pp-diagnostic-hints[aria-pressed=true]{
  background:var(--pp-violet-active-bg);color:var(--pp-violet-state-fg);border-color:var(--pp-violet-active-border)
 }
+
+[data-classroom-root] .pp-diagnostic-first-test {
+  border-top:1px solid var(--border-color);
+}
+[data-classroom-root] .pp-diagnostic-first-test .pp-list-state > span {
+  width:64px;
+  height:64px;
+  border-radius:16px;
+}
+[data-classroom-root] .pp-diagnostic-first-test .pp-list-state > span svg {width:32px;height:32px;color:var(--pp-violet-active-border)}
+[data-classroom-root] .pp-diagnostic-first-test .pp-list-state p {
+  max-width:400px;
+  font-size:1rem;
+  margin:16px auto 0;
+  color:inherit;opacity:.85;
+}
+[data-classroom-root] .pp-diagnostic-first-test button.native-add-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font-size:1rem;
+}
+[data-classroom-root] .pp-diagnostic-first-test button svg {width:18px;height:18px;flex-shrink:0}

@@ -1481,5 +1481,9 @@
   "diagnostic.progressHint": "Assess your student’s progress",
   "diagnostic.progressAdvice": "Assign a short diagnostic test. After a few lessons, revisit the same topics with similar but different tasks. Compare results by topic to see what the student has mastered and what still needs practice.",
   "diagnostic.openTests": "Open diagnostic tests",
-  "diagnostic.showAllTests": "Show all tests"
+  "diagnostic.showAllTests": "Show all tests",
+  "diagnostic.firstTest": "Create your first diagnostic test",
+  "diagnostic.firstTestAdvice": "Identify your student’s strengths and weaknesses to choose suitable activities and track their progress.",
+  "diagnostic.importTest": "Import test",
+  "diagnostic.catalogFailed": "Could not load diagnostic tests"
 }

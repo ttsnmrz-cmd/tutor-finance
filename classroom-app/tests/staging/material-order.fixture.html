@@ -46,9 +46,9 @@ try{
  checkImport();
  check(diagnosticReads===0,'Lessons loaded diagnostic data');
  sectionTab('diagnostics').click();
- await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('No diagnostic tests yet'),'diagnostics did not open');
+ await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('Create your first diagnostic test'),'diagnostics did not open');
  check(diagnosticReads===1,'Opening diagnostics should fetch its catalog once');
- check(host.querySelector('.pp-diagnostic .ul-tools .ml-import-icon'),'diagnostic import missing');
+ check(host.querySelector('.pp-diagnostic-first-test button')?.textContent==='Import test','diagnostic import missing');
  checkImport();
  sectionTab('lessons').click();
  await waitFor(()=>names()==='Third,Second,First','return from diagnostics lost the lessons list');
