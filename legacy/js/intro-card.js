@@ -34,13 +34,13 @@
     }
     const identity=element('div');
     identity.append(element('h3',profile.name));
-    if (profile.bio) identity.append(element('p',profile.bio));
+    if (profile.bio?.trim()) identity.append(element('p',profile.bio));
     heading.append(identity);
     card.append(heading);
-    if (profile.education) card.append(element('h4',t('education')),element('p',profile.education));
+    if (profile.education?.trim()) card.append(element('h4',t('education')),element('p',profile.education));
     const links=element('ul');
-    for (const link of profile.links) {
-      if (!window.ppIntroLink(link.url)) continue;
+    for (const link of profile.links ?? []) {
+      if (!link.label?.trim() || !window.ppIntroLink(link.url)) continue;
       const item=element('li'), a=element('a',link.label);
       a.href=link.url;
       a.target='_blank';

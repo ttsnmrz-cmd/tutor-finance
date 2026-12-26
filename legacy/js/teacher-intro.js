@@ -305,7 +305,7 @@
     close();
     const dialog = active = el('dialog', 'app-card');
     dialog.id = 'pp-teacher-intro';
-    dialog.dataset.teacherIntro = '';
+    dialog.dataset.teacherIntro = editable ? 'editor' : 'student';
     dialog.setAttribute('aria-labelledby', 'pp-intro-title');
     const header = el('div', 'pp-intro-row');
     const title = el('h2', '', t(editable ? 'editor' : 'title'));

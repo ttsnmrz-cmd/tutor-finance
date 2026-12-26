@@ -11,6 +11,9 @@
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
 }
+#pp-teacher-intro[data-teacher-intro=student] {width:min(460px, calc(100% - 24px))}
+#pp-teacher-intro .pp-intro-card {gap:4px}
+#pp-teacher-intro .pp-intro-card > h4 {margin-top:12px}
 #pp-teacher-intro::backdrop {background:color-mix(in srgb,black 42%,transparent)}
 #pp-teacher-intro [hidden], #pp-teacher-intro .pp-intro-row[hidden], #pp-teacher-intro :is(.pp-intro-links,[role=status]):empty {display:none}
 #pp-teacher-intro :is(h2,fieldset,fieldset h3,.pp-intro-hint) {margin:0;padding:0;border:0}
@@ -82,8 +85,9 @@
   flex:none;
 }
 #pp-teacher-intro .pp-intro-share {
-  margin-top:20px;
-  padding-top:20px;
+  justify-content:flex-end;
+  margin-top:16px;
+  padding-top:16px;
   border-top:1px solid var(--border-color);
 }
 #pp-teacher-intro [data-intro-action=share] {
@@ -91,7 +95,7 @@
   align-items:center;
   justify-content:center;
   gap:8px;
-  width:100%;
+  width:fit-content;
   min-height:44px;
   font-size:var(--pp-ui-section);
 }

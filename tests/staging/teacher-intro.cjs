@@ -48,7 +48,10 @@ async function run(browser,n,student,width,lang,theme){
   if(student){
    await p.locator('.pp-student-settings-trigger').click();
    const title=await p.evaluate(()=>window.ppSharedMessage('teacherIntro.title'));
-   await p.locator('.pp-student-settings-menu').getByRole('button',{name:title,exact:true}).click();
+   const about=p.locator('.pp-student-settings-menu').getByRole('button',{name:title,exact:true});
+   await p.evaluate(()=>document.fonts.ready);
+   assert.ok(await about.evaluate(button=>button.offsetHeight===button.parentElement.querySelector('.pp-student-language-row').offsetHeight));
+   await about.click();
   }else{
    if(width<=768){await p.locator('#pp-mobile-menu').click();await p.locator('.pp-mobile-profile-entry').click();}
    else await p.locator('#profile-menu-button').click();
@@ -166,6 +169,10 @@ async function publicRoutes(context){
   assert.equal(await card.locator('img').getAttribute('src'),await teachers[n].modal.locator('img').getAttribute('src'));
   assert.doesNotMatch(await card.innerText(),/private-|draft only/);
   assert.equal(await s.modal.locator('input,textarea').count(),0);
+  assert.ok((await s.modal.boundingBox()).width<=460);
+  assert.ok(await s.action('share').evaluate(btn=>btn.offsetWidth<btn.parentElement.offsetWidth &&
+   Math.abs(btn.getBoundingClientRect().right-btn.parentElement.getBoundingClientRect().right)<1));
+  assert.equal(await s.p.evaluate(()=>window.ppIntroCard({name:'Anna',bio:' ',education:' ',links:[]}).querySelectorAll('h4,p,ul').length),0);
   await shot(s,'student'+n);
   assert.equal(await s.action('open').count()+await s.action('copy').count(),0);
   await s.p.bringToFront();
