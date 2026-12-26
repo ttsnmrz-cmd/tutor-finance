@@ -2153,6 +2153,24 @@ function ppOpenVocabulary(){
  cleanup=window.mountProfiProfitVocabulary(host,token,supabaseClient,()=>dialog.close());dialog.showModal();return true;
 }
 window.ppOpenStudentVocabulary=ppOpenVocabulary;
+// Staging opt-in. The map is filled by the existing token-checked cabinet path.
+function ppCalendarMeetEnabled(){return window.PP_GOOGLE_CALENDAR_STUDENT_MEET_ENABLED===true&&new URLSearchParams(location.search).has('token');}
+function ppLinkedCalendarMeet(lesson){
+ if(!ppCalendarMeetEnabled()||!lesson||!Object.hasOwn(lesson,'calendar_meet_url'))return undefined;
+ const url=lesson.calendar_meet_url;
+ return typeof url==='string'&&/^https:\/\/meet[.]google[.]com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(url)?url:null;
+}
+function ppStudentHeaderMeet(now=Date.now()){
+ if(ppCalendarMeetEnabled()){
+  const next=publicStudentLessons.filter(l=>['pending','scheduled'].includes(l.status)).map(l=>({l,start:lessonTimestamp(l)}))
+   .filter(({l,start})=>Number.isFinite(start)&&now<start+(Math.max(1,Number(l.duration)||60)+15)*60000)
+   .sort((a,b)=>a.start-b.start)[0]?.l;
+  const room=ppLinkedCalendarMeet(next);
+  if(room!==undefined)return room;
+ }
+ let url;try{url=new URL(publicStudent?.google_meet_url||'');}catch{}
+ return url?.protocol==='https:'&&url.hostname==='meet.google.com'?url.href:null;
+}
 function ensureStudentQuickActions(){
  const header=document.querySelector('#student-public-view .student-brand-header[data-shared-header="1"]');
  if(!header)return null;
@@ -2160,9 +2178,9 @@ function ensureStudentQuickActions(){
  if(!bar){bar=document.createElement('div');bar.className='pp-student-quick-actions';header.after(bar);}
  let meet=bar.querySelector('.pp-student-meet');
  if(!meet){meet=document.createElement('a');meet.className='pp-student-join pp-student-meet';meet.target='_blank';meet.rel='noopener noreferrer';meet.textContent='Google Meet ↗';bar.append(meet);}
- let url;try{url=new URL(publicStudent?.google_meet_url||'');}catch{}
- meet.hidden=!(url?.protocol==='https:'&&url.hostname==='meet.google.com');
- if(!meet.hidden)meet.href=url.href;else meet.removeAttribute('href');
+ const room=ppStudentHeaderMeet();
+ meet.hidden=!room;
+ if(room)meet.href=room;else meet.removeAttribute('href');
  if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);let vocabulary=bar.querySelector('.pp-vocabulary-button');if(!vocabulary){vocabulary=ppVocabularyButton();bar.insertBefore(vocabulary,notebook);notebook.style.marginInlineStart='0';vocabulary.style.marginInlineStart='auto';}ppVocabularyLabel(vocabulary);}
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  return bar;
@@ -2977,13 +2995,19 @@ function renderPublicStudentCalendar(lessonRows){
         const canOpen=live?.has_material&&(live.status==='completed'||ppIsCurrentActiveLesson(l.id))&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
         const tag=canOpen?'button':'div';
         const action=canOpen?' type="button" data-open-public-lesson="'+calendarLessons.indexOf(l)+'"':'';
-        return `<${tag} class="calendar-event-card"${action}>
+        const card=`<${tag} class="calendar-event-card"${action}>
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
         <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
-      </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
+      </${tag}>`;
+        const room=ppLinkedCalendarMeet(l);
+        const status=publicCalendarTimeStatus(l);
+        return room&&['scheduled','in_progress'].includes(status)
+         ? `<div>${card}<a class="pp-student-join pp-student-meet" href="${esc(room)}" target="_blank" rel="noopener noreferrer">Google Meet ↗</a></div>`
+         : card;
+      }).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
   }).join('');
   for(const card of grid.querySelectorAll('[data-open-public-lesson]')){
@@ -3027,6 +3051,7 @@ function ppStudentRpc(name,args){
  if(!secureName)throw new Error('Unsupported student operation');
  const {p_student_id,...rest}=args;
  const secureArgs={...rest,p_access_token:params.get('token')};
+ if(name==='get_public_student_cabinet'&&ppCalendarMeetEnabled())return supabaseClient.rpc('get_secure_student_cabinet_with_calendar_meet',secureArgs);
  if(name==='get_public_student_homework_material')return (async()=>{const result=await supabaseClient.rpc('get_secure_student_homework_practice_material',secureArgs);if(result.error?.code==='PGRST202'||result.error?.code==='42883')return supabaseClient.rpc(secureName,secureArgs);return result;})();
  return supabaseClient.rpc(secureName,secureArgs);
 }
@@ -3065,6 +3090,10 @@ async function initPublicStudent(){
     publicStudentLessons=Array.isArray(result?.lessons)
       ?result.lessons
       :[];
+    if(ppCalendarMeetEnabled()&&result?.calendar_meet&&typeof result.calendar_meet==='object'){
+      publicStudentLessons=publicStudentLessons.map(lesson=>Object.hasOwn(result.calendar_meet,String(lesson.id))
+        ? {...lesson,calendar_meet_url:result.calendar_meet[String(lesson.id)]}:lesson);
+    }
     publicStudentPayments=Array.isArray(result?.payments)
       ?result.payments
       :[];
