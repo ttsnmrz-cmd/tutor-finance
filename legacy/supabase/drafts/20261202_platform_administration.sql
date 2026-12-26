@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS public.platform_teacher_controls (
  updated_at timestamptz NOT NULL DEFAULT now(),
  CHECK(access_status='paused' OR pause_until IS NULL)
 );
+ALTER TABLE public.platform_teacher_controls ADD COLUMN IF NOT EXISTS trial_ends_on date;
 CREATE TABLE IF NOT EXISTS public.platform_admin_audit (
  id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
  actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -194,7 +195,7 @@ BEGIN
    CASE WHEN f.owner_key IS NULL THEN 0 ELSE f.media_bytes END media_bytes,
    CASE WHEN c.access_status='paused' AND c.pause_until<=now() THEN 'active' ELSE COALESCE(c.access_status,'active') END access_status,
    CASE WHEN c.pause_until>now() THEN c.pause_until ELSE NULL END pause_until,
-   COALESCE(c.access_reason,'') access_reason,COALESCE(c.plan,'free') plan,
+   COALESCE(c.access_reason,'') access_reason,COALESCE(c.plan,'free') plan,c.trial_ends_on,
    COALESCE(c.student_limit,10) student_limit,c.material_limit,c.storage_alert_bytes,COALESCE(c.admin_note,'') admin_note
   FROM eligible u LEFT JOIN public.profiles p ON p.id=u.id
   LEFT JOIN public.platform_teacher_activity a ON a.user_id=u.id
@@ -222,7 +223,7 @@ GRANT EXECUTE ON FUNCTION public.get_platform_admin_dashboard_v2() TO authentica
 
 CREATE OR REPLACE FUNCTION public.platform_admin_update_teacher(
  p_teacher_id uuid,p_access_status text,p_pause_until timestamptz,p_reason text,p_plan text,
- p_student_limit integer,p_material_limit integer,p_storage_alert_bytes bigint,p_admin_note text
+ p_student_limit integer,p_material_limit integer,p_storage_alert_bytes bigint,p_admin_note text,p_trial_ends_on date
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE old_row public.platform_teacher_controls%ROWTYPE; new_row public.platform_teacher_controls%ROWTYPE; prior_status text; reason text:=COALESCE(trim(p_reason),'');
@@ -239,13 +240,29 @@ BEGIN
  SELECT * INTO old_row FROM public.platform_teacher_controls WHERE teacher_id=p_teacher_id FOR UPDATE;
  prior_status:=COALESCE(old_row.access_status,'active');
  IF (p_access_status<>prior_status OR p_access_status<>'active') AND reason='' THEN RAISE EXCEPTION 'A reason is required' USING ERRCODE='22023'; END IF;
- INSERT INTO public.platform_teacher_controls(teacher_id,access_status,pause_until,access_reason,plan,student_limit,material_limit,storage_alert_bytes,admin_note,updated_at)
- VALUES(p_teacher_id,p_access_status,p_pause_until,reason,p_plan,p_student_limit,p_material_limit,p_storage_alert_bytes,COALESCE(p_admin_note,''),now())
- ON CONFLICT(teacher_id) DO UPDATE SET access_status=EXCLUDED.access_status,pause_until=EXCLUDED.pause_until,access_reason=EXCLUDED.access_reason,plan=EXCLUDED.plan,student_limit=EXCLUDED.student_limit,material_limit=EXCLUDED.material_limit,storage_alert_bytes=EXCLUDED.storage_alert_bytes,admin_note=EXCLUDED.admin_note,updated_at=EXCLUDED.updated_at
+ INSERT INTO public.platform_teacher_controls(teacher_id,access_status,pause_until,access_reason,plan,student_limit,material_limit,storage_alert_bytes,admin_note,trial_ends_on,updated_at)
+ VALUES(p_teacher_id,p_access_status,p_pause_until,reason,p_plan,p_student_limit,p_material_limit,p_storage_alert_bytes,COALESCE(p_admin_note,''),p_trial_ends_on,now())
+ ON CONFLICT(teacher_id) DO UPDATE SET access_status=EXCLUDED.access_status,pause_until=EXCLUDED.pause_until,access_reason=EXCLUDED.access_reason,plan=EXCLUDED.plan,student_limit=EXCLUDED.student_limit,material_limit=EXCLUDED.material_limit,storage_alert_bytes=EXCLUDED.storage_alert_bytes,admin_note=EXCLUDED.admin_note,trial_ends_on=EXCLUDED.trial_ends_on,updated_at=EXCLUDED.updated_at
  RETURNING * INTO new_row;
  INSERT INTO public.platform_admin_audit(actor_id,teacher_id,action,reason,before_state,after_state)
  VALUES(auth.uid(),p_teacher_id,CASE WHEN prior_status<>p_access_status THEN 'access:'||prior_status||'→'||p_access_status ELSE 'settings' END,reason,to_jsonb(old_row)-'admin_note',to_jsonb(new_row)-'admin_note');
  RETURN jsonb_build_object('ok',true,'access_status',new_row.access_status);
+END $$;
+REVOKE ALL ON FUNCTION public.platform_admin_update_teacher(uuid,text,timestamptz,text,text,integer,integer,bigint,text,date) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.platform_admin_update_teacher(uuid,text,timestamptz,text,text,integer,integer,bigint,text,date) TO authenticated;
+
+-- Older clients omit the field. Preserve it under the same per-teacher lock.
+CREATE OR REPLACE FUNCTION public.platform_admin_update_teacher(
+ p_teacher_id uuid,p_access_status text,p_pause_until timestamptz,p_reason text,p_plan text,
+ p_student_limit integer,p_material_limit integer,p_storage_alert_bytes bigint,p_admin_note text
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+ IF NOT public.platform_admin_is_admin() THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_teacher_id::text,0));
+ RETURN public.platform_admin_update_teacher(p_teacher_id,p_access_status,p_pause_until,p_reason,p_plan,
+   p_student_limit,p_material_limit,p_storage_alert_bytes,p_admin_note,
+   (SELECT trial_ends_on FROM public.platform_teacher_controls WHERE teacher_id=p_teacher_id));
 END $$;
 REVOKE ALL ON FUNCTION public.platform_admin_update_teacher(uuid,text,timestamptz,text,text,integer,integer,bigint,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.platform_admin_update_teacher(uuid,text,timestamptz,text,text,integer,integer,bigint,text) TO authenticated;

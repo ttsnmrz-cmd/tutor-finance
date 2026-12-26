@@ -44,7 +44,7 @@ async function ppRefreshPlatformHealthAlerts(){const owner=window.currentUser?.i
 // Load each administrative screen once on demand. A failed request can be retried.
 const ppPlatformScriptPromises=new Map();
 function ppLoadPlatformScript(name){
- const files={admin:'/legacy/js/platform-admin.js?v=20261205-content-skeleton',health:'/legacy/js/system-health.js?v=20261222-visible-freshness'};
+ const files={admin:'/legacy/js/platform-admin.js?v=teacher-trial-date',health:'/legacy/js/system-health.js?v=20261222-visible-freshness'};
  if(!Object.hasOwn(files,name))return Promise.reject(Error('Unknown platform screen'));
  if(ppPlatformScriptPromises.has(name))return ppPlatformScriptPromises.get(name);
  const script=document.createElement('script');script.src=files[name];script.async=true;

@@ -117,7 +117,7 @@ async function checkPlanAttention(page){
   return [[79,8],[80,8],[94,7],[95,7],[null,2],[null,3],[null,7],[null,8],[80,1],[null,null]].map(([used,days])=>{
    const d=new Date();
    d.setDate(d.getDate()+days);
-   window.ppApplyTeacherPlan(id,{storage_bytes:used,storage_limit_bytes:used===null?null:100,trial_ends_on:days===null?null:d.toLocaleDateString('sv-SE')});
+   window.ppApplyTeacherPlan(id,{storage_bytes:used,storage_alert_bytes:used===null?null:100,trial_ends_on:days===null?null:d.toLocaleDateString('sv-SE')});
    const levels=new Set(targets.map(el=>el.dataset.planAttention||''));
    if(levels.size!==1||JSON.stringify(size())!==before)throw Error('Inconsistent indicators or shifted controls');
    return [...levels][0];

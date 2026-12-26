@@ -690,10 +690,10 @@ function setupTeacherSettings(){
   const trial=root.querySelector('#settings-trial');
   const targets='#pp-mobile-menu,#profile-menu-button,.pp-mobile-profile-entry,#profile-settings-entry,#settings-tab-plan';
   const label=key=>window.ppSharedMessage('teacherIntro.'+key);
-  let owner,bytes,quota,deadline,storageLevel=0,request=0,failed=false,freshUntil=0;
+  let owner,bytes,threshold,deadline,storageLevel=0,request=0,failed=false,freshUntil=0;
   function reset(){
     request++;
-    owner=bytes=quota=deadline=undefined;
+    owner=bytes=threshold=deadline=undefined;
     freshUntil=0;
     storageLevel=0;
     failed=false;
@@ -725,32 +725,32 @@ function setupTeacherSettings(){
     const format=value=>{
       const units=['byte','kilobyte','megabyte','gigabyte','terabyte'];
       let i=0;
-      while(i<units.length-1&&value>=1000**(i+1))i++;
-      return new Intl.NumberFormat(lang,{style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:2}).format(value/1000**i);
+      while(i<units.length-1&&value>=1024**(i+1))i++;
+      return new Intl.NumberFormat(lang,{style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:1}).format(value/1024**i);
     };
-    usage.textContent=known?format(bytes)+(quota?' / '+format(quota):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
-    if(known&&bytes>=1000&&!quota)usage.textContent+=' ('+new Intl.NumberFormat(lang,{style:'unit',unit:'byte',unitDisplay:'long'}).format(bytes)+')';
-    bar.hidden=!known||!quota;
+    usage.textContent=known?format(bytes)+(threshold?' · '+label('storageThreshold')+' '+format(threshold):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
+    if(known&&bytes>=1024&&!threshold)usage.textContent+=' ('+new Intl.NumberFormat(lang,{style:'unit',unit:'byte',unitDisplay:'long'}).format(bytes)+')';
+    bar.hidden=!known||!threshold;
     bar.dataset.planLevel=state[storageLevel];
-    if(!bar.hidden){bar.max=quota;bar.value=bytes;}
+    if(!bar.hidden){bar.max=threshold;bar.value=bytes;}
     warning.hidden=bar.hidden||!storageLevel;
     warning.dataset.planLevel=state[storageLevel];
-    warning.textContent=warning.hidden?'':label(bytes>=quota?'storageFull':storageLevel===2?'storageCritical':'storageWarning');
+    warning.textContent=warning.hidden?'':label(bytes>=threshold?'storageReached':storageLevel===2?'storageCritical':'storageWarning');
   }
   function applyPlan(user,plan){
     if(!user||!plan)return;
     if(owner&&owner!==user)reset();
     owner=user;
-    const limit=plan.storage_limit_bytes;
-    quota=Number.isSafeInteger(limit)&&limit>0?limit:null;
+    const limit=plan.storage_alert_bytes;
+    threshold=Number.isSafeInteger(limit)&&limit>0?limit:null;
     const end=plan.trial_ends_on;
     deadline=/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(end))?end:null;
-    if(!quota)storageLevel=0;
-    if(quota||Number.isSafeInteger(plan.storage_bytes)){
+    if(!threshold)storageLevel=0;
+    if(threshold||Number.isSafeInteger(plan.storage_bytes)){
       bytes=plan.storage_bytes;
       failed=false;
-      if(quota&&Number.isSafeInteger(bytes)&&bytes>=0){
-        storageLevel=bytes>=quota*.95?2:bytes>=quota*.80?1:0;
+      if(threshold&&Number.isSafeInteger(bytes)&&bytes>=0){
+        storageLevel=bytes>=threshold*.95?2:bytes>=threshold*.80?1:0;
       }
     }
     renderUsage();
@@ -758,7 +758,7 @@ function setupTeacherSettings(){
   // Existing access check runs at login and on return to the window.
   window.ppApplyTeacherPlan=(user,plan)=>{
     applyPlan(user,plan);
-    freshUntil=quota&&Number.isSafeInteger(bytes)&&bytes>=0?Date.now()+30000:0;
+    freshUntil=threshold&&Number.isSafeInteger(bytes)&&bytes>=0?Date.now()+30000:0;
   };
   async function loadUsage(){
     const user=window.currentUser?.id;

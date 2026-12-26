@@ -1,22 +1,19 @@
 -- Isolated staging only. Apply after teacher_storage_usage.sql and platform administration.
 begin;
-alter table public.platform_teacher_controls
-  add column if not exists storage_limit_bytes bigint check (storage_limit_bytes > 0),
-  add column if not exists trial_ends_on date;
 
--- No owner argument. Avoid a Storage scan on login for accounts without a quota.
+-- No owner argument. Avoid a Storage scan on login for accounts without an alert threshold.
 create or replace function public.get_my_plan_state(include_usage boolean default true)
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
-declare quota bigint; deadline date; used numeric;
+declare threshold bigint; deadline date; used numeric;
 begin
   if auth.uid() is null then raise insufficient_privilege; end if;
-  select storage_limit_bytes, trial_ends_on into quota, deadline
+  select storage_alert_bytes, trial_ends_on into threshold, deadline
     from public.platform_teacher_controls where teacher_id=auth.uid();
-  if include_usage or quota is not null then
+  if include_usage or threshold is not null then
     used := public.get_my_storage_bytes();
   end if;
-  return jsonb_build_object('storage_limit_bytes',quota,'trial_ends_on',deadline,'storage_bytes',used);
+  return jsonb_build_object('storage_alert_bytes',threshold,'trial_ends_on',deadline,'storage_bytes',used);
 end $$;
 revoke all on function public.get_my_plan_state(boolean) from public,anon,service_role;
 grant execute on function public.get_my_plan_state(boolean) to authenticated;
