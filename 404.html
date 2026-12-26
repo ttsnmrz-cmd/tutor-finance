@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/legacy/favicon-contrast.svg?v=20261203-contrast">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/legacy/css/feedback.p0-20261214.css?v=95ae139bddafe428">
 <link rel="stylesheet" href="/legacy/css/style.p0-20261214.css?v=cf6562bf6dad592c">
 <style id="student-lesson-controls">.student-lessons-scroll{max-height:294px;overflow-y:auto;scroll-behavior:smooth;padding-right:4px}.student-lessons-scroll::-webkit-scrollbar{width:5px}.student-lessons-scroll::-webkit-scrollbar-thumb{background:#c9c2d2;border-radius:99px}.student-attendance-menu{min-width:250px}</style><link rel="stylesheet" href="/legacy/css/classroom-redesign.css?v=7246f6ccdc403a96">
 <style id="classroom-heading-cleanup">#tab-materials>.native-page-heading{display:none}#classroom-materials-root .ml-breadcrumbs:not(:has(span)){visibility:hidden}</style>
@@ -160,7 +161,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <div class="profile-menu-row"><span>Язык</span><select data-language-select class="pp-language-select" aria-label="Language"><option value="en">English</option><option value="ru">Русский</option><option value="pl">Polski</option></select></div>
 <button type="button" onclick="switchTab('settings');toggleProfileMenu()" class="profile-menu-item"><span>⚙️</span><span>Настройки</span></button>
 <button id="theme-toggle-button" type="button" onclick="toggleDarkMode('teacher')" class="profile-menu-item"><svg id="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><span id="theme-toggle-label">Тёмная тема</span></button>
-<button type="button" onclick="openHelp()" class="profile-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg><span>FAQ</span></button>
+<button type="button" data-feedback-trigger aria-haspopup="dialog" class="profile-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg><span>Помощь и обратная связь</span></button>
 
 <div class="profile-menu-divider"></div>
 <button onclick="teacherLogout()" class="profile-menu-item profile-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 19V5a2 2 0 0 0-2-2h-6"/></svg><span>Выйти</span></button>
@@ -346,7 +347,8 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/lessons.js?v=16f58a557efbbba7"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=6a61cf31d6c6a5e9"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=01068b800cea034d"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=578eb39f8e48452e"></script>
+<script src="/legacy/js/feedback.p0-20261214.js?v=b9a664deab853bfe"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
