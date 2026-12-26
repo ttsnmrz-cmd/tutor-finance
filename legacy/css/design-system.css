@@ -2434,3 +2434,22 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-builder
 :is(.mb-teacher-prompts-button, .pp-import-validate) {
   border-radius: var(--pp-ui-radius-control) !important;
 }
+
+/* Teacher settings use compact tabs and keep the selected panel in the page. */
+#tab-settings {max-width:900px;margin-inline:auto;min-width:0}
+#tab-settings [role=tabpanel][hidden] {display:none!important}
+#tab-settings .pp-settings-tabs {
+ display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border-color);
+ scrollbar-width:thin;max-width:100%;
+}
+html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[role=tab] {
+ flex:none;width:auto;white-space:nowrap;min-height:44px;padding:10px 14px;
+ font:600 var(--pp-ui-section)/1.4 var(--pp-ui-font);cursor:pointer;
+ border:0!important;border-bottom:3px solid transparent!important;
+ border-radius:var(--pp-control-radius) var(--pp-control-radius) 0 0;
+ background:transparent!important;color:var(--text-secondary)!important;
+}
+html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[aria-selected=true] {
+ color:var(--primary-color)!important;background:var(--accent-soft)!important;border-bottom-color:currentColor!important;
+}
+#tab-settings .pp-settings-tabs button:focus-visible {outline:2px solid var(--pp-ui-focus);outline-offset:-3px}

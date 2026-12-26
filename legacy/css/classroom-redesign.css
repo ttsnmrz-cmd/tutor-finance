@@ -707,7 +707,7 @@ html:not([data-theme="dark"]) #student-public-view .pp-student-layout>.pp-studen
 
 .pp-student-settings{position:relative;flex-shrink:0;}
 .pp-student-settings-trigger{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;border:1px solid #e4dcef;background:#eee8f7;color:#4e2a84;cursor:pointer;}
-.pp-student-settings-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1000;min-width:180px;padding:6px;background:white;color:#1f242d;border:1px solid #d9dce3;border-radius:12px;box-shadow:0 8px 24px #24143225;}
+.pp-student-settings-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1000;box-sizing:border-box;width:max-content;min-width:min(232px,100vw - 56px);max-width:calc(100vw - 56px);font:400 1rem/1.35 var(--pp-ui-font);padding:6px;background:white;color:#1f242d;border:1px solid #d9dce3;border-radius:12px;box-shadow:0 8px 24px #24143225;}
 .pp-student-settings-menu[hidden]{display:none!important;}
 .pp-student-settings-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;}
 .pp-student-settings-menu button:hover,.pp-student-settings-menu button:focus-visible{background:#eee8f7;color:#4e2a84;}
@@ -1798,7 +1798,7 @@ html[data-theme=dark] #pp-vocabulary-dialog .pp-vocabulary-host button.pp-vocabu
 html[data-theme] :is(.mb-preview-notes-heading h2,.pp-student-live-notes h3) :is(.mb-notebook-icon,.pp-lesson-notes-icon){width:18px!important;height:18px!important;flex:0 0 18px!important;}
 
 /* Consistent student profile menu across dashboard, live and homework. */
-.pp-student-settings-menu>button.pp-student-settings-item{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px!important;box-sizing:border-box;width:100%;min-height:40px;padding:8px 12px!important;margin:0!important;text-align:start!important;font:inherit;}
+.pp-student-settings-menu>button.pp-student-settings-item{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px!important;box-sizing:border-box;width:100%;min-height:46px;padding:6px 12px!important;margin:0!important;text-align:start!important;font:inherit;}
 .pp-student-settings-item .pp-student-settings-icon{display:grid;place-items:center;width:20px;height:20px;}
 .pp-student-settings-item .pp-student-settings-icon svg{display:block;width:18px;height:18px;}
 
@@ -2594,7 +2594,8 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 .pp-language-select{box-sizing:border-box;appearance:auto;width:auto;min-width:0;max-width:100%;height:34px;padding:4px 8px;border:1px solid var(--pp-shell-border,#e0dce8);border-radius:8px;background:var(--card-bg,#fff);color:var(--text-color,#1f242d);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
 .pp-language-select:focus-visible{outline:2px solid #8a64c2;outline-offset:2px;}
 html[data-theme="dark"] .pp-language-select{color-scheme:dark;background:var(--pp-dark-surface-raised,#393245);color:var(--pp-dark-text,#f4eef9);border-color:var(--pp-dark-border,#51475f);}
-.pp-student-language-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;min-height:40px;font-size:inherit;}
+.pp-student-language-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;box-sizing:border-box;min-height:46px;font:inherit;}
+.pp-student-language-row .pp-language-select{font:inherit;}
 
 
 /* Learner lesson header: navigation and elapsed time beside the brand;
