@@ -185,6 +185,14 @@ const documents=[];
   if(process.env.INTRO_SHOTS)await panel.screenshot({path:process.env.INTRO_SHOTS+'/panel'+n+'.png'});
   await t.action('preview').click();
   assert.equal(await t.modal.locator('article h3').innerText(),n===1?'Anna':'Boris');
+  assert.ok(await t.action('share').evaluate(button=>{
+   const probe=document.createElement('span');
+   probe.style.backgroundColor='var(--intro-action)';
+   button.append(probe);
+   const matches=getComputedStyle(probe).backgroundColor===getComputedStyle(button).backgroundColor;
+   probe.remove();
+   return matches;
+  }));
   await t.action('back').click();
   console.log('draft, preview and publication',n);
  }
