@@ -753,21 +753,33 @@ function setupTeacherSettings(){
       while(i<units.length-1&&value>=1024**(i+1))i++;
       return new Intl.NumberFormat(lang,{style:'unit',unit:units[i],unitDisplay:i?'short':'long',maximumFractionDigits:1}).format(value/1024**i);
     };
-    usage.textContent=known?format(bytes)+(threshold?' · '+label('storageThreshold')+' '+format(threshold):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
+    usage.textContent=known?format(bytes)+(threshold?' · '+label('storageAllocated')+' '+format(threshold):''):label(bytes===undefined&&!failed?'storageLoading':'storageUnknown');
     if(known&&bytes>=1024&&!threshold)usage.textContent+=' ('+new Intl.NumberFormat(lang,{style:'unit',unit:'byte',unitDisplay:'long'}).format(bytes)+')';
     root.querySelector('#plan-reminder').hidden=!threshold;
     bar.hidden=!known||!threshold;
     bar.dataset.planLevel=state[storageLevel];
     if(!bar.hidden){
       bar.max=threshold;
-      bar.value=bytes;
+      bar.value=Math.min(bytes,threshold);
       const percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1});
       const ratio=bytes/threshold;
-      usage.textContent+=' · '+(ratio>0&&ratio<0.001?'< '+percent.format(0.001):percent.format(ratio));
+      const displayed=ratio>0&&ratio<0.001?'< '+percent.format(0.001):
+        ratio>1&&ratio<1.001?'> '+percent.format(1):percent.format(ratio);
+      usage.textContent+=' · '+displayed;
+      bar.setAttribute('aria-valuetext',usage.textContent);
     }
-    warning.hidden=bar.hidden||!storageLevel;
-    warning.dataset.planLevel=state[storageLevel];
-    warning.textContent=warning.hidden?'':label(bytes>=threshold?'storageReached':storageLevel===2?'storageCritical':'storageWarning');
+    const notice=root.querySelector('#settings-storage-notice');
+    notice.hidden=bar.hidden||!storageLevel;
+    if(!notice.hidden){
+      warning.dataset.planLevel=state[storageLevel];
+      const message=bytes>threshold?'storageExceeded':bytes===threshold?'storageReached':
+        storageLevel===2?'storageCritical':'storageWarning';
+      warning.textContent=label(message);
+      const upgrade=!paid&&(accountPlan==='demo'||!!date);
+      const requestSpace=root.querySelector('#settings-storage-action');
+      requestSpace.textContent=label(upgrade?'upgradePlan':'requestSpace');
+      requestSpace.href=mail(upgrade?'upgradeSubject':'spaceSubject');
+    }
   }
   function applyPlan(user,plan){
     if(!user||!plan)return;

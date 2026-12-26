@@ -5,6 +5,7 @@ begin
   assert public.platform_storage_alert('demo',null,null)=500*1048576;
   assert public.platform_storage_alert('free',current_date-1,null)=500*1048576;
   assert public.platform_storage_alert('paid',current_date-1,null)=10::bigint*1073741824;
+  assert public.platform_storage_alert('paid',null,524288000)=524288000;
   assert public.platform_storage_alert('paid',null,21474836480)=21474836480;
   assert public.platform_storage_alert('custom',null,null) is null;
   assert not has_function_privilege('anon','public.get_my_plan_state(boolean)','execute');
