@@ -1563,8 +1563,8 @@
   "teacherIntro.progressBenefit": "Assessments and learning progress",
   "teacherIntro.scheduleBenefit": "Schedule, payments and notifications",
   "teacherIntro.seePlans": "View plans",
-  "teacherIntro.extend": "Extend access",
-  "teacherIntro.manage": "Manage subscription",
+  "teacherIntro.extend": "Request an extension",
+  "teacherIntro.manage": "Ask about my subscription",
   "teacherIntro.questions": "Questions?",
   "teacherIntro.planDetails": "Standard storage is 500 MB on trial and 10 GB on the paid plan. Custom allocations stay the same when you switch plans.",
   "teacherIntro.renewSubject": "ProfiProfit subscription renewal",
@@ -1613,7 +1613,8 @@
   "teacherIntro.storageAllocated": "Allocated storage",
   "teacherIntro.storageExceeded": "You’ve exceeded your allocated storage.",
   "teacherIntro.requestSpace": "Request more storage",
-  "teacherIntro.upgradePlan": "Switch to a paid plan",
+  "teacherIntro.upgradePlan": "Ask about a paid plan",
   "teacherIntro.upgradeSubject": "Switch to a paid ProfiProfit plan",
-  "teacherIntro.spaceSubject": "Request more ProfiProfit storage"
+  "teacherIntro.spaceSubject": "Request more ProfiProfit storage",
+  "teacherIntro.mailHint": "Contacting support opens an email draft. You won’t be charged."
 }

@@ -114,6 +114,15 @@ async function checkPlanAttention(page){
   const targets=['#pp-mobile-menu','#profile-menu-button','.pp-mobile-profile-entry','#profile-settings-entry','#settings-tab-plan'].map(s=>document.querySelector(s));
   const size=()=>targets.map(el=>[el.offsetWidth,el.offsetHeight]);
   const before=JSON.stringify(size());
+  for(const plan of ['demo','paid']){
+   window.ppApplyTeacherPlan(id,{plan,storage_bytes:125,storage_alert_bytes:100});
+   const notice=document.querySelector('#settings-storage-notice');
+   if(notice.hidden||!document.querySelector('#settings-storage-used').textContent.includes('125'))throw Error('Missing overage');
+   for(const link of document.querySelectorAll('#plan-action,#plan-renew,#plan-question,#settings-storage-action')){
+    const url=new URL(link.href);
+    if(url.protocol!=='mailto:'||url.pathname!=='profiprofit.com@gmail.com'||!url.searchParams.get('subject')||url.searchParams.size!==1)throw Error('Plan actions must only draft a support email');
+   }
+  }
   return [[79,8],[80,8],[94,7],[95,7],[null,2],[null,3],[null,7],[null,8],[80,1],[null,null]].map(([used,days])=>{
    const d=new Date();
    d.setDate(d.getDate()+days);

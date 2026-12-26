@@ -1563,8 +1563,8 @@
   "teacherIntro.progressBenefit": "Diagnoza i postępy w nauce",
   "teacherIntro.scheduleBenefit": "Harmonogram, płatności i powiadomienia",
   "teacherIntro.seePlans": "Zobacz plany",
-  "teacherIntro.extend": "Przedłuż dostęp",
-  "teacherIntro.manage": "Zarządzaj subskrypcją",
+  "teacherIntro.extend": "Poproś o przedłużenie",
+  "teacherIntro.manage": "Zapytaj o subskrypcję",
   "teacherIntro.questions": "Masz pytania?",
   "teacherIntro.planDetails": "Standardowo przydzielamy 500 MB w okresie próbnym i 10 GB w planie płatnym. Indywidualny przydział pozostaje bez zmian przy zmianie planu.",
   "teacherIntro.renewSubject": "Przedłużenie subskrypcji ProfiProfit",
@@ -1613,7 +1613,8 @@
   "teacherIntro.storageAllocated": "Przydzielone miejsce",
   "teacherIntro.storageExceeded": "Przekroczono przydzieloną ilość miejsca.",
   "teacherIntro.requestSpace": "Poproś o więcej miejsca",
-  "teacherIntro.upgradePlan": "Przejdź na plan płatny",
+  "teacherIntro.upgradePlan": "Zapytaj o płatny plan",
   "teacherIntro.upgradeSubject": "Przejście na płatny plan ProfiProfit",
-  "teacherIntro.spaceSubject": "Dodatkowe miejsce w ProfiProfit"
+  "teacherIntro.spaceSubject": "Dodatkowe miejsce w ProfiProfit",
+  "teacherIntro.mailHint": "Kontakt z pomocą otworzy szkic wiadomości e-mail. Opłata nie zostanie pobrana."
 }

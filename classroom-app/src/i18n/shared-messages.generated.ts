@@ -1565,8 +1565,8 @@ export const sharedMessages = {
     "teacherIntro.progressBenefit": "Assessments and learning progress",
     "teacherIntro.scheduleBenefit": "Schedule, payments and notifications",
     "teacherIntro.seePlans": "View plans",
-    "teacherIntro.extend": "Extend access",
-    "teacherIntro.manage": "Manage subscription",
+    "teacherIntro.extend": "Request an extension",
+    "teacherIntro.manage": "Ask about my subscription",
     "teacherIntro.questions": "Questions?",
     "teacherIntro.planDetails": "Standard storage is 500 MB on trial and 10 GB on the paid plan. Custom allocations stay the same when you switch plans.",
     "teacherIntro.renewSubject": "ProfiProfit subscription renewal",
@@ -1615,9 +1615,10 @@ export const sharedMessages = {
     "teacherIntro.storageAllocated": "Allocated storage",
     "teacherIntro.storageExceeded": "You’ve exceeded your allocated storage.",
     "teacherIntro.requestSpace": "Request more storage",
-    "teacherIntro.upgradePlan": "Switch to a paid plan",
+    "teacherIntro.upgradePlan": "Ask about a paid plan",
     "teacherIntro.upgradeSubject": "Switch to a paid ProfiProfit plan",
-    "teacherIntro.spaceSubject": "Request more ProfiProfit storage"
+    "teacherIntro.spaceSubject": "Request more ProfiProfit storage",
+    "teacherIntro.mailHint": "Contacting support opens an email draft. You won’t be charged."
   },
   "ru": {
     "exchange.warning.missingMedia": "Нет медиафайла",
@@ -3184,8 +3185,8 @@ export const sharedMessages = {
     "teacherIntro.progressBenefit": "Диагностика и учебный прогресс",
     "teacherIntro.scheduleBenefit": "Расписание, платежи и уведомления",
     "teacherIntro.seePlans": "Посмотреть планы",
-    "teacherIntro.extend": "Продлить доступ",
-    "teacherIntro.manage": "Управлять подпиской",
+    "teacherIntro.extend": "Запросить продление",
+    "teacherIntro.manage": "Обсудить подписку",
     "teacherIntro.questions": "Есть вопросы?",
     "teacherIntro.planDetails": "Стандартный объём на демо — 500 МБ, на платном плане — 10 ГБ. Индивидуальный объём сохраняется при смене плана.",
     "teacherIntro.renewSubject": "Продление подписки ProfiProfit",
@@ -3234,9 +3235,10 @@ export const sharedMessages = {
     "teacherIntro.storageAllocated": "Выделенный объём",
     "teacherIntro.storageExceeded": "Вы превысили выделенный объём.",
     "teacherIntro.requestSpace": "Запросить дополнительное место",
-    "teacherIntro.upgradePlan": "Перейти на платный план",
+    "teacherIntro.upgradePlan": "Узнать о платном плане",
     "teacherIntro.upgradeSubject": "Переход на платный план ProfiProfit",
-    "teacherIntro.spaceSubject": "Дополнительное место в хранилище ProfiProfit"
+    "teacherIntro.spaceSubject": "Дополнительное место в хранилище ProfiProfit",
+    "teacherIntro.mailHint": "Для связи с поддержкой откроется черновик письма. Деньги не списываются."
   },
   "pl": {
     "exchange.warning.missingMedia": "Brak pliku",
@@ -4803,8 +4805,8 @@ export const sharedMessages = {
     "teacherIntro.progressBenefit": "Diagnoza i postępy w nauce",
     "teacherIntro.scheduleBenefit": "Harmonogram, płatności i powiadomienia",
     "teacherIntro.seePlans": "Zobacz plany",
-    "teacherIntro.extend": "Przedłuż dostęp",
-    "teacherIntro.manage": "Zarządzaj subskrypcją",
+    "teacherIntro.extend": "Poproś o przedłużenie",
+    "teacherIntro.manage": "Zapytaj o subskrypcję",
     "teacherIntro.questions": "Masz pytania?",
     "teacherIntro.planDetails": "Standardowo przydzielamy 500 MB w okresie próbnym i 10 GB w planie płatnym. Indywidualny przydział pozostaje bez zmian przy zmianie planu.",
     "teacherIntro.renewSubject": "Przedłużenie subskrypcji ProfiProfit",
@@ -4853,9 +4855,10 @@ export const sharedMessages = {
     "teacherIntro.storageAllocated": "Przydzielone miejsce",
     "teacherIntro.storageExceeded": "Przekroczono przydzieloną ilość miejsca.",
     "teacherIntro.requestSpace": "Poproś o więcej miejsca",
-    "teacherIntro.upgradePlan": "Przejdź na plan płatny",
+    "teacherIntro.upgradePlan": "Zapytaj o płatny plan",
     "teacherIntro.upgradeSubject": "Przejście na płatny plan ProfiProfit",
-    "teacherIntro.spaceSubject": "Dodatkowe miejsce w ProfiProfit"
+    "teacherIntro.spaceSubject": "Dodatkowe miejsce w ProfiProfit",
+    "teacherIntro.mailHint": "Kontakt z pomocą otworzy szkic wiadomości e-mail. Opłata nie zostanie pobrana."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;
