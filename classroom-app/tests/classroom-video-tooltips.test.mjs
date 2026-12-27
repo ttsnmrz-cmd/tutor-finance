@@ -64,3 +64,8 @@ test('existing dark brand graphic resolves within staging and production asset d
  assert.match(read('../../legacy/ProfiProfit-logo-dark.svg'),/#C4BDCF/);
  assert.doesNotMatch(read('../../legacy/ProfiProfit-logo-dark.svg'),/#000000/);
 });
+test('Classroom check/reset and sorting tokens use shared control corners; panel corners stay separate',()=>{
+ const source=read('../src/builder/preview-layout.css');
+ assert.match(source,/Classroom exercise actions and sortable answer tiles[\s\S]*?not\(\[data-homework-mode="true"\]\)[\s\S]*?\.mb-columns-preview \.mb-column-token\{\s*border-radius:var\(--pp-control-radius,8px\)!important/);
+ assert.match(source,/\.mb-column-target\{padding:8px;border-radius:12px/);
+});

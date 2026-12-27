@@ -1598,3 +1598,10 @@ html[data-theme="dark"] #teacher-app #teacher-header[data-pp-unified-classroom] 
  background:var(--pp-dark-surface-raised,#393245)!important;color:var(--pp-dark-text,#f4eefa)!important;border-color:var(--pp-dark-border,#51475f)!important;
 }
 html[data-theme="dark"] #teacher-app #teacher-header[data-pp-unified-classroom] .mb-snapshot-toolbar button.mb-snapshot-change:hover{background:color-mix(in srgb,var(--pp-dark-surface-raised,#393245) 85%,var(--pp-dark-text,#f4eefa))!important;}
+
+/* Classroom exercise actions and sortable answer tiles use control corners,
+   not the larger panel radius. Homework/editor geometry remains unchanged. */
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button,
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-body .mb-columns-preview .mb-column-token{
+ border-radius:var(--pp-control-radius,8px)!important;
+}
