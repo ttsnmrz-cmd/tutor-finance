@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useId,useRef,useState,type KeyboardEvent,type 
 
 type Props<T extends string>={
  group?:{label:string;icon:ReactNode;types:readonly T[]};
- label:string;value?:T;options:{type:T;label:string;icon:ReactNode}[];
+ label:string;value?:T;options:{type:T;label:string;icon:ReactNode;description?:string}[];
  onChange:(value:T)=>void;triggerClass:string;menuClass:string;
  minWidth:number;disabled?:boolean;children:ReactNode;
 };
@@ -72,7 +72,7 @@ export function BuilderDropdown<T extends string>({label,value,options,group,onC
   <div ref={menu} id={id} popover="auto" role={role} aria-label={label} className={'mb-picker-menu '+menuClass} onKeyDown={key}>
    {inside&&group&&<button type="button" data-type="back" onClick={()=>setInside(false)}>← {group.label}</button>}
    {(inside?grouped:root).map(o=><button type="button" role={role==='menu'?'menuitem':'option'} aria-selected={value===undefined?undefined:value===o.type}
-    data-type={o.type} key={o.type} onClick={()=>{close();if(o.type!==value)onChange(o.type);}}>{o.icon}<span>{o.label}</span>{inside&&value===o.type&&<b aria-hidden="true">✓</b>}</button>)}
+    data-type={o.type} key={o.type} onClick={()=>{close();if(o.type!==value)onChange(o.type);}}>{o.icon}{o.description?<span className="mb-picker-option-copy"><span>{o.label}</span><small>{o.description}</small></span>:<span>{o.label}</span>}{inside&&value===o.type&&<b aria-hidden="true">✓</b>}</button>)}
    {!inside&&group&&<button type="button" data-type="group" aria-expanded="false" className={inGroup?'has-selection':''} onClick={()=>setInside(true)}>{group.icon}<span>{group.label}</span><b aria-hidden="true">›</b></button>}
   </div>
  </>;

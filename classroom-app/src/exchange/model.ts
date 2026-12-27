@@ -213,13 +213,14 @@ function lessonCover(value:unknown,blocks:ExchangeBlock[]):LessonCover{
   cover.goals=value.goals.map(goal=>text('goals',goal,120));
  }
  if('image' in value){
-  const image=requireFields(value.image,'plan.lessonCover.image',['id','name','alt']);
-  if(Object.keys(image).length!==3)throw Error('plan.lessonCover.image: only id, name and alt are supported');
-  const id=text('image.id',image.id,64),name=text('image.name',image.name,160),alt=text('image.alt',image.alt,160);
+  const image=requireFields(value.image,'plan.lessonCover.image',['id','name']);
+  if(Object.keys(image).some(key=>!['id','name','alt'].includes(key)))throw Error('plan.lessonCover.image: only id, name and alt are supported');
+  const id=text('image.id',image.id,64),name=text('image.name',image.name,160);
+  const alt='alt' in image?text('image.alt',image.alt,160):undefined;
   if(!/^[a-zA-Z0-9_-]+$/.test(id)||blocks.some(block=>block.mediaRequests?.some(request=>request.id.trim()===id)))
    throw Error('plan.lessonCover.image.id: expected a unique request ID');
   if(/[\\/:?#\x00-\x1f]/.test(name)||/^\.\.?$/.test(name))throw Error('plan.lessonCover.image.name: expected a local filename');
-  cover.image={id,name,alt};
+  cover.image={id,name,...(alt?{alt}:{})};
  }
  return cover;
 }

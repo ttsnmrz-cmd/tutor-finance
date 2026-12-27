@@ -75,6 +75,11 @@ await db.exec(`INSERT INTO lesson_members VALUES(1,'${student}')`);
 assert.equal((await wait()).status,'ready');
 await db.exec(`UPDATE lessons SET group_id=NULL; DELETE FROM lesson_members`);
 assert.equal(await path(),body.lessonCoverAsset.storagePath);
+const noAlt=structuredClone(body);delete noAlt.lessonCover.image.alt;
+const projected=await read(`pp150_cover('${JSON.stringify(noAlt).replaceAll("'","''")}'::jsonb,'${teacher}'::uuid)`);
+assert.equal(projected.path,body.lessonCoverAsset.storagePath);
+assert.deepEqual(projected.cover.lessonCover.image,{});
+
 assert.equal(await full(),null);
 assert.equal(await progress(),false);
 for(const [name,id] of [['secure',token],['public',student]]){

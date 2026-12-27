@@ -1196,8 +1196,7 @@
           "additionalProperties": false,
           "required": [
             "id",
-            "name",
-            "alt"
+            "name"
           ],
           "properties": {
             "id": {

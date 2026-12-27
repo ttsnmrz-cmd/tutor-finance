@@ -8,7 +8,7 @@
 - Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
 - Резерв оставь на месте вне Homework: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. Скрыт до открытия.
 - Урок → format, version, kind="lesson", plan. Домашку выдай отдельно.
-- В уроке необязателен plan.lessonCover (слайд 0). Минимум одно поле для ученика — intro до 300 знаков, goals (1–4 строки до 120), image для разрешённого файла (уникальный id до 64 [A-Za-z0-9_-], name до 160 без пути, alt до 160). Без разметки, ключей, заметок и минут.
+- В уроке необязателен plan.lessonCover (слайд 0). Минимум одно поле для ученика — intro до 300 знаков, goals (1–4 строки до 120), image для разрешённого файла (уникальный id до 64 [A-Za-z0-9_-], name до 160 без пути, alt необязателен, до 160; не повторяй название урока). Без разметки, ключей, заметок и минут.
 
 В exercises опусти stage, в lesson block.stage = id из plan.stages. role: presentation, practice (включая разминку), assessment.
 
@@ -83,4 +83,4 @@ Reserve — флаг блока, не секция: три поля обязат
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 61c2f31f9afe969f2d05d1d77464b615a6ae0e09513089d396ae84a56cabff93 -->
+<!-- generation-contract c930157565914980be6e6684542c6bebf475d96c7aaf99a1cfb055d3691d6e2e -->

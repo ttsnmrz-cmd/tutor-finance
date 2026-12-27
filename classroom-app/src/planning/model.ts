@@ -7,7 +7,7 @@ export type Stage={id:string;name:string;purpose:string;minutes:number;notes:str
 export type LessonCover={
  intro?:string;
  goals?:string[];
- image?:{id:string;name:string;alt:string};
+ image?:{id:string;name:string;alt?:string};
 };
 export type Plan={schemaVersion:1;lessonCover?:LessonCover;lessonCoverAsset?:import('../builder/galleryStorage').GalleryImage;readiness?:'draft'|'ready';title:string;cefr:string;age:string;duration:number;framework:Framework;vocabulary:string;grammar:string;outcomes:string;objectives:Objective[];stages:Stage[];blocks:Block[];source?:string};
 const names:Record<Framework,string[]>= {PPP:['Warm-up / Lead-in','Presentation','Controlled Practice','Freer Practice / Production','Cool-down / Reflection','Homework'],TTT:['Lead-in','Initial task','Language analysis','Targeted practice','Final task','Reflection'],TBL:['Pre-task','Main task','Planning','Report','Language focus','Reflection'],'Guided Discovery':['Warm-up / Lead-in','Context & Exposure','Guided Discovery','Clarification','Controlled Practice','Freer Practice / Production'],Custom:['Introduction','Main task','Reflection']};
