@@ -17,12 +17,12 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT '${teacher}'::
 CREATE FUNCTION public.platform_live_enabled(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
 CREATE TABLE students(id uuid PRIMARY KEY, teacher_id uuid, archived boolean DEFAULT false);
 CREATE TABLE student_portal_access(student_id uuid, teacher_id uuid, access_token uuid);
-CREATE TABLE lessons(id bigint PRIMARY KEY, teacher_id uuid, student_id uuid, group_id uuid, status text);
+CREATE TABLE lessons(id bigint PRIMARY KEY, teacher_id uuid, student_id uuid, group_id uuid, status text, date date, time text, timezone text, duration int);
 CREATE TABLE lesson_members(lesson_id bigint,student_id uuid);
 CREATE TABLE live_sessions(id uuid PRIMARY KEY,teacher_id uuid,calendar_lesson_id bigint,status text,started_at timestamptz,ended_at timestamptz,updated_at timestamptz,material_plan_id uuid,material_version_id uuid);
 CREATE TABLE teaching_lesson_plans(id uuid PRIMARY KEY,teacher_id uuid,revision integer,body jsonb,deleted_at timestamptz,purged_at timestamptz);
 CREATE TABLE teaching_lesson_versions(id uuid PRIMARY KEY,teacher_id uuid,plan_id uuid,body jsonb);
-CREATE TABLE live_session_participants(session_id uuid,student_id uuid);
+CREATE TABLE live_session_participants(session_id uuid,student_id uuid,PRIMARY KEY(session_id,student_id));
 CREATE TABLE calendar_live_notes(teacher_id uuid,lesson_id bigint,title text,plain text,html text,updated_at timestamptz,PRIMARY KEY(teacher_id,lesson_id));
 INSERT INTO students(id,teacher_id) VALUES ('${student}','${teacher}'),('${other}','${teacher}');
 INSERT INTO student_portal_access VALUES ('${student}','${teacher}','${token}'),('${other}','${teacher}','${wrong}');
@@ -34,8 +34,9 @@ await db.exec(setup);
 await db.exec(sql('migrations/026_live_session_start_and_student_status.sql'));
 await db.exec(sql('migrations/028_public_live_notes.sql'));
 const snapshot=sql('drafts/20261129_snapshot_progress_combined.sql');
-await db.exec(snapshot.slice(0,snapshot.indexOf('-- Preserve production'))+
- snapshot.slice(snapshot.indexOf('CREATE FUNCTION public.access_snapshot_progress'),snapshot.indexOf('-- Only carry progress'))+'COMMIT;');
+await db.exec(snapshot);
+await db.exec(sql('drafts/20261212_pp529_snapshot_deadline_guard.sql'));
+await db.exec(sql('migrations/046_auto_complete_lessons.sql').split('SELECT cron.schedule')[0]+'COMMIT;');
 // The portal wrappers are installed separately. Match their delegate contract.
 for(const [name,calendar] of [['student_lesson_material',true],['calendar_notes',true],['student_live_status',false]]){
  await db.exec(`CREATE FUNCTION public.get_secure_${name}(p_access_token uuid${calendar?',p_calendar_lesson_id bigint':''})
@@ -111,8 +112,49 @@ assert.equal(await version(),null);
 assert.equal((await full()).plan.blocks[0].items[0].answer,'KEY');
 assert.equal(await progress(),true);
 assert.equal(await read(`get_secure_student_lesson_material('${wrong}',1)`),null);
-await db.exec("UPDATE live_sessions SET status='completed',ended_at=now(); UPDATE lessons SET status='conducted'");
-assert.equal((await wait()).status,'closed');
-await assert.rejects(start,/completed/);
+// Simulate the calendar and Classroom jobs separately on the same saved lesson.
+const save=(revision,answer)=>read(`save_snapshot_progress('${session}','${prepared}','${student}',${revision},
+ '{"answers":{"demo":"${answer}"},"position":"demo","passed":[]}'::jsonb,'${token}')`);
+const resume=()=>read(`get_snapshot_progress('${session}','${prepared}','${student}','${token}')`);
+const elapsed=minutes=>db.exec(`UPDATE lessons SET duration=30, timezone='UTC',
+ date=((now() AT TIME ZONE 'UTC')-interval '${minutes} minutes')::date,
+ time=to_char((now() AT TIME ZONE 'UTC')-interval '${minutes} minutes','HH24:MI')`);
+const autoFinish=()=>read("finish_due_snapshot_sessions(now()-interval '1 day')");
+assert.equal(await save(0,'first'),1);
+await elapsed(31);
+await read('auto_complete_past_lessons()');
+assert.equal(await read('(select status from lessons)'),'conducted');
+await autoFinish();
+assert.equal(await status(),'active');
+assert.equal((await wait()).status,'active');
+assert.equal((await full()).snapshot_id,prepared);
+assert.equal((await resume()).state.answers.demo,'first');
+assert.equal(await save(1,'overtime'),2);
+assert.equal((await resume()).state.answers.demo,'overtime');
+await elapsed(44);
+await autoFinish();
+assert.equal(await status(),'active');
+for(const mode of ['manual','automatic']){
+ await db.exec('BEGIN');
+ if(mode==='manual'){
+  await read(`acknowledge_snapshot_finish('${session}','${prepared}','${student}',2,'${token}')`);
+  await read(`finish_calendar_live_session('${session}','${prepared}','{"${student}":2}'::jsonb)`);
+ }else{
+  await elapsed(45);
+  await autoFinish();
+ }
+ assert.equal(await status(),'completed',mode);
+ assert.equal((await wait()).status,'closed');
+ const history=await full();
+ assert.equal(history.status,'completed');
+ assert.equal(history.snapshot_id,prepared);
+ assert.equal((await resume()).state.answers.demo,'overtime');
+ await db.exec('SAVEPOINT closed');
+ await assert.rejects(save(2,'late'),/Progress unavailable/);
+ await db.exec('ROLLBACK TO closed');
+ await assert.rejects(start,/completed/);
+ await db.exec('ROLLBACK');
+ console.log('PASS',mode,'finish, read-only history');
+}
 await db.close();
-console.log('PASS #150 synthetic PostgreSQL waiting room, ACLs, snapshot, cancellation and start');
+console.log('PASS #150 waiting, access control, overtime and reconnect');

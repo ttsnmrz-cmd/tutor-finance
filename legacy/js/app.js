@@ -2536,7 +2536,9 @@ function ppIsCurrentActiveLesson(id,now=Date.now()){
  const live=publicStudentLiveStatuses.get(String(id));
  if(!row||!live?.has_material||live.status!=='active'||['cancelled_free','cancelled_charge','rescheduled'].includes(row.status))return false;
  const start=lessonTimestamp(row),duration=Number(row.duration)||60;
- // An explicit early teacher start is valid for Classroom. Keep the stale-session cutoff.
+ // Snapshot lifecycle is authoritative even when the calendar job has already run.
+ // Older servers and sessions without a snapshot retain the stale-session cutoff.
+ if(live.active_snapshot===true)return true;
  const confirmed=Date.parse(live.started_at);
  return Number.isFinite(start)&&(now>=start-15*60000||Number.isFinite(confirmed)&&confirmed<=now)&&now<start+(Math.max(1,duration)+15)*60000;
 }

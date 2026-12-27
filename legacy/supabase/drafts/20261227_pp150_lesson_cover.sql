@@ -49,11 +49,13 @@ REVOKE ALL ON FUNCTION public.pp150_cover(jsonb,uuid) FROM PUBLIC,anon,authentic
 CREATE FUNCTION public.pp150_waiting_room(p_access_token uuid,p_calendar_lesson_id bigint)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT CASE
+  -- The calendar marks a lesson conducted before Classroom finishes its snapshot.
+  WHEN s.status='active' AND s.started_at IS NOT NULL AND s.ended_at IS NULL
+       AND l.status IN ('pending','scheduled','conducted')
+   THEN jsonb_build_object('status','active','cover',NULL)
   WHEN l.status NOT IN ('pending','scheduled') OR l.status IS NULL OR
        (s.id IS NOT NULL AND (s.status NOT IN ('ready','active') OR s.ended_at IS NOT NULL))
    THEN jsonb_build_object('status','closed','cover',NULL)
-  WHEN s.status='active' AND s.started_at IS NOT NULL
-   THEN jsonb_build_object('status','active','cover',NULL)
   ELSE jsonb_build_object('status','ready','cover',NULL) ||
    coalesce(public.pp150_cover(
     CASE WHEN s.status='ready' AND s.started_at IS NULL AND s.material_plan_id IS NOT NULL THEN
@@ -192,20 +194,29 @@ BEGIN
   ('public.get_public_student_lesson_material(uuid,bigint)'::regprocedure,
    'WHERE st.id=p_student_id AND NOT st.archived',
    $q$WHERE st.id=p_student_id AND NOT st.archived AND s.started_at IS NOT NULL
-      AND ((s.status='active' AND s.ended_at IS NULL AND l.status IN ('pending','scheduled'))
+      AND ((s.status='active' AND s.ended_at IS NULL AND l.status IN ('pending','scheduled','conducted'))
         OR (s.status='completed' AND l.status IN ('pending','scheduled','conducted','completed')))$q$),
   ('public.access_snapshot_progress(uuid,uuid,uuid,uuid,boolean)'::regprocedure,
    'WHERE s.id=p_session_id AND NOT st.archived',
    $q$WHERE s.id=p_session_id AND NOT st.archived
-      AND (p_access_token IS NULL OR (s.started_at IS NOT NULL AND s.status IN ('active','completed')))$q$),
+      AND (p_access_token IS NULL OR (s.started_at IS NOT NULL AND
+       ((s.status='active' AND s.ended_at IS NULL) OR s.status='completed')
+       AND EXISTS (SELECT 1 FROM public.lessons calendar WHERE calendar.id=s.calendar_lesson_id
+         AND calendar.teacher_id=s.teacher_id AND (calendar.status IN ('pending','scheduled','conducted')
+          OR (s.status='completed' AND calendar.status='completed')))))$q$),
   ('public.get_public_calendar_notes(uuid,bigint)'::regprocedure,
    $q$s.status in ('active','completed')$q$,
    $q$s.status in ('active','completed') AND s.started_at IS NOT NULL
      AND l.status IN ('pending','scheduled','conducted','completed')$q$),
   ('public.get_public_student_live_status(uuid)'::regprocedure,
    $q$'status',s.status$q$,
-   $q$'status',CASE WHEN s.status IN ('ready','active') AND l.status NOT IN ('pending','scheduled') THEN 'cancelled'
+   $q$'status',CASE
+      WHEN s.status='active' AND s.started_at IS NOT NULL AND s.ended_at IS NULL
+        AND l.status IN ('pending','scheduled','conducted') THEN 'active'
+      WHEN s.status IN ('ready','active') AND (l.status IS NULL OR l.status NOT IN ('pending','scheduled') OR s.ended_at IS NOT NULL) THEN 'cancelled'
       WHEN s.status='active' AND s.started_at IS NULL THEN 'ready' ELSE s.status::text END,
+      'active_snapshot',s.status='active' AND s.started_at IS NOT NULL AND s.ended_at IS NULL
+        AND s.material_snapshot_id IS NOT NULL AND l.status IN ('pending','scheduled','conducted'),
       'cover_version',CASE WHEN s.status='ready' THEN s.updated_at END$q$)
  ) AS patches(target,anchor,replacement)
  LOOP
