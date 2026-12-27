@@ -11,6 +11,7 @@ function fixture(role,theme,viewportWidth){
  class Element{
   constructor(rect,attributes={}){this.rect=rect;this.attrs=new Map(Object.entries(attributes));this.style={};this.dataset={};this.isConnected=true;this.textContent='';}
   closest(selector){if(this.kind!=='button')return null;if(selector.split(',').includes('.mb-mark-actions'))return this.kind==='button'&&this.isGap&&selector.includes('.mb-preview-gap')?this:null;return this;}
+  matches(selector){return selector.split(',').includes(this.isGap?'.mb-preview-gap':this.selector||'.pp149-panel [data-pp-control-tooltip]');}
   getBoundingClientRect(){return this.rect;}
   getAttribute(k){return this.attrs.get(k)??null;}
   setAttribute(k,v){this.attrs.set(k,v);}
@@ -91,4 +92,19 @@ test('drag ghost uses themed fill and keeps its border inside the captured image
  assert.match(source,/boxShadow:'inset 0 0 0 1px #9277b5'/);
  assert.match(source,/setDragImage\(el,/);
  assert.match(read('../src/builder/preview-layout.css'),/>h2\.mb-preview-instruction\{margin-block-end:10px!important;\}/);
+});
+test('only circled classroom controls show a tooltip, with native titles suppressed on other controls',()=>{
+ for(const theme of ['light','dark'])for(const role of ['teacher','student']){
+  const f=fixture(role,theme,1440);
+  const allowed=role==='student'?['.mb-preview-notebook-button','.mb-preview-vocabulary-button']:['.mb-teacher-prompts-button','.mb-teacher-hints-toggle','[data-lesson-follow]','.mb-bring-here','.mb-fillers-toggle','.mb-preview-controls .mb-preview-timer','.mb-snapshot-change','[data-teacher-progress] > button','.mb-notes-format [data-transcription-tool]'];
+  for(const selector of [...allowed,'.mb-navigation-arrow','.mb-snapshot-finish-button','.mb-header-mode-switch','.mb-preview-progress > button','.mb-notes-format button','.mb-preview-teacher-note-toggle','.mb-preview-text-size button','.mb-choice-answer']){
+   const b=f.makeButton(120,'Label');b.selector=selector;delete b.dataset.ppControlTooltip;b.setAttribute('title','Label');
+   for(const [enter,leave] of [['pointerover','pointerout'],['focusin','focusout']]){
+    f.events.get(enter)({target:b});assert.equal(f.nodes.length,Number(allowed.includes(selector)),selector);
+    assert.equal(b.hasAttribute('title'),false);assert.equal(b.getAttribute('aria-label'),'Label');
+    f.events.get(leave)({target:b});assert.equal(b.getAttribute('title'),'Label');
+   }
+  }
+  f.dispose();
+ }
 });

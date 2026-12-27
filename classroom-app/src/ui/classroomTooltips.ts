@@ -4,7 +4,13 @@ import './classroom-tooltips.css';
 // Native title is suppressed only while a control is active, then restored;
 // the original accessible name and localized label remain the source of truth.
 const scope='#teacher-header[data-pp-unified-classroom],#teacher-header:has(.pp-material-mode),.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]),#student-live-material[data-compact-student-live]:not([data-mode="homework"]),.pp149-panel,.mb-selection-popup';
-const control='button,[role="button"],label.mb-teacher-hints-toggle';
+const control='button,[role="button"],label.mb-teacher-hints-toggle,.mb-preview-timer,.mb-student-presence';
+const allowed=[
+ '.mb-teacher-prompts-button','.mb-teacher-hints-toggle','[data-lesson-follow]','.mb-bring-here','.mb-fillers-toggle',
+ '.mb-preview-controls .mb-preview-timer','.pp-lesson-time-button','.mb-snapshot-change',
+ '[data-teacher-progress] > button','.mb-notes-format [data-transcription-tool]',
+ '.mb-preview-vocabulary-button','.mb-preview-notebook-button','.pp149-panel [data-pp-control-tooltip]'
+].join(',');
 type TooltipRect={left:number;right:number;top:number;bottom:number;height:number};
 export function classroomTooltipPosition(rect:TooltipRect,width:number,height:number,viewportWidth:number,viewportHeight:number,video:boolean){
  const gap=8,edge=8;
@@ -19,7 +25,7 @@ export function installClassroomTooltips(){
  let active:HTMLElement|null=null, title:string|null=null, temporaryLabel=false, tip:HTMLDivElement|null=null, dismissed=false;
  const find=(target:EventTarget|null)=>{
   const button=target instanceof Element?target.closest<HTMLElement>(control):null;
-  return button?.closest(scope)&&!button.closest('.mb-mark-actions,.mb-preview-gap')?button:null;
+  return button?.closest(scope)?button:null;
  };
  const hide=()=>{tip?.remove();tip=null;};
  const restore=()=>{
@@ -39,6 +45,8 @@ export function installClassroomTooltips(){
    if(!button.hasAttribute('aria-label')&&!button.textContent?.trim()){button.setAttribute('aria-label',nativeTitle);temporaryLabel=true;}
    button.removeAttribute('title');
   }
+  // Unlisted controls keep their accessible name without a browser or custom bubble.
+  if(!button.matches(allowed))return;
   tip=document.createElement('div');tip.className='pp-classroom-control-tooltip';tip.setAttribute('role','tooltip');
   tip.textContent=label;document.body.append(tip);
   observer=new MutationObserver(()=>{if(!active?.isConnected||!active.closest(scope))restore();});
