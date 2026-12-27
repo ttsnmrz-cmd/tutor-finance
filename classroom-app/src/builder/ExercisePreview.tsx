@@ -524,7 +524,7 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
  const workspaceRef=useRef<HTMLDivElement>(null);
  const [unifiedHeader,setUnifiedHeader]=useState<HTMLElement|null>(null);
  useLayoutEffect(()=>{
-  if(!compactTeacherHeader||!hydrated)return;
+  if(!compactTeacherHeader||(serverEnabled&&!hydrated))return;
   const workspace=workspaceRef.current,header=document.querySelector<HTMLElement>('#teacher-app #teacher-header');
   if(!workspace||!header)return;
   const media=window.matchMedia('(min-width:1280px)');
@@ -548,7 +548,7 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
   const rail=workspace.querySelector<HTMLElement>(':scope > .pp-teacher-video-rail');if(rail)observer.observe(rail);
   media.addEventListener('change',update);update();
   return()=>{observer.disconnect();media.removeEventListener('change',update);delete header.dataset.ppUnifiedClassroom;header.style.removeProperty('--pp-classroom-main-width');workspace.style.removeProperty('--pp-classroom-header-offset');slot.remove();};
- },[compactTeacherHeader,hydrated]);
+ },[compactTeacherHeader,serverEnabled,hydrated]);
 
  useLayoutEffect(()=>{
   if(!innerLessonScroll)return;

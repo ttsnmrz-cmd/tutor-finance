@@ -34,3 +34,10 @@ test('existing navigation stays in exercise, teacher video in notes rail, studen
  assert.match(legacy,/--pp-live-main-width.*main\.getBoundingClientRect\(\)\.width/);
  assert.match(legacy,/rail\.append\(videoHost,notes\);notesTitle\.remove\(\)/);
 });
+
+ test('ordinary preview does not wait for live snapshot hydration before attaching the unified header',()=>{
+ const preview=read('../src/builder/ExercisePreview.tsx');
+ const effect=preview.slice(preview.indexOf('const [unifiedHeader'),preview.indexOf('if(!innerLessonScroll)return;',preview.indexOf('const [unifiedHeader')));
+ assert.match(effect,/if\(!compactTeacherHeader\|\|\(serverEnabled&&!hydrated\)\)return;/);
+ assert.match(effect,/\[compactTeacherHeader,serverEnabled,hydrated\]/);
+ });
