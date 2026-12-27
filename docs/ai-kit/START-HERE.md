@@ -1,6 +1,6 @@
 # ProfiProfit Exchange v1 · генерация JSON
 
-Не проси архив, схему или запуск команд.
+Не проси файлы или запуск команд.
 
 ## Формат
 
@@ -8,20 +8,20 @@
 - Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
 - Резерв оставь на месте вне Homework: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. Скрыт до открытия.
 - Урок → format, version, kind="lesson", plan. Домашку выдай отдельно.
-- В уроке необязателен plan.lessonCover (слайд 0). Минимум одно поле для ученика — intro до 300 знаков, goals (1–4 строки до 120), image для разрешённого файла (уникальный id до 64 [A-Za-z0-9_-], name до 160 без пути, alt необязателен, до 160; не повторяй название урока). Без разметки, ключей, заметок и минут.
+- plan.lessonCover (слайд 0, необяз.): intro ≤300; goals ≤4×120: 2 действия из урока; 3-е лишь за отдельное умение, 1 для короткой тренировки. image: разрешённый файл; уник. id ≤64 [A-Za-z0-9_-], name ≤160 без пути, alt ≤160 необяз., не заголовок. ≥1 поле; без разметки, ключей, заметок, минут.
 
 В exercises опусти stage, в lesson block.stage = id из plan.stages. role: presentation, practice (включая разминку), assessment.
 
-Пример упражнений
+Упражнения
 
 ```json
 {"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"When does it start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
 ```
 
-Пример урока
+Урок
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"lessonCover":{"intro":"Share your morning routine."},"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**\n||I wash my face.\nThen I eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
+{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"lessonCover":{"intro":"Share your morning routine.","goals":["Describe two things you do before work."]},"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**\n||I wash my face.\nThen I eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
 ```
 
 ## Правила заполнения
@@ -35,6 +35,6 @@
 
 ## Проверка перед выдачей
 
-1. По возможности проверь JSON парсером. При ошибке проверь кавычки и скобки. Не выдумывай результаты проверок.
+1. Если есть парсер, проверь JSON; при ошибке сверяй кавычки и скобки. Не выдумывай результаты.
 2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и плитки. Для 20 вариантов дай по блоку на тип. Исправляй только ошибочные поля.
 3. Верни один полный .json UTF-8 или блок JSON без комментариев и многоточий. При обрыве собери целиком. Если резерв не помещается, выдай его отдельно (kind="exercises") от полного урока. Медиа и разметку укажи вне JSON.
