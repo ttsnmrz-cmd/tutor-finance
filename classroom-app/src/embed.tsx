@@ -116,3 +116,13 @@ import type {VocabularySource} from './builder/vocabularyCapture';
 
 import {captureVocabularyWord} from './builder/vocabularyCapture';
 (window as Window&{ppCaptureVocabularyWord?:typeof captureVocabularyWord}).ppCaptureVocabularyWord=captureVocabularyWord;
+
+import {CoverSlide} from './builder/LessonCover';
+type WaitingCover=React.ComponentProps<typeof CoverSlide>['plan'];
+(window as Window&{mountProfiProfitCover?:(host:HTMLElement,plan:WaitingCover,url?:string)=>()=>void}).mountProfiProfitCover=(host,plan,url)=>{
+ setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
+ host.setAttribute('data-classroom-root','');
+ const root=createRoot(host);
+ root.render(<CoverSlide plan={plan} signedUrl={url}/>);
+ return ()=>root.unmount();
+};

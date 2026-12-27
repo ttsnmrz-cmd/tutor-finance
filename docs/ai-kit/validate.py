@@ -35,6 +35,11 @@ def check(data, purpose=None):
     if purpose=='exercises' and any(b['scope']=='homework' for b in blocks):err('$','use homework package')
     if not unique([b['id'] for b in blocks]):err('blocks','duplicate/empty block ID')
     if plan:
+        image=plan.get('lessonCover',{}).get('image')
+        if image:
+            if any(r['id'].strip()==image['id'] for b in blocks for r in b.get('mediaRequests',[])):
+                err('plan.lessonCover.image.id','duplicate media request ID')
+            pending.append('plan.lessonCover: attach '+image['name'])
         ss=plan['stages']; oo=plan['objectives']
         if not unique([x['id'] for x in ss]) or not unique([x['id'] for x in oo]):err('plan','duplicate/empty stage or objective ID')
         sm={x['id']:x for x in ss}; oi={x['id'] for x in oo}

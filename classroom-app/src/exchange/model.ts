@@ -6,7 +6,7 @@ import {isLessonPuzzle,MAX_PUZZLE_CARDS,validPuzzleCard,withPuzzleCards} from '.
 import {isGame,validConfig,gameConfig} from '../builder/plannedGame.ts';
 import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
-import {blockTypes, type Block, type Plan} from '../planning/model.ts';
+import {blockTypes, type Block, type LessonCover, type Plan} from '../planning/model.ts';
 import {answerIndex, answerIndices, builderType, withChoiceKeys, type ChoiceItem} from '../builder/choiceData.ts';
 
 export type MediaRequest = {
@@ -57,6 +57,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   const title=record(row)&&typeof row.title==='string'?row.title.trim():'';
   const path=messages['exchange.importError.exercise']+' '+(index+1)+(title?' · '+title:'');
   const block=requireFields(row,path,['id',...(kind==='lesson'?['stage']:[]),'title','type','instructions','content'],['items','objectives'],['minutes']);
+  if('lessonCover' in block||'lessonCoverAsset' in block)throw Error(path+': lessonCover belongs on the lesson plan only');
   const type=block.type as Block['type'];
   if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
   if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
@@ -195,6 +196,34 @@ function checkPrivateData(value:unknown){
  }
 }
 
+// The cover is student-visible before the first activity. Keep a closed,
+// plain-text contract instead of forwarding arbitrary plan metadata.
+function lessonCover(value:unknown,blocks:ExchangeBlock[]):LessonCover{
+ function text(field:string,value:unknown,limit:number){
+  if(typeof value!=='string'||!value.trim()||Array.from(value.trim()).length>limit||value.includes('\0'))
+   throw Error('plan.lessonCover.'+field+': expected 1–'+limit+' characters');
+  return value.trim();
+ }
+ if(!record(value)||!Object.keys(value).length||Object.keys(value).some(key=>!['intro','goals','image'].includes(key)))
+  throw Error('plan.lessonCover: expected intro, goals or image');
+ const cover:LessonCover={};
+ if('intro' in value)cover.intro=text('intro',value.intro,300);
+ if('goals' in value){
+  if(!Array.isArray(value.goals)||!value.goals.length||value.goals.length>4)throw Error('plan.lessonCover.goals: expected 1–4 goals');
+  cover.goals=value.goals.map(goal=>text('goals',goal,120));
+ }
+ if('image' in value){
+  const image=requireFields(value.image,'plan.lessonCover.image',['id','name','alt']);
+  if(Object.keys(image).length!==3)throw Error('plan.lessonCover.image: only id, name and alt are supported');
+  const id=text('image.id',image.id,64),name=text('image.name',image.name,160),alt=text('image.alt',image.alt,160);
+  if(!/^[a-zA-Z0-9_-]+$/.test(id)||blocks.some(block=>block.mediaRequests?.some(request=>request.id.trim()===id)))
+   throw Error('plan.lessonCover.image.id: expected a unique request ID');
+  if(/[\\/:?#\x00-\x1f]/.test(name)||/^\.\.?$/.test(name))throw Error('plan.lessonCover.image.name: expected a local filename');
+  cover.image={id,name,alt};
+ }
+ return cover;
+}
+
 export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
  if(text.length>MAX_PACKAGE_BYTES||new Blob([text]).size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);
  let input:unknown;
@@ -213,9 +242,12 @@ export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
   const stages=plan.stages as Plan['stages'],objectives=plan.objectives as Plan['objectives'];
   stages.forEach(stage=>requireFields(stage,'stages',['id','name','purpose','notes'],[],['minutes'],['reflection','homework']));
   objectives.forEach(objective=>requireFields(objective,'objectives',['id','text','criterion']));
+  if(stages.some(stage=>'lessonCover' in stage||'lessonCoverAsset' in stage))throw Error('lessonCover belongs on the lesson plan only');
   unique(stages,'stages');
   unique(objectives,'objectives');
   validateBlocks(plan.blocks as unknown[],locale,input.kind);
+  if('lessonCoverAsset' in plan)throw Error('plan.lessonCoverAsset: private attachments are not portable');
+  if('lessonCover' in plan)plan.lessonCover=lessonCover(plan.lessonCover,plan.blocks as ExchangeBlock[]);
   if((plan.blocks as Block[]).some(block=>!stages.some(stage=>stage.id===block.stage)||block.objectives.some(id=>!objectives.some(objective=>objective.id===id))))throw Error('An exercise refers to an unknown section or objective');
  }else throw Error('Unknown exchange kind');
  const blocks=(input.kind==='lesson'?(input.plan as Plan).blocks:input.blocks) as (Block&{exchangeFiles?:Record<string,{base64:string}>})[];
@@ -367,13 +399,22 @@ export function appendExercises(plan:Plan,stageId:string,blocks:Block[]):Plan{
  }))]};
 }
 
-export function downloadExchange(content:{kind:'lesson';plan:Plan}|{kind:'exercises';blocks:Block[]}){
+export function portableExchange(content:{kind:'lesson';plan:Plan}|{kind:'exercises';blocks:Block[]}){
  const exchange:Exchange=structuredClone({format:'profiprofit-exchange',version:1,...content});
+ if(exchange.kind==='lesson'){
+  delete exchange.plan.lessonCoverAsset;
+  if(exchange.plan.lessonCover!==undefined)exchange.plan.lessonCover=lessonCover(exchange.plan.lessonCover,exchange.plan.blocks);
+ }
  for(const block of exchange.kind==='lesson'?exchange.plan.blocks:exchange.blocks)if(isGame(block)&&block.game.sources){
   block.game=gameConfig(block);
   delete block.game.sources;
  }
  checkPrivateData(exchange);
+ return exchange;
+}
+
+export function downloadExchange(content:Parameters<typeof portableExchange>[0]){
+ const exchange=portableExchange(content);
  const blob=new Blob([JSON.stringify(exchange,null,2)],{type:'application/json'});
  if(blob.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);
  const url=URL.createObjectURL(blob);
