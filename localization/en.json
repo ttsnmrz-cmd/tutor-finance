@@ -1656,5 +1656,13 @@
   "video.collapse": "Collapse video",
   "video.hideSelf": "Hide self view",
   "video.providerDaily": "Daily call",
-  "video.providerMock": "Mock call"
+  "video.providerMock": "Mock call",
+  "video.settings": "Video settings",
+  "video.background": "Camera background",
+  "video.backgroundNone": "Original",
+  "video.backgroundBlur": "Blur",
+  "video.backgroundImage": "Choose image…",
+  "video.backgroundDesktop": "Background effects require a desktop browser.",
+  "video.backgroundOnCamera": "Applied when you turn on your camera in the call.",
+  "video.backgroundFailed": "Could not apply background. Try another JPG or PNG (up to 5 MB), or choose Original."
 }

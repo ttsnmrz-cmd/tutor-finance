@@ -1656,5 +1656,13 @@
   "video.collapse": "Свернуть видео",
   "video.hideSelf": "Скрыть своё видео",
   "video.providerDaily": "Звонок Daily",
-  "video.providerMock": "Имитация звонка"
+  "video.providerMock": "Имитация звонка",
+  "video.settings": "Настройки видео",
+  "video.background": "Фон камеры",
+  "video.backgroundNone": "Без эффекта",
+  "video.backgroundBlur": "Размытие",
+  "video.backgroundImage": "Выбрать картинку…",
+  "video.backgroundDesktop": "Эффекты фона доступны в браузере на компьютере.",
+  "video.backgroundOnCamera": "Фон применится при включении камеры в звонке.",
+  "video.backgroundFailed": "Не удалось применить фон. Выберите другой JPG или PNG (до 5 МБ) или отключите эффект."
 }

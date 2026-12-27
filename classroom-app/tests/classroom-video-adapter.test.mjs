@@ -28,3 +28,13 @@ test('known blocked, interrupted and off tracks never display as playable',()=>{
  assert.equal(mediaTrack({tracks:{audio:{persistentTrack:raw,state:'playable'}}},'audio'),raw);
  for(const state of ['off','blocked','interrupted'])assert.equal(mediaTrack({tracks:{audio:{track:raw,state}}},'audio'),undefined);
 });
+
+test('background processor only updates local input settings and rejects unsupported effects',async()=>{
+ const {applyVideoBackground}=await import('../src/live/video/dailyVideo.ts');
+ const applied=[],call={updateInputSettings:async x=>applied.push(x)};
+ await applyVideoBackground(call,{type:'background-blur',config:{strength:0.6}});
+ await applyVideoBackground(call,{type:'none'});
+ const image=new ArrayBuffer(4);await applyVideoBackground(call,{type:'background-image',config:{source:image}});
+ assert.deepEqual(applied,[{video:{processor:{type:'background-blur',config:{strength:0.6}}}},{video:{processor:{type:'none'}}},{video:{processor:{type:'background-image',config:{source:image}}}}]);
+ await assert.rejects(applyVideoBackground({},{type:'background-blur',config:{strength:0.6}}));
+});

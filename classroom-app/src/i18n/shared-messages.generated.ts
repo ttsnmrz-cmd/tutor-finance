@@ -1658,7 +1658,15 @@ export const sharedMessages = {
     "video.collapse": "Collapse video",
     "video.hideSelf": "Hide self view",
     "video.providerDaily": "Daily call",
-    "video.providerMock": "Mock call"
+    "video.providerMock": "Mock call",
+    "video.settings": "Video settings",
+    "video.background": "Camera background",
+    "video.backgroundNone": "Original",
+    "video.backgroundBlur": "Blur",
+    "video.backgroundImage": "Choose image…",
+    "video.backgroundDesktop": "Background effects require a desktop browser.",
+    "video.backgroundOnCamera": "Applied when you turn on your camera in the call.",
+    "video.backgroundFailed": "Could not apply background. Try another JPG or PNG (up to 5 MB), or choose Original."
   },
   "ru": {
     "cover.title": "Обложка урока",
@@ -3318,7 +3326,15 @@ export const sharedMessages = {
     "video.collapse": "Свернуть видео",
     "video.hideSelf": "Скрыть своё видео",
     "video.providerDaily": "Звонок Daily",
-    "video.providerMock": "Имитация звонка"
+    "video.providerMock": "Имитация звонка",
+    "video.settings": "Настройки видео",
+    "video.background": "Фон камеры",
+    "video.backgroundNone": "Без эффекта",
+    "video.backgroundBlur": "Размытие",
+    "video.backgroundImage": "Выбрать картинку…",
+    "video.backgroundDesktop": "Эффекты фона доступны в браузере на компьютере.",
+    "video.backgroundOnCamera": "Фон применится при включении камеры в звонке.",
+    "video.backgroundFailed": "Не удалось применить фон. Выберите другой JPG или PNG (до 5 МБ) или отключите эффект."
   },
   "pl": {
     "cover.title": "Okładka lekcji",
@@ -4978,7 +4994,15 @@ export const sharedMessages = {
     "video.collapse": "Zwiń wideo",
     "video.hideSelf": "Ukryj własny obraz",
     "video.providerDaily": "Rozmowa Daily",
-    "video.providerMock": "Rozmowa testowa"
+    "video.providerMock": "Rozmowa testowa",
+    "video.settings": "Ustawienia wideo",
+    "video.background": "Tło kamery",
+    "video.backgroundNone": "Bez efektu",
+    "video.backgroundBlur": "Rozmycie",
+    "video.backgroundImage": "Wybierz obraz…",
+    "video.backgroundDesktop": "Efekty tła wymagają przeglądarki na komputerze.",
+    "video.backgroundOnCamera": "Tło zostanie zastosowane po włączeniu kamery w rozmowie.",
+    "video.backgroundFailed": "Nie udało się zastosować tła. Wybierz inny JPG lub PNG (do 5 MB) lub wyłącz efekt."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

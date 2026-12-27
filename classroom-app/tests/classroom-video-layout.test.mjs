@@ -81,3 +81,13 @@ test('unified rail uses centered brand divider, neutral material action and them
  assert.match(video,/--pp-video-surface:var\(--pp-classroom-surface/);
  assert.match(video,/background:var\(--pp-video-surface\);color:var\(--pp-video-ink\)/);
 });
+
+test('pre-call settings and join are accessible icon buttons; no admission on background settings',()=>{
+ const panel=read('../src/live/video/LessonVideoPanel.tsx'),css=read('../src/live/video/lesson-video.css');
+ assert.match(panel,/aria-label=\{preview\?stop:check\}.*<Icon kind="check"/);
+ assert.match(panel,/aria-label=\{busy\?l.joining:l.join\}.*<Icon kind="join"/);
+ assert.match(panel,/aria-label=\{t\('video.settings'\)\}.*<Icon kind="settings"/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) 36px/);
+ const settings=panel.slice(panel.indexOf('async function chooseBackground'),panel.indexOf('const local='));
+ assert.doesNotMatch(settings,/admit\(|getUserMedia|createCallObject/);
+});
