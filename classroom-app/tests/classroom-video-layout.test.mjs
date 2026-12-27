@@ -46,5 +46,15 @@ test('desktop layout accommodates typical browser zoom and uses the same breakpo
  const preview=read('../src/builder/ExercisePreview.tsx'), css=read('../src/builder/preview-layout.css');
  assert.match(preview,/matchMedia\('\(min-width:1000px\)'\)/);
  assert.match(preview,/media.matches&&width>=620/);
- assert.match(css,/@media\(min-width:1000px\)\{\s*html\[data-theme\] #teacher-app #teacher-header\[data-pp-unified-classroom\]/);
+ assert.match(css,/@media\(min-width:1000px\)\{\s*html\[data-theme\] #teacher-app[^\n]*#teacher-header\.app-header\[data-pp-unified-classroom\]/);
+});
+
+test('legacy flex shell is excluded from unified grid and menu and brand use disjoint cells',()=>{
+ const css=read('../src/builder/preview-layout.css');
+ assert.match(css,/#teacher-header:not\(\[data-pp-unified-classroom\]\):has\(\.pp-material-mode\)\{\s*display:flex!important/);
+ assert.match(css,/#pp-mobile-menu\{\s*grid-row:1;grid-column:1;/);
+ assert.match(css,/\.app-header-brand\{\s*grid-row:1;grid-column:2;/);
+ assert.match(css,/\.pp-lesson-heading\{\s*grid-row:1;grid-column:3;/);
+ assert.match(css,/\.mb-preview-tools-row\{\s*grid-row:2;grid-column:1\/3;/);
+ assert.match(css,/\.pp-classroom-live-actions\{\s*grid-row:2;grid-column:3\/5;/);
 });
