@@ -11,7 +11,19 @@ test('cover dialog ignores file-input cancel and accepts pasted images without c
  const source=read('LessonCover.tsx');
  assert.match(source,/onCancel=\{e=>\{if\(e\.target!==e\.currentTarget\)return/);
  assert.match(source,/onPaste=\{e=>\{const file=.*image\//);
- assert.match(source,/alt:image\.alt\.trim\(\)\|\|plan\.title/);
+ assert.match(source,/alt=image\.alt\?\.trim\(\)/);
+ assert.match(source,/alt\?\{alt\}:\{\}/);
  assert.doesNotMatch(source,/maxLength=\{160\} required/);
  assert.match(source,/pp-cover-editor-fields[\s\S]*pp-cover-editor-preview/);
+});
+
+import {parseExchange} from '../src/exchange/model.ts';
+test('Exchange v1 accepts cover image without alt; preserves explicit alt and rejects unexpected fields',()=>{
+ const fixture=JSON.parse(readFileSync(new URL('../../docs/profiprofit-exchange-v1.fixture.json',import.meta.url),'utf8'));
+ fixture.plan.lessonCover={image:{id:'unique-cover-for-regression',name:'cover.webp'}};
+ assert.deepEqual(parseExchange(JSON.stringify(fixture)).plan.lessonCover.image,fixture.plan.lessonCover.image);
+ fixture.plan.lessonCover.image.alt='A cinema poster';
+ assert.deepEqual(parseExchange(JSON.stringify(fixture)).plan.lessonCover.image,fixture.plan.lessonCover.image);
+ fixture.plan.lessonCover.image.private='not allowed';
+ assert.throws(()=>parseExchange(JSON.stringify(fixture)),/only id, name and alt/);
 });

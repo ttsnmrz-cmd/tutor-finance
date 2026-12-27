@@ -22,7 +22,7 @@ export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:stri
  return <article className="pp-cover" data-lesson-slide="0">
   <div className="pp-cover-hero"><div>
    <h2>{plan.title}</h2>{cover?.intro&&<p>{cover.intro}</p>}
-  </div>{cover?.image&&(signedUrl||src)&&<img alt={cover.image.alt} src={signedUrl||src}/>}</div>
+  </div>{cover?.image&&(signedUrl||src)&&<img alt={cover.image.alt??''} src={signedUrl||src}/>}</div>
   {!!cover?.goals?.length&&<div className="pp-cover-goals"><h3>{t('cover.goals')}</h3><ol>{cover.goals.map((goal,i)=><li key={i}>{goal}</li>)}</ol></div>}
  </article>;
 }
@@ -45,7 +45,7 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
  if(intro.trim())cover.intro=intro.trim();
  const items=goals.map(s=>s.trim()).filter(Boolean);
  if(items.length)cover.goals=items;
- if(image)cover.image={...image,alt:image.alt.trim()||plan.title.trim().slice(0,160)||t('cover.image')};
+ if(image){const alt=image.alt?.trim();cover.image={id:image.id,name:image.name,...(alt?{alt}:{})};}
  const next={...plan};
  delete next.lessonCover;delete next.lessonCoverAsset;
  if(Object.keys(cover).length)next.lessonCover=cover;
@@ -55,7 +55,7 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
   try{
    if(!file.name.trim()||file.name.length>160||/[\\/:?#\x00-\x1f]/.test(file.name)||/^\.{1,2}$/.test(file.name))throw Error();
    const entry=await uploadClassroomImage(file);
-   setAsset(entry);setImage({id:entry.id,name:entry.name,alt:''});
+   setAsset(entry);setImage({id:entry.id,name:entry.name});
   }catch{setError(true);}finally{uploading.current=false;setBusy(false);}
  }
  return <dialog ref={dialog} className="mb-dialog pp-cover-dialog" aria-label={t('cover.title')} onCancel={e=>{if(e.target!==e.currentTarget)return;e.preventDefault();if(!busy)close();}} onPaste={e=>{const file=Array.from(e.clipboardData.items).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();e.stopPropagation();void upload(file);}}}>
@@ -69,7 +69,7 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
    <div className="mb-field"><span>{t('cover.image')}</span><input ref={fileInput} hidden type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/><button className="pp-cover-image-select" type="button" disabled={busy} onClick={()=>fileInput.current?.click()}>{t('cover.imagePaste')}</button>{image&&<small>{image.name}</small>}</div>
    {image&&!asset&&<p role="status">{t('exchange.warning.missingMedia')} · {image.name}</p>}
    {error&&<p role="alert">{t('cover.failed')}</p>}
-   {image&&<><label className="mb-field">{t('cover.alt')}<input maxLength={160} value={image.alt} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
+   {image&&<><label className="mb-field">{t('cover.alt')}<input maxLength={160} value={image.alt??''} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
     <button type="button" disabled={busy} onClick={()=>{setImage(undefined);setAsset(undefined);}}>{t('cover.clear')}</button></>}
    </div><section className="pp-cover-editor-preview" aria-label={t('cover.preview')}><h3>{t('cover.preview')}</h3><CoverSlide plan={next} scope={scope}/></section></div>
    <div className="mb-dialog-actions">
