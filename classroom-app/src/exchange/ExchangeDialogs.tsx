@@ -1,3 +1,4 @@
+import {CoverSlide} from '../builder/LessonCover';
 import {mediaRequestAccept} from './model';
 import {importAudioLink,type MediaLink} from '../builder/mediaStorage';
 import {MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
@@ -96,9 +97,12 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
   return !!(files[key]||audioUrl(key)||packaged(block,request)||findAsset?.(request));
  };
  const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,locale,request=>attached(block,request));
- const missingCount=requests.filter(({block,request})=>!attached(block,request)).length;
+ const coverImage=value?.kind==='lesson'?value.plan.lessonCover?.image:undefined;
+ const coverKey='lessonCover';
+ const coverFile=files[coverKey];
+ const missingCount=Number(!!coverImage&&!coverFile)+requests.filter(({block,request})=>!attached(block,request)).length;
  // Keep media controls visible after attaching a previously missing file, so it can be replaced.
- const showMedia=!value||requests.some(({block,request})=>!packaged(block,request));
+ const showMedia=!value||!!coverImage||requests.some(({block,request})=>!packaged(block,request));
  const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater)&&!requests.some(({key})=>invalidUrl(key));
  function check(){
   prepared.current=undefined;
@@ -153,6 +157,13 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
     if(uploadKey)uploaded.set(uploadKey,entry);
     assignImportMedia(destination,request,entry);
    }
+   // Do not match the previous lesson's media by name or ID on replacement.
+   if(!prepared.current&&next.kind==='lesson'&&coverImage&&coverFile){
+    used.add(coverKey);
+    setProgress(t('media.uploading')+' '+coverFile.name);
+    const asset=await uploads.upload(coverKey,coverFile,{...coverImage,target:'gallery',kind:'image'});
+    next.plan.lessonCoverAsset={id:coverImage.id,name:coverImage.name,caption:'',storagePath:asset.storagePath};
+   }
    if(!prepared.current)await uploads.discardUnused(used);
    for(const block of target)delete (block as PackagedBlock).exchangeFiles;
    prepared.current=next;
@@ -160,7 +171,7 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
    setProgress(kind==='lesson'?t('exchange.importingLesson'):exchangeText('Saving…','Сохранение…'));
    uploads.beginSave();
    await onImport(next,stage,kind==='exercises'&&creatingSection?newSectionName:undefined,kind==='exercises'&&creatingSection?newSectionHomework:undefined);
-   if(kind==='exercises'||!plan)setReport(exchangeText('Imported exercises: ','Импортировано упражнений: ')+target.length+exchangeText('. Media files skipped: ','. Пропущено файлов: ')+(requests.length-completed));
+   if(kind==='exercises'||!plan)setReport(exchangeText('Imported exercises: ','Импортировано упражнений: ')+target.length+exchangeText('. Media files skipped: ','. Пропущено файлов: ')+(requests.length-completed+Number(!!coverImage&&!coverFile)));
   }catch(error){setError({phase:'save',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
  }
@@ -191,10 +202,21 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
    <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{steps[1]}</button>
    {error?.phase==='kind'&&<ImportError failure={error}/>}
    {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{t('exchange.checked')}: {blocks.length}</span></div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
+   {value?.kind==='lesson'&&<details className="pp-exchange-cover">
+    <summary>{t('cover.preview')} · {t('cover.title')}</summary>
+    <CoverSlide plan={value.plan}/>
+   </details>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}><strong>{block.title||block.type}</strong><span>{warning}</span></li>))}</ul>}
    {showMedia&&<>
    <ImportStep number={3}>{steps[2]}</ImportStep>
    {!value&&error?.phase!=='kind'&&<small className="pp-import-hint">{mediaHint}</small>}
+   {coverImage&&<label className="pp-exchange-request">
+    <strong>{t('cover.image')} · {coverImage.name}</strong><small>{coverImage.alt}</small>
+    <input aria-label={coverImage.name} type="file" accept="image/*" onChange={event=>{
+     const file=event.target.files?.[0];
+     setFiles(old=>({...old,[coverKey]:file}));
+    }}/>
+   </label>}
    {requests.map(({block,key,request})=><div key={key} className="pp-exchange-request">
     <strong>{request.name}{!files[key]&&!audioUrl(key)&&(packaged(block,request)||findAsset?.(request))?' · '+t(packaged(block,request)?'exchange.inPackage':'exchange.reusedFile'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
