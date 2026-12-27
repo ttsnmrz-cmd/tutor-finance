@@ -21,5 +21,10 @@ dialog.pp-cover-wait{margin:auto;padding:20px;box-sizing:border-box;width:min(76
 .pp-cover-wait::backdrop{background:#17132288}
 .pp-cover-wait>div:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pp-cover-wait strong{margin-inline-end:auto}
-:is(html[data-theme],html) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity.mb-student-card[data-cover-open] > :not(.pp-cover-page){display:none!important}
+:is(html[data-theme],html) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-builder-surface="preview"]) #activity.mb-student-card[data-cover-open] > :not(.pp-cover-page){display:none!important}
 .pp-cover-page{padding:12px;min-height:0;overflow:auto}
+
+.mb-structure>.pp-cover-structure-row{flex:none;margin:0 12px 8px;min-height:38px}
+.pp-cover-structure-row .pp-cover-structure-button{padding:7px 8px!important;cursor:pointer}
+.mb-builder[data-builder-surface="preview"] #activity[data-cover-open]>.mb-student-body{display:none!important}
+.mb-builder[data-builder-surface="preview"] #activity[data-cover-open]>.pp-cover-page{flex:1 1 auto}

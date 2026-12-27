@@ -28,9 +28,9 @@ export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:stri
  </article>;
 }
 
-export function CoverButton({plan,scope,edit}:{plan:Plan;scope:string;edit:(next:Plan)=>void}){
+export function CoverButton({plan,scope,edit,structureRow=false}:{plan:Plan;scope:string;edit:(next:Plan)=>void;structureRow?:boolean}){
  const [open,setOpen]=useState(false);
- return <><button type="button" className="pp-cover-button" onClick={()=>setOpen(true)}>{t('cover.title')}</button>
+ return <><button type="button" className={structureRow?"mb-select-section pp-cover-structure-button":"pp-cover-button"} onClick={()=>setOpen(true)}>{structureRow&&<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7M7 16h4"/></svg>}<span>{t('cover.title')}</span></button>
  {open&&<CoverDialog plan={plan} scope={scope} edit={edit} close={()=>setOpen(false)}/>}</>;
 }
 
