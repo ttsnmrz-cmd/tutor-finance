@@ -4,7 +4,7 @@ import type {Plan,LessonCover} from '../planning/model';
 import {classroomImageUrl,uploadClassroomImage} from './galleryStorage';
 import './lesson-cover.css';
 
-type CoverPlan=Pick<Plan,'title'|'duration'|'cefr'|'lessonCover'|'lessonCoverAsset'>;
+type CoverPlan=Pick<Plan,'title'|'lessonCover'|'lessonCoverAsset'>;
 
 export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:string;signedUrl?:string}){
  const {lessonCover:cover,lessonCoverAsset:asset}=plan;
@@ -21,7 +21,6 @@ export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:stri
  },[asset,scope,cover?.image?.id]);
  return <article className="pp-cover" data-lesson-slide="0">
   <div className="pp-cover-hero"><div>
-   <strong>{[plan.cefr,plan.duration>0?plan.duration+' '+t('cover.minutes'):''].filter(Boolean).join(' · ')}</strong>
    <h2>{plan.title}</h2>{cover?.intro&&<p>{cover.intro}</p>}
   </div>{cover?.image&&(signedUrl||src)&&<img alt={cover.image.alt} src={signedUrl||src}/>}</div>
   {!!cover?.goals?.length&&<div className="pp-cover-goals"><h3>{t('cover.goals')}</h3><ol>{cover.goals.map((goal,i)=><li key={i}>{goal}</li>)}</ol></div>}
