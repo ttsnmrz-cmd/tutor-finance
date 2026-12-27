@@ -80,6 +80,10 @@ async function runCases(source,base,assert){
  assert.equal(historical.join()?.id,5,'old active session cannot beat current');assert.equal(historical.eligible(4),false);
  historical.server([live('active',4),live('completed',5)]);await historical.advance(3000);assert.equal(historical.button.disabled,true,'no current active lesson means disabled Join');
  const ongoing=fixture(source,[row('10:50')],[live()]);assert.equal(ongoing.button.disabled,false,'overtime within grace remains joinable');
+ const grace=fixture(source,[row('10:40','conducted')],[{...live(),active_snapshot:true}]);
+ assert.equal(grace.eligible(1),true,'server-confirmed snapshot remains accessible until the finish job runs');
+ grace.server([live('completed')]);await grace.advance(3000);
+ assert.equal(grace.eligible(1),false,'completed history is never joinable for editing');
  const late=fixture(source,[row('10:40')],[live()]);assert.equal(late.button.disabled,true,'expired session cannot be joined');
  return {intervalSeconds:180,before:old.calls.length,after:6,near:near.calls.length,hidden:0,resumeImmediate:1,reconnectImmediate:1,checks:'all assertions passed'};
 }

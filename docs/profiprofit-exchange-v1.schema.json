@@ -336,6 +336,8 @@
         "homework"
       ],
       "properties": {
+        "lessonCoverAsset": false,
+        "lessonCover": false,
         "id": {
           "type": "string",
           "minLength": 1,
@@ -400,6 +402,8 @@
         "minutes"
       ],
       "properties": {
+        "lessonCoverAsset": false,
+        "lessonCover": false,
         "id": {
           "type": "string",
           "minLength": 1,
@@ -1164,6 +1168,61 @@
         ]
       }
     },
+    "lessonCover": {
+      "type": "object",
+      "description": "Student-facing slide 0. No markup, lesson metadata, notes, keys, personal data or exercise fields.",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "intro": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "\\S"
+        },
+        "goals": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          }
+        },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "alt"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S",
+              "not": {
+                "pattern": "[\\\\/:?#\\u0000-\\u001f]|^\\s*\\.\\.?\\s*$"
+              }
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            }
+          }
+        }
+      }
+    },
     "plan": {
       "type": "object",
       "required": [
@@ -1181,6 +1240,8 @@
         "blocks"
       ],
       "properties": {
+        "lessonCoverAsset": false,
+        "lessonCover": {"$ref": "#/$defs/lessonCover"},
         "schemaVersion": {
           "const": 1
         },

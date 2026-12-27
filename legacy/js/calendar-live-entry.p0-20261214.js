@@ -6,6 +6,7 @@ const modal=()=>document.getElementById('calendar-live-picker');
 let pending=false,changingSession=null;
 const tr=(en,ru)=>document.documentElement.lang==='ru'?ru:en;
 function localizePicker(picker){
+ picker.querySelector('#pp-prepare-lesson')?.remove();
  const title=picker.querySelector('h2'),field=picker.querySelector('.pp-material-field>div:first-child'),close=picker.querySelector('h2+button'),confirm=picker.querySelector('#calendar-live-confirm'),cancel=confirm?.previousElementSibling;
  if(title)title.textContent=tr('Start lesson','Начать занятие');
  picker.setAttribute('aria-label',tr('Start lesson','Запуск занятия'));
@@ -41,24 +42,13 @@ function rememberCalendarEntry(id){
   sessionStorage.setItem(startedStorageKey,JSON.stringify([...new Set([...(Array.isArray(saved)?saved:[]),key])].slice(-30)));
  }catch{}
 }
-const activeCalendarStorageKey='profiprofit:materials-opened-active-lesson';
-let activeCalendarEntry=null;
-function rememberActiveCalendarEntry(teacherId,sessionId){
- if(!teacherId||!sessionId)return;
- activeCalendarEntry={teacherId,sessionId};
- try{sessionStorage.setItem(activeCalendarStorageKey,JSON.stringify(activeCalendarEntry));}catch{}
-}
-async function materialsHasUnfinishedLesson(teacherId,requestedSessionId){
- let entry=activeCalendarEntry;
- if(!entry)try{entry=JSON.parse(sessionStorage.getItem(activeCalendarStorageKey)||'null');}catch{}
- if(entry?.teacherId!==teacherId||!entry.sessionId||entry.sessionId===requestedSessionId)return false;
- const {data,error}=await supabaseClient.from('live_sessions').select('status')
-  .eq('id',entry.sessionId).eq('teacher_id',teacherId).maybeSingle();
+// Check the teacher's live sessions on every Start, including after reload.
+// The scheduled end does not close an active lesson. Resume is not a new Start.
+async function materialsHasUnfinishedLesson(teacherId,calendarId){
+ const {data,error}=await supabaseClient.from('live_sessions').select('id')
+  .eq('teacher_id',teacherId).eq('status','active').neq('calendar_lesson_id',calendarId).limit(1);
  if(error)throw error;
- if(data?.status==='active')return true;
- activeCalendarEntry=null;
- try{sessionStorage.removeItem(activeCalendarStorageKey);}catch{}
- return false;
+ return data.length>0;
 }
 function launchCalendarMaterial(sessionId,materialId,calendarId){
  const detail=materialId?{sessionId,materialId}:{sessionId};
@@ -138,10 +128,6 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   if(session.error)throw session.error;
   if(calendar.error)throw calendar.error;
   const existing=session.data;
-  if(shown&&await materialsHasUnfinishedLesson(user.id,existing?.id)){
-   await notifyCalendarEntry('Finish the current lesson before starting another.','Сначала завершите текущее занятие.','Najpierw zakończ bieżącą lekcję.');
-   return;
-  }
   if(!changingSession&&!calendar.data)throw Error(tr('Lesson not found.','Занятие не найдено.'));
   if(shown&&(!sameLesson(calendar.data,shown)||!materialsStartWindow(calendar.data,shown.start,Date.now())||openedCalendarEntry(id,shown.start)||existing?.status==='completed')){
    throw Error(tr('Lesson changed. Check the calendar.','Занятие изменилось. Проверьте календарь.'));
@@ -151,7 +137,6 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
    if(existing?.material_snapshot_id&&['completed','active'].includes(existing.status)){
     // No material ID fallback: this route must load the actual lesson snapshot,
     // never the current editable library material.
-    if(existing.status==='active')rememberActiveCalendarEntry(user.id,existing.id);
     launchCalendarMaterial(existing.id,null,id);return;
    }
    await notifyCalendarEntry('No saved Classroom lesson is available for this calendar entry.','Для этого занятия нет сохранённого урока Classroom.','Dla tego terminu nie ma zapisanej lekcji Classroom.');
@@ -176,7 +161,6 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   const active=new Set((plans.data||[]).map(row=>row.id));
   const missingSource=existing?.material_plan_id&&!active.has(existing.material_plan_id);
   if(missingSource&&existing.material_snapshot_id&&existing.status==='active'&&!changingSession&&!shown?.materialId){
-   rememberActiveCalendarEntry(user.id,existing.id);
    launchCalendarMaterial(existing.id,null,id);return;
   }
   const latest=new Map();
@@ -198,6 +182,16 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   if(!select.disabled)renderMaterialDropdown(select,sections,all,order);
 
   picker.dataset.sessionId=existing?.id||'';
+  picker.dataset.assigned=existing?.material_plan_id||'';
+  picker.dataset.active=existing?.status==='active'?'yes':'';
+  if(!changingSession&&(!existing||existing.status==='ready')){
+   confirm.textContent=window.ppSharedMessage('cover.start');
+   const prepare=document.createElement('button');
+   prepare.type='button';prepare.id='pp-prepare-lesson';prepare.className='rounded-xl px-4 py-2 border';
+   prepare.textContent=window.ppSharedMessage('cover.prepare');
+   prepare.onclick=()=>window.confirmCalendarLiveSession(true);
+   confirm.parentElement.style.flexWrap='wrap';confirm.before(prepare);
+  }
   // Don't detach a hidden source by silently defaulting to 'No material'.
   confirm.disabled=!!missingSource&&!select.value;
   select.onchange=()=>{if(!pending)confirm.disabled=false;};
@@ -321,7 +315,7 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
  search.addEventListener('input',render);if(homeworkSections)search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});root.append(search,tree,current);select.hidden=true;select.style.display='none';select.after(root);render();
 }
 window.ppMaterialPicker={order:materialPickerOrder,render:renderMaterialDropdown};
-window.confirmCalendarLiveSession=async function(){
+window.confirmCalendarLiveSession=async function(prepareOnly=false){
  if(pending)return;
  const id=modal()?.dataset.calendarId||document.getElementById('edit-id')?.value;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status'),confirm=document.getElementById('calendar-live-confirm');
@@ -330,17 +324,26 @@ window.confirmCalendarLiveSession=async function(){
  try{
   const plan=select.value||null,versions=JSON.parse(picker.dataset.versions||'{}');
   const existing=picker.dataset.sessionId,completedMaterial=picker.dataset.completedMaterial;
+  if(prepareOnly){
+   const prepared=await supabaseClient.rpc('prepare_calendar_live_session',{p_calendar_lesson_id:Number(id),p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});
+   if(prepared.error)throw prepared.error;
+   picker.classList.add('hidden');return;
+  }
+  const needsStart=!completedMaterial&&!changingSession&&picker.dataset.active!=='yes';
+  if(needsStart&&await materialsHasUnfinishedLesson(picker.dataset.lessonTeacherId,id)){
+   await notifyCalendarEntry('Finish the current lesson before starting another.','Сначала завершите текущее занятие.','Najpierw zakończ bieżącą lekcję.');
+   return;
+  }
   const {data,error}=existing?{data:existing,error:null}:await supabaseClient.rpc('open_calendar_live_session',{p_calendar_lesson_id:Number(id),p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});
   if(error)throw error;
-  if(existing&&!completedMaterial){const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});if(changed.error)throw changed.error;}
-  const started=completedMaterial?{}:await supabaseClient.rpc('start_calendar_live_session',{p_session_id:data});
+  if(existing&&!completedMaterial&&(changingSession||picker.dataset.assigned!==(plan||''))){const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});if(changed.error)throw changed.error;}
+  const started=!needsStart?{}:await supabaseClient.rpc('start_calendar_live_session',{p_session_id:data});
   if(started.error)throw started.error;
   picker.classList.add('hidden');
   const {data:session,error:sessionError}=await supabaseClient.from('live_sessions').select('material_plan_id').eq('id',data).single();
   if(sessionError)throw sessionError;
   const materialId=completedMaterial||session?.material_plan_id||plan;
   if(materialId){
-   if(!completedMaterial)rememberActiveCalendarEntry(picker.dataset.lessonTeacherId,data);
    launchCalendarMaterial(data,materialId,changingSession?null:id);
   }else{
    status.textContent=tr('Lesson created. Choose a material to open it in ProfiProfit.','Сессия создана. Выберите материал, чтобы открыть его в ProfiProfit.');

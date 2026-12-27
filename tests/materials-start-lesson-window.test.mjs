@@ -15,8 +15,9 @@ function load(lessons,now,{storage=new Map(),sessionState='active'}={}){
   lessonTimestamp:l=>l.at,lessonTitle:l=>l.student,lessonDateTimeInTimezone:l=>({time:new Date(l.at).toISOString().slice(11,16)}),
   getTeacherTimezone:()=> 'UTC',tr:en=>en,
   sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
-  supabaseClient:{from:table=>{assert.equal(table,'live_sessions');let filters={};return {select(field){assert.equal(field,'status');return this;},
-    eq(key,value){filters[key]=value;return this;},maybeSingle(){receipts.push(filters);return {data:{status:state},error:null};}}}}
+  supabaseClient:{from:table=>{assert.equal(table,'live_sessions');let filters={};return {select(field){assert.equal(field,'id');return this;},
+    eq(key,value){filters[key]=value;return this;},neq(key,value){filters.exclude=[key,value];return this;},
+    limit(n){assert.equal(n,1);receipts.push(filters);return {data:state===filters.status?[{id:'previous'}]:[],error:null};}}}}
  });
  vm.runInContext(selector,ctx);
  window.openCalendarLivePicker=(_,selection)=>selection;
@@ -55,19 +56,12 @@ test('cancelled, moved-out, completed and invalid slots are never offered',()=>{
  const f=load(['cancelled_free','cancelled_charge','rescheduled','conducted','completed'].map((status,i)=>row(i,start,{status})).concat(row(10,start,{at:NaN})),start+minute);
  assert.equal(f.window.ppUpcomingLesson('m').label,undefined);
 });
-test('a started lesson blocks the next until server-confirmed completion',async()=>{
- const f=load([row(),row(2,start+60*minute)],start+60*minute);
- f.ctx.rememberActiveCalendarEntry('teacher','previous-session');
- assert.equal(await f.ctx.materialsHasUnfinishedLesson('teacher','upcoming-session'),true);
- assert.equal(f.receipts.length,1);
- assert.equal(f.receipts[0].id,'previous-session');
- assert.equal(f.receipts[0].teacher_id,'teacher');
- assert.equal(await f.ctx.materialsHasUnfinishedLesson('teacher','previous-session'),false);
- assert.equal(await f.ctx.materialsHasUnfinishedLesson('another-teacher','upcoming-session'),false);
+test('Start checks for another active lesson after reload without cached session IDs',async()=>{
+ const f=load([row(2,start+60*minute)],start+61*minute);
+ assert.equal(await f.ctx.materialsHasUnfinishedLesson('teacher','2'),true);
+ assert.deepEqual(f.receipts[0],{teacher_id:'teacher',status:'active',exclude:['calendar_lesson_id','2']});
  f.state('completed');
- assert.equal(await f.ctx.materialsHasUnfinishedLesson('teacher','upcoming-session'),false);
- assert.equal(f.storage.has('profiprofit:materials-opened-active-lesson'),false);
- assert.equal(await f.ctx.materialsHasUnfinishedLesson('teacher','upcoming-session'),false);
+ assert.equal(await f.ctx.materialsHasUnfinishedLesson('teacher','2'),false);
  assert.equal(f.receipts.length,2);
  assert.equal(f.window.ppUpcomingLesson('m').open().id,2);
 });

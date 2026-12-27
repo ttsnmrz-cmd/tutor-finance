@@ -18,12 +18,12 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
- const {diagnostic,attemptId,exerciseId,studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images',teacher=false}=await req.json();
+ const {diagnostic,attemptId,exerciseId,studentId,accessToken,lessonId,assignmentId,path:requestedPath,cover=false,bucket='classroom-images',teacher=false}=await req.json();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const url=Deno.env.get('SUPABASE_URL')!;
  const client=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
  if(diagnostic===true){
-  if(teacher!==false||path!==undefined||typeof accessToken!=='string'||!uuid.test(accessToken)
+  if(cover!==false||teacher!==false||requestedPath!==undefined||typeof accessToken!=='string'||!uuid.test(accessToken)
    ||typeof attemptId!=='string'||!uuid.test(attemptId)||typeof exerciseId!=='string'||!(/^[a-f0-9]{64}$/).test(exerciseId))
    return json({error:'Invalid request'},400);
   const {data:recording,error}=await client.rpc('diagnostic_audio_path',{
@@ -33,6 +33,16 @@ Deno.serve(async req=>{
   const signed=await client.storage.from('classroom-media').createSignedUrl(recording,SIGNED_URL_TTL_SECONDS);
   if(signed.error||!signed.data?.signedUrl)return json({error:'Audio unavailable'},404);
   return json({signedUrl:signed.data.signedUrl,expiresIn:SIGNED_URL_TTL_SECONDS});
+ }
+ let path=requestedPath;
+ if(cover===true){
+  // The waiting room never accepts a path or a material ID from the student.
+  if(teacher!==false||bucket!=='classroom-images'||requestedPath!==undefined||assignmentId!==undefined
+   ||typeof accessToken!=='string'||!uuid.test(accessToken)||!Number.isSafeInteger(lessonId)||lessonId<=0)
+   return json({error:'Invalid request'},400);
+  const {data,error}=await client.rpc('pp150_cover_image_path',{p_access_token:accessToken,p_calendar_lesson_id:lessonId});
+  if(error||!data)return json({error:'Image unavailable'},403);
+  path=data;
  }
  const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif|svg)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
  if(typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
@@ -48,14 +58,24 @@ Deno.serve(async req=>{
   // Keep the original Storage SELECT policy authoritative as well as ownership.
   const {data:exists,error:storageError}=await caller.storage.from(bucket).exists(path);
   if(storageError||!exists)return json({error:'Asset unavailable'},404);
- }else{
+ }else if(cover!==true){
  const secure=accessToken!==undefined;
  if(secure?(typeof accessToken!=='string'||!uuid.test(accessToken)):(typeof studentId!=='string'||!uuid.test(studentId)))return json({error:'Invalid request'},400);
  const homework=typeof assignmentId==='string'&&uuid.test(assignmentId);
  if(!homework&&(!Number.isSafeInteger(lessonId)||lessonId<=0))return json({error:'Invalid lesson'},400);
  const identity=secure?{p_access_token:accessToken}:{p_student_id:studentId};
  const {data,error}=homework?await client.rpc(secure?'get_secure_student_homework_material':'get_public_student_homework_material',{...identity,p_assignment_id:assignmentId}):await client.rpc(secure?'get_secure_student_lesson_material':'get_public_student_lesson_material',{...identity,p_calendar_lesson_id:lessonId});
- if(error||!data?.plan||!containsPath(data.plan.blocks,path))return json({error:'Image unavailable'},403);
+ const asset=data?.plan?.lessonCoverAsset;
+ const coverPath=!homework&&bucket==='classroom-images'&&typeof asset?.id==='string'&&asset.id.length>0
+  &&asset.id===data?.plan?.lessonCover?.image?.id&&asset.storagePath===path;
+ if(error||!data?.plan)return json({error:'Image unavailable'},403);
+ if(coverPath){
+  // A plan may have been modified outside Builder. Even a matching reference
+  // must belong to this session's teacher before the service role signs it.
+  const owner=await client.from('live_sessions').select('teacher_id')
+   .eq('id',data.session_id).eq('calendar_lesson_id',lessonId).maybeSingle();
+  if(owner.error||owner.data?.teacher_id!==path.split('/')[0])return json({error:'Image unavailable'},403);
+ }else if(!containsPath(data.plan.blocks,path))return json({error:'Image unavailable'},403);
  }
  // Direct Storage writes can bypass the editor. Validate after authorization.
  if(bucket==='classroom-images'&&/\.svg$/i.test(path)){
