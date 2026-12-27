@@ -17,9 +17,7 @@
  grid-template-columns:36px minmax(0,1fr) 36px auto!important
 }
 .mb-lesson-navigation>.pp-cover-button{grid-row:1;grid-column:4}
-dialog.pp-cover-wait{margin:auto;padding:20px;box-sizing:border-box;width:min(760px,94vw);max-height:90dvh;overflow:auto}
-.pp-cover-wait::backdrop{background:#17132288}
-.pp-cover-wait>div:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pp-cover-wait strong{margin-inline-end:auto}
 :is(html[data-theme],html) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity.mb-student-card[data-cover-open] > :not(.pp-cover-page){display:none!important}
 .pp-cover-page{padding:12px;min-height:0;overflow:auto}
+#student-live-material:has(.pp-student-live-main>.pp-cover-page) .pp-lesson-topic h1,
+.pp-cover-page>.mb-lesson-navigation{color:var(--ink)}

@@ -167,7 +167,7 @@ function FinishLessonLoader(){
  return createPortal(<dialog ref={ref} className="pp-app-dialog mb-dialog pp-finish-lesson-loader" aria-label={label} aria-busy="true" onCancel={e=>e.preventDefault()}><LoadingIndicator label="Loading"/><p role="status">{label}</p></dialog>,document.body);
 }
 export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){useLanguage();return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
-function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSource,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,studentName,homework,lessonActions,startLesson,previewBreadcrumb,titleInBreadcrumb=false,builderButtonTarget,snapshotReadOnly:historical=false,calendarLesson,paceTimingSource,onRevealReserve}:{builderPreview?:boolean;onRevealReserve?:(id:string)=>Promise<void>;paceTimingSource?:Plan;calendarLesson?:CalendarLessonTiming;previewBreadcrumb?:ReactNode;titleInBreadcrumb?:boolean;builderButtonTarget?:HTMLElement|null;lessonActions?:ReactNode;startLesson?:ReactNode;snapshotReadOnly?:boolean;onFinished?:(confirmedByTeacher?:boolean)=>void|Promise<void>;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>,immediate?:boolean)=>void;readOnly:boolean};liveSessionId?:string;studentName?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onEditSource?:((exerciseId?:string)=>void)|null;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
+function ExercisePreviewSession({startOnCover=false,builderPreview,plan,selected,onBack,onEditSource,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,studentName,homework,lessonActions,startLesson,previewBreadcrumb,titleInBreadcrumb=false,builderButtonTarget,snapshotReadOnly:historical=false,calendarLesson,paceTimingSource,onRevealReserve}:{startOnCover?:boolean;builderPreview?:boolean;onRevealReserve?:(id:string)=>Promise<void>;paceTimingSource?:Plan;calendarLesson?:CalendarLessonTiming;previewBreadcrumb?:ReactNode;titleInBreadcrumb?:boolean;builderButtonTarget?:HTMLElement|null;lessonActions?:ReactNode;startLesson?:ReactNode;snapshotReadOnly?:boolean;onFinished?:(confirmedByTeacher?:boolean)=>void|Promise<void>;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>,immediate?:boolean)=>void;readOnly:boolean};liveSessionId?:string;studentName?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onEditSource?:((exerciseId?:string)=>void)|null;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const marker=useRef<PreviewMarker|null>(null);
  const compactStudentLive=studentMode&&!homework;
  const innerLessonScroll=!homework&&!scopeKey.startsWith('homework:review:');
@@ -217,9 +217,13 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
  function goIndex(next:number){if(studentFinishRequest.current||revealLock.current)return;const id=steps[next]?.[0]?.id;if(id&&next!==index){// Moving past a pending reserve suspends the send, never the Follow setting.
   revealBring.current=null;pendingRevealPosition.current=null;void sharedTransport.current?.flushText();onNavigate?.(id);setIndex(next);}}
  // Slide zero is local presentation state, never a step, answer key or navigation event.
- const [showCover,setShowCover]=useState(false);
+ const [showCover,setShowCover]=useState(startOnCover);
  const canShowCover=innerLessonScroll&&!homeworkPreview;
- useEffect(()=>setShowCover(false),[activeStepId,fillerOpen]);
+ const coverStep=useRef(activeStepId);
+ useEffect(()=>{
+  if(coverStep.current!==activeStepId||fillerOpen)setShowCover(false);
+  coverStep.current=activeStepId;
+ },[activeStepId,fillerOpen]);
  const safeIndex=Math.min(index,Math.max(0,steps.length-1)),block=steps[safeIndex]?.[0],stage=block?plan.stages.find(s=>s.id===block.stage):undefined;
  currentExercise.current=block?.id??null;
  const livePending=!!block&&teacherLiveReserve&&pendingReserve(block);

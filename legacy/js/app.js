@@ -2253,29 +2253,40 @@ function ppWaitForLesson(studentId,lessonId){
  const accessToken=new URLSearchParams(location.search).get('token');
  if(!accessToken||!Number.isSafeInteger(lessonId))return;
  ppWaitingLesson?.close();
- const dialog=document.createElement('dialog'),bar=document.createElement('div'),heading=document.createElement('strong');
- const host=document.createElement('div'),exit=document.createElement('button');
- dialog.className='app-card local-materials-preview pp-cover-wait';
- heading.textContent=window.ppSharedMessage('cover.waiting');
- dialog.setAttribute('aria-label',heading.textContent);
- exit.type='button';exit.textContent=window.ppSharedMessage('cover.close');
- bar.append(heading);
- if(ppCanOpenNotebook())bar.append(ppVocabularyButton(),ppNotebookButton());
- bar.append(exit);dialog.append(bar,host);document.body.append(dialog);
- let cleanup,revision=0,last;
+ const waiting=window.ppSharedMessage('cover.waiting');
+ const screen=ppStudentLessonScreen(waiting);
+ const {overlay,header,main}=screen;
+ const actions=header.querySelector('[data-pp-live-actions]');
+ const heading=header.querySelector('h1');
+ const host=document.createElement('div');
+ host.className='pp-cover-page';
+ host.setAttribute('aria-live','polite');
+ main.append(host);
+ let cleanup,revision=0,last,cover=null,imageUrl,retry;
  const key=String(lessonId);
- function close(){
-  if(ppWaitingLesson?.close!==close)return;
-  ppWaitingLesson=null;revision++;cleanup?.();dialog.close();dialog.remove();
+ function render(){
+  if(ppWaitingLesson?.close!==close||!window.mountProfiProfitCover)return;
+  cleanup?.();host.replaceChildren();
+  heading.textContent=cover?.title||waiting;
+  cleanup=window.mountProfiProfitCover(host,cover,imageUrl,actions);
+ }
+ function detach(){
+  ppWaitingLesson=null;revision++;cleanup?.();host.remove();
+  delete overlay._leaveWaiting;
   sessionStorage.removeItem('pp-student-live-lesson');
  }
+ function close(){
+  if(ppWaitingLesson?.close!==close)return;
+  detach();overlay.remove();
+ }
+ overlay._leaveWaiting=()=>{close();switchPublicStudentTab('dashboard');};
  async function refresh(force=false){
   const row=publicStudentLiveStatuses.get(key);
   const state=JSON.stringify([row?.status,row?.has_material,row?.cover_version,row?.started_at,ppIsCurrentActiveLesson(lessonId)]);
   if(!force&&state===last)return;
   last=state;
   const current=++revision;
-  cleanup?.();cleanup=null;host.replaceChildren();
+  retry?.remove();retry=null;
   if(['completed','cancelled','finished'].includes(row?.status)){close();return;}
   try{
    const {data,error}=await supabaseClient.rpc('get_secure_student_lesson_cover',{p_access_token:accessToken,p_calendar_lesson_id:lessonId});
@@ -2287,29 +2298,28 @@ function ppWaitForLesson(studentId,lessonId){
     if(current!==revision)return;
     if(full.error)throw full.error;
     if(full.data?.status!=='active'||!full.data.plan||!ppIsCurrentActiveLesson(lessonId))return;
-    close();
+    detach();
     sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId}));
-    showPublicLessonMaterial(full.data,studentId,lessonId);
+    showPublicLessonMaterial(full.data,studentId,lessonId,screen);
     return;
    }
-   if(!data.cover)return;
-   cleanup=window.mountProfiProfitCover(host,data.cover);
+   cover=data.cover||null;imageUrl=undefined;render();
+   if(!cover)return;
    if(data.cover.lessonCover?.image?.alt){
     const file=await supabaseClient.functions.invoke('student-material-image',{body:{accessToken,lessonId,cover:true}});
     if(current===revision&&file.data?.signedUrl){
-     cleanup();cleanup=window.mountProfiProfitCover(host,data.cover,file.data.signedUrl);
+     imageUrl=file.data.signedUrl;render();
     }
    }
   }catch{
    if(current!==revision)return;
-   const retry=document.createElement('button');
-   retry.textContent=window.ppSharedMessage('cover.failed');retry.onclick=()=>refresh(true);host.append(retry);
+   cover=null;imageUrl=undefined;render();
+   retry=document.createElement('button');
+   retry.textContent=window.ppSharedMessage('cover.failed');retry.onclick=()=>refresh(true);main.append(retry);
   }
  }
- ppWaitingLesson={refresh,close};
- exit.onclick=close;
- dialog.oncancel=e=>{e.preventDefault();close();};
- dialog.showModal();
+ ppWaitingLesson={refresh,close,render};
+ render();
  sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId,waiting:true}));
  void refresh();
 }
@@ -3030,29 +3040,17 @@ function createStudentLessonHeader(title,onBack){
  }
  return header;
 }
-function showPublicLessonMaterial(data,studentId,lessonId){
+function showPublicLessonMaterial(data,studentId,lessonId,waitingScreen=null){
  if(data.status==='active'&&(!ppIsCurrentActiveLesson(lessonId)||!ppCanJoinProtectedLesson()))return;
  if(data.status!=='active')sessionStorage.removeItem('pp-student-live-lesson');
- ensureStudentPortalLayout();
- let overlay=document.getElementById('student-live-material');
- if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
- overlay._liveReadCleanup?.();
- overlay._classroomCleanup?.();
- overlay._classroomCleanup=null;
- overlay._notesViewportCleanup?.();overlay._notesViewportCleanup=null;
- overlay.replaceChildren();
- overlay.dataset.compactStudentLive='true';
- delete overlay.dataset.mode;
- const header=createStudentLessonHeader(data.plan.title,async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
- overlay.append(header);
- const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
- const main=document.createElement('main');main.className='pp-student-live-main';
+ const {overlay,header,main}=waitingScreen||ppStudentLessonScreen(data.plan.title);
  const columns=document.createElement('div');columns.className='pp-student-live-content';
  const drawWrap=document.createElement('div');drawWrap.className='pp-student-pointer';
  const host=document.createElement('div');drawWrap.append(host);
+ if(waitingScreen)host.dataset.startOnCover='true';
  const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Notes','Заметки')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
- columns.append(drawWrap,notes);main.append(columns);layout.append(main);overlay.append(layout);
+ columns.append(drawWrap,notes);main.append(columns);
  overlay._notesViewportCleanup=bindStudentLiveNotesViewport(overlay,columns);
  const richNotes=document.createElement('div');
  richNotes.className='pp-student-notes-content';
@@ -3141,6 +3139,25 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    stopResources=ppPollConnected(host,refresh,0);
  }
  overlay._liveReadCleanup=stopLiveReads;
+}
+
+function ppStudentLessonScreen(title){
+ ensureStudentPortalLayout();
+ let overlay=document.getElementById('student-live-material');
+ if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
+ overlay._liveReadCleanup?.();overlay._liveReadCleanup=null;
+ overlay._classroomCleanup?.();
+ overlay._classroomCleanup=null;
+ overlay._notesViewportCleanup?.();overlay._notesViewportCleanup=null;
+ overlay.replaceChildren();
+ overlay.dataset.compactStudentLive='true';
+ delete overlay.dataset.mode;
+ const header=createStudentLessonHeader(title,async()=>{if(overlay._leaveWaiting){overlay._leaveWaiting();return;}if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
+ overlay.append(header);
+ const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
+ const main=document.createElement('main');main.className='pp-student-live-main';
+ layout.append(main);overlay.append(layout);
+ return {overlay,header,main};
 }
 
 const ppLiveMaterialVersions=new WeakMap();
@@ -4261,7 +4278,7 @@ function ppRequestClassroom(){
  template.dataset.requested='1';
  const script=document.createElement('script');
  script.src=source.src;
- script.onload=()=>{classroomAssetFailed=false;void loadIntegratedMaterials();};
+ script.onload=()=>{classroomAssetFailed=false;ppWaitingLesson?.render();void loadIntegratedMaterials();};
  script.onerror=()=>{delete template.dataset.requested;classroomAssetsFailed();};
  document.head.append(script);
 }

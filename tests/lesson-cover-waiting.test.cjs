@@ -7,10 +7,13 @@ const wait=app.slice(app.indexOf('function ppWaitForLesson('),app.indexOf('async
 function fixture(){
  const calls=[],statuses=new Map(),storage=new Map();
  let response={status:'ready',cover:null};
- const element=()=>({append(){},setAttribute(){},showModal(){},close(){},remove(){},replaceChildren(){}});
+ const element=()=>({append(){},setAttribute(){},remove(){},replaceChildren(){}});
+ const heading={},actions={};
+ const screen={overlay:element(),header:{querySelector:q=>q==='h1'?heading:actions},main:element()};
  const env={
-  URLSearchParams,location:{search:'?token=demo'},document:{createElement:element,body:element()},
-  window:{ppSharedMessage:id=>id,mountProfiProfitCover:(_,cover)=>{calls.push(cover.title);return ()=>{};}},
+  ppStudentLessonScreen:()=>screen,switchPublicStudentTab:tab=>calls.push(tab),
+  URLSearchParams,location:{search:'?token=demo'},document:{createElement:tag=>{assert.notEqual(tag,"dialog");return element();},body:element()},
+  window:{ppSharedMessage:id=>id,mountProfiProfitCover:(_,cover,url,target)=>{assert.equal(target,actions);if(cover)calls.push(cover.title);return ()=>{};}},
   ppCanOpenNotebook:()=>false,publicStudentLiveStatuses:statuses,
   sessionStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   supabaseClient:{rpc:async(name,args)=>{
@@ -20,11 +23,11 @@ function fixture(){
   }},
   ppIsCurrentActiveLesson:()=>statuses.get('10')?.status==='active',
   ppLoadStudentLiveMaterial:async()=>{calls.push('full');return {data:{status:'active',plan:{}}};},
-  showPublicLessonMaterial:()=>calls.push('mounted')
+  showPublicLessonMaterial:(data,student,id,actual)=>{assert.equal(actual,screen);calls.push('mounted');}
  };
  const api=new Function(...Object.keys(env),'let ppWaitingLesson=null;'+wait+
   ';return {open:()=>ppWaitForLesson("student",10),current:()=>ppWaitingLesson}')(...Object.values(env));
- return {...api,storage,calls,set:(status,cover,version)=>{statuses.set('10',{status,cover_version:version});response={status,cover};},defer:value=>response=value};
+ return {...api,screen,heading,storage,calls,set:(status,cover,version)=>{statuses.set('10',{status,cover_version:version});response={status,cover};},defer:value=>response=value};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('No assignment, assignment, unchanged status, replacement and confirmed start',async()=>{
@@ -32,11 +35,20 @@ test('No assignment, assignment, unchanged status, replacement and confirmed sta
  assert.deepEqual(x.calls,['projection']);
  x.set('ready',{title:'First'},1);await x.current().refresh();await x.current().refresh();
  x.set('ready',{title:'Second'},2);await x.current().refresh();
+ assert.equal(x.heading.textContent,'Second');
  assert.deepEqual(x.calls,['projection','projection','First','projection','Second']);
  x.set('active');await x.current().refresh();
  assert.deepEqual(x.calls.slice(-3),['projection','full','mounted']);
  assert.equal(x.current(),null);
  assert.equal(JSON.parse(x.storage.get('pp-student-live-lesson')).waiting,undefined);
+});
+test('Return to dashboard discards an in-flight cover',async()=>{
+ const x=fixture();let release;
+ x.defer(new Promise(r=>release=r));x.open();
+ x.screen.overlay._leaveWaiting();
+ release({status:'ready',cover:{title:'Late'}});await flush();
+ assert.deepEqual(x.calls,['projection','dashboard']);
+ assert.equal(x.current(),null);assert.equal(x.storage.size,0);
 });
 test('Stale activation cannot open a closed or cancelled waiting room',async()=>{
  const x=fixture();let release;

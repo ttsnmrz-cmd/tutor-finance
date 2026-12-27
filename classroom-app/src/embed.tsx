@@ -3,9 +3,11 @@ import {InstructionTeacher} from './exchange/AIInstructions';
 import {createRoot} from 'react-dom/client';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {setProfiProfitSupabase} from './supabase';
-import {setLanguage,normalizeLanguage} from './i18n';
+import {setLanguage,normalizeLanguage,t} from './i18n';
 import {MaterialsLibraryPreview} from './materials/MaterialsLibraryPreview';
-import {ExercisePreview} from './builder/ExercisePreview';
+import {ExercisePreview,NavigationArrow} from './builder/ExercisePreview';
+import {createPortal} from 'react-dom';
+import {QuickNotebookButton,StudentVocabularyButton} from './builder/PreviewWorkspaceTools';
 import {mountStudentNotesWidth} from './builder/NotesWidthHandle';
 import type {Plan} from './planning/model';
 import {isReserveOnlyStudentUpdate} from './planning/reserveStudentUpdate';
@@ -33,7 +35,9 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
  const root=createRoot(target);
  let currentPlan=plan,closed=false;
  const scope='student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown');
- const render=()=>root.render(<React.StrictMode><ExercisePreview plan={currentPlan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={scope} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} onFinished={onFinished} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
+ const startOnCover=target.dataset.startOnCover==='true';
+ delete target.dataset.startOnCover;
+ const render=()=>root.render(<React.StrictMode><ExercisePreview startOnCover={startOnCover} plan={currentPlan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={scope} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} onFinished={onFinished} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
  render();
  const cleanupWidth=mountStudentNotesWidth(target);
  const cleanup:StudentLessonCleanup=()=>{closed=true;cleanupWidth();root.unmount();};
@@ -119,10 +123,18 @@ import {captureVocabularyWord} from './builder/vocabularyCapture';
 
 import {CoverSlide} from './builder/LessonCover';
 type WaitingCover=React.ComponentProps<typeof CoverSlide>['plan'];
-(window as Window&{mountProfiProfitCover?:(host:HTMLElement,plan:WaitingCover,url?:string)=>()=>void}).mountProfiProfitCover=(host,plan,url)=>{
+(window as Window&{mountProfiProfitCover?:(host:HTMLElement,plan:WaitingCover|null,url?:string,actions?:HTMLElement)=>()=>void}).mountProfiProfitCover=(host,plan,url,actions)=>{
  setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  host.setAttribute('data-classroom-root','');
  const root=createRoot(host);
- root.render(<CoverSlide plan={plan} signedUrl={url}/>);
+ root.render(<>
+  {actions&&createPortal(<><StudentVocabularyButton showLabel/><QuickNotebookButton/></>,actions)}
+  {plan&&<CoverSlide plan={plan} signedUrl={url}/>}
+  {actions&&plan&&<div className="mb-preview-footer mb-lesson-navigation">
+   <NavigationArrow direction="previous" disabled onClick={()=>{}}/>
+   <span role="status">{t('cover.waiting')}</span>
+   <NavigationArrow direction="next" disabled onClick={()=>{}}/>
+  </div>}
+ </>);
  return ()=>root.unmount();
 };
