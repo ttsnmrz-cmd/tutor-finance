@@ -79,7 +79,7 @@ try{
   }
   check(paste(target||document.querySelector('.mb-image-dropzone'),image),'image paste was not handled');
   await wait(()=>JSON.parse(localStorage.getItem(key)).pairs[0][1]!==before,'image was not saved to the target row');
-  check(!document.querySelector('dialog.mb-image-picker[open]'),'picker did not close');
+  await wait(()=>!document.querySelector('dialog.mb-image-picker[open]'),'picker did not close');
   check(pair(1).querySelector('[data-picture-missing]')&&field('Translation 1').value==='собака','paste changed other fields');
  }
  await wait(()=>pair(0).querySelector('img')?.naturalWidth===128,'pasted image did not render as a thumbnail');
