@@ -3,9 +3,11 @@ import './classroom-tooltips.css';
 // The legacy header and React lesson tools share one delegated tooltip.
 // Native title is suppressed only while a control is active, then restored;
 // the original accessible name and localized label remain the source of truth.
-const scope='#teacher-header[data-pp-unified-classroom],#teacher-header:has(.pp-material-mode),.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]),#student-live-material[data-compact-student-live]:not([data-mode="homework"]),.pp149-panel,.mb-selection-popup';
+const materialActions=['.ml-import-icon','.ml-new-material-icon','.ml-new-folder-icon','.ul-search-toggle','.ml-search-filter-toggle']
+ .map(selector=>'.ml-preview.ul-library .ul-tools .ul-actions button'+selector).join(',');
+const scope='#teacher-header[data-pp-unified-classroom],#teacher-header:has(.pp-material-mode),.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]),#student-live-material[data-compact-student-live]:not([data-mode="homework"]),.pp149-panel,.mb-selection-popup,'+materialActions;
 const control='button,[role="button"],label.mb-teacher-hints-toggle,.mb-preview-timer,.mb-student-presence';
-const allowed=[
+const allowed=[materialActions,
  '.mb-teacher-prompts-button','.mb-teacher-hints-toggle','[data-lesson-follow]','.mb-bring-here','.mb-fillers-toggle',
  '.mb-preview-controls .mb-preview-timer','.pp-lesson-time-button','.mb-snapshot-change',
  '[data-teacher-progress] > button','.mb-notes-format [data-transcription-tool]',

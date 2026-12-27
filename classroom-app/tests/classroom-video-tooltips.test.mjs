@@ -108,3 +108,23 @@ test('only circled classroom controls show a tooltip, with native titles suppres
   f.dispose();
  }
 });
+test('Materials toolbar uses localized bubbles outside the navigation rail',()=>{
+ for(const theme of ['light','dark']){
+  const f=fixture('teacher',theme,1440);
+  for(const name of ['ml-import-icon','ml-new-material-icon','ml-new-folder-icon','ul-search-toggle','ml-search-filter-toggle']){
+   const b=f.makeButton(120,'Новый материал');
+   b.selector='.ml-preview.ul-library .ul-tools .ul-actions button.'+name;
+   b.closest=selector=>selector==='button'||selector.split(',').includes('button')||b.matches(selector)?b:null;
+   b.setAttribute('title','Новый материал');
+   for(const [enter,leave] of [['pointerover','pointerout'],['focusin','focusout']]){
+    f.events.get(enter)({target:b});
+    assert.equal(b.hasAttribute('title'),false);
+    assert.equal(f.nodes[0].textContent,'Новый материал');
+    assert.equal(f.nodes[0].dataset.side,'above');
+    f.events.get(leave)({target:b});
+    assert.equal(f.nodes.length,0);
+   }
+  }
+  f.dispose();
+ }
+});
