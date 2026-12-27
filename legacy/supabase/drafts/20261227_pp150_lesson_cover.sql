@@ -21,8 +21,7 @@ BEGIN
   WHERE ord<=4 AND jsonb_typeof(g)='string' AND length(btrim(g#>>'{}')) BETWEEN 1 AND 120;
  END IF;
  IF (jsonb_typeof(image->'id')='string' AND length(image->>'id') BETWEEN 1 AND 64
-     AND image->'id'=asset->'id' AND jsonb_typeof(image->'alt')='string'
-     AND length(image->>'alt') BETWEEN 1 AND 160
+     AND image->'id'=asset->'id'
      AND split_part(path,'/',1)=p_teacher::text
      AND path ~* '^[a-f0-9-]{36}/[a-f0-9-]{36}[.](png|jpg|webp|gif|avif|svg)$') IS NOT TRUE THEN
   path:=NULL;
@@ -30,7 +29,7 @@ BEGIN
  details:=jsonb_strip_nulls(jsonb_build_object(
    'intro',CASE WHEN jsonb_typeof(c->'intro')='string' AND length(c->>'intro') BETWEEN 1 AND 300 THEN c->'intro' END,
    'goals',goals,
-   'image',CASE WHEN path IS NOT NULL THEN jsonb_build_object('alt',image->>'alt') END
+   'image',CASE WHEN path IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object('alt',CASE WHEN jsonb_typeof(image->'alt')='string' AND length(btrim(image->>'alt')) BETWEEN 1 AND 160 THEN image->>'alt' END)) END
  ));
  RETURN jsonb_strip_nulls(jsonb_build_object(
    'path',path,

@@ -798,7 +798,7 @@ test('all offered exercise types use shared locale labels, including screenshot 
  for(const label of offered)assert.ok(mapping[label],'missing '+label);
  for(const [label,id] of Object.entries(mapping)){
   // Internal media recommendation key is retained for compatibility; the visible label includes audio.
-  assert.equal(catalogs.en[id],id==='exerciseType.video'?'Audio / Video':label);
+  assert.equal(catalogs.en[id],({'exerciseType.video':'Audio / Video','exerciseType.imageGap':'Label the picture','exerciseType.imageLabeling':'Drag onto the picture'})[id]??label);
   for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
  }
  assert.equal(catalogs.ru['exerciseType.gapFill'],'Перетащить в пропуски');
@@ -809,7 +809,11 @@ test('all offered exercise types use shared locale labels, including screenshot 
  assert.equal(catalogs.ru['exerciseType.video'],'Аудио / Видео');
  assert.equal(catalogs.en['exerciseType.video'],'Audio / Video');
  assert.equal(catalogs.pl['exerciseType.video'],'Audio / Wideo');
- assert.equal(catalogs.ru['exerciseType.imageGap'],'Пропуски на картинке');
+ assert.equal(catalogs.ru['exerciseType.imageGap'],'Подписать картинку');
+ assert.equal(catalogs.ru['exerciseType.imageLabeling'],'Перетащить на картинку');
+ assert.equal(catalogs.pl['exerciseType.imageGap'],'Podpisz obrazek');
+ assert.equal(catalogs.pl['exerciseType.imageLabeling'],'Przeciągnij na obrazek');
+ for(const c of Object.values(catalogs)){assert.ok(c['exerciseType.imageGapDescription']);assert.ok(c['exerciseType.imageLabelingDescription']);}
  const picker=read('classroom-app/src/builder/GuidedExercisePicker.tsx');
  assert.ok(picker.includes('localizedExerciseType(o.label)'));
  assert.ok(picker.includes('localizedExerciseType(current.label)'));

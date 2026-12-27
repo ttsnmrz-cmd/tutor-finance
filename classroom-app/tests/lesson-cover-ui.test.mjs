@@ -8,7 +8,7 @@ test('Lesson cover does not display CEFR or lesson duration', () => {
  assert.doesNotMatch(slide, /plan\.(cefr|duration)|cover\.minutes/);
  assert.match(slide, /<h2>\{plan\.title\}<\/h2>/);
  assert.match(slide, /cover\?\.intro/);
- assert.match(slide, /<img alt=\{cover\.image\.alt\}/);
+ assert.match(slide, /<img alt=\{cover\.image\.alt\?\?''\}/);
  assert.match(slide, /cover\.goals\.map/);
 });
 test('Cover stays outside the sortable lesson structure', () => {
