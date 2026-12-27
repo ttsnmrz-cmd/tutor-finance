@@ -62,7 +62,7 @@ test('legacy flex shell is excluded from unified grid and menu and brand use dis
 test('both idle call roles use the static snail once device check becomes available, and student video is compact',()=>{
  const panel=read('../src/live/video/LessonVideoPanel.tsx'), css=read('../src/live/video/lesson-video.css');
  assert.match(panel,/\{!active&&!preview&&<LessonVideoPlaceholder\/>\}/);
- assert.match(css,/data-video-idle\]>.pp149-video-placeholder\{min-height:84px;height:84px/);
+ assert.match(css,/data-video-idle\]>:is\(\.pp149-video-placeholder,\.pp149-tile\)\{\s*grid-column:1;grid-row:1;[^}]*min-height:110px;max-height:170px;aspect-ratio:16\/9/);
  assert.match(css,/data-video-role=student\].*max-height:170px;aspect-ratio:16\/9/);
 });
 test('mark persistence status and hover hints are independent of workspace flow',()=>{
@@ -96,12 +96,33 @@ test('compact student tools, stacked desktop brand, green join and themed left-f
  const tools=read('../src/builder/PreviewWorkspaceTools.tsx'), css=read('../src/builder/preview-layout.css'), legacy=read('../../legacy/css/classroom-redesign.css'), panel=read('../src/live/video/LessonVideoPanel.tsx'), video=read('../src/live/video/lesson-video.css');
  assert.match(tools,/function VocabularyIcon.*M6 3h14v18/);
  assert.match(tools,/aria-label=\{label\} onClick/);
+ assert.match(tools,/<StudentVocabularyButton\/>/);
+ assert.match(tools,/<QuickNotebookButton showLabel=\{!actionsTarget\}\/>/);
  assert.match(css,/\.app-header-brand\{\s*grid-row:1\/3;grid-column:2;[^\n]*flex-direction:column!important/);
  assert.match(legacy,/\.mb-preview-vocabulary-button,\.mb-preview-notebook-button\)\{\s*box-sizing:border-box!important;display:inline-flex!important;[^}]*width:36px!important/);
  assert.match(video,/pp149-join-action\{background:#237a48/);
  assert.match(panel,/function VideoTooltipButton/);
- assert.match(panel,/right:innerWidth-rect.left\+8/);
- assert.match(panel,/createPortal\(<div role="tooltip"/);
+ assert.match(panel,/data-pp-control-tooltip=\{label\}/);
+ const hints=read('../src/ui/classroomTooltips.ts');
+ assert.match(hints,/rect.left-width-8/);
+ assert.match(hints,/setAttribute\('role','tooltip'\)/);
+ assert.match(hints,/removeAttribute\('title'\)/);
  assert.doesNotMatch(panel,/title=\{/);
  assert.match(video,/html\[data-theme="dark"\] \.pp149-panel\{\s*--pp-video-surface:var\(--pp-dark-surface/);
+});
+
+test('unified teacher wordmark cannot clip and presence precedes the material and finish actions',()=>{
+ const preview=read('../src/builder/ExercisePreview.tsx'), css=read('../src/builder/preview-layout.css');
+ assert.match(preview,/className="pp-classroom-live-actions">\{startLesson\}\{teacherPresence\}\{snapshotToolbar\}\{sharedIndicator\}/);
+ assert.match(css,/\.app-header-brand\{\s*grid-row:1\/3;grid-column:2;[^}]*min-width:max-content!important;[^}]*overflow:visible!important/);
+ assert.match(css,/\.app-header-brand \.text-2xl\{display:block!important;width:max-content!important;[^}]*overflow:visible!important/);
+ assert.match(css,/button\.mb-snapshot-finish-button\{border-radius:8px!important/);
+});
+
+test('waiting artwork and call errors use dedicated dark palette rather than brightness filters',()=>{
+ const panel=read('../src/live/video/LessonVideoPanel.tsx'), css=read('../src/live/video/lesson-video.css'), dark=read('../src/live/video/snail-headphones-dark.svg');
+ assert.match(panel,/className="pp149-snail-dark" src=\{snailHeadphonesDark\}/);
+ assert.match(dark,/#C5A9F2/);
+ assert.doesNotMatch(css,/filter:brightness\(1.8\)/);
+ assert.match(css,/html\[data-theme="dark"\] \.pp149-panel \.pp149-error\{background:var\(--pp-dark-surface-raised/);
 });

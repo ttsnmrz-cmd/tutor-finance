@@ -74,17 +74,19 @@
  background:var(--pp-classroom-surface,var(--card,#fff));padding:12px;box-sizing:border-box;
 }
 .pp149-video-placeholder img{display:block;width:min(55%,150px);height:auto;max-height:150px;object-fit:contain}
-html[data-theme=dark] .pp149-video-placeholder img{filter:brightness(1.8)}
+.pp149-video-placeholder .pp149-snail-dark{display:none;}
+html[data-theme=dark] .pp149-video-placeholder .pp149-snail-light{display:none;}
+html[data-theme=dark] .pp149-video-placeholder .pp149-snail-dark{display:block;}
 @media(max-width:780px){.pp149-video-placeholder{min-height:80px;padding:8px}.pp149-video-placeholder img{max-height:95px}}
 
 /* A waiting call keeps both the artwork and actions compact; actual video is
    constrained by the side rail rather than growing with the entire viewport. */
-.pp149-panel[data-video-idle]>.pp149-video-placeholder{min-height:84px;height:84px;padding:6px;flex:none;}
-.pp149-panel[data-video-idle]>.pp149-video-placeholder img{width:auto;max-width:65%;max-height:70px;}
+.pp149-panel[data-video-idle]>.pp149-video-placeholder{padding:6px;flex:none;}
+.pp149-panel[data-video-idle]>.pp149-video-placeholder img{width:auto;max-width:65%;max-height:96px;}
 .pp149-student-call .pp149-panel[data-video-role=student][data-video-idle]{padding:8px;gap:6px;}
 .pp149-student-call .pp149-panel[data-video-role=student] .pp149-check{gap:4px;}
 .pp149-student-call .pp149-panel[data-video-role=student] .pp149-check .pp149-join{min-height:34px;padding:4px 8px;}
-.pp149-student-call .pp149-panel[data-video-role=student] :is(.pp149-tiles>.pp149-tile:first-child,.pp149-tile:has(>video)){height:auto;min-height:0;max-height:170px;aspect-ratio:16/9;}
+.pp149-student-call .pp149-panel[data-video-role=student] .pp149-tiles>.pp149-tile:first-child{height:auto;min-height:0;max-height:170px;aspect-ratio:16/9;}
 .pp149-student-call .pp149-panel[data-video-role=student] .pp149-self{height:34%;aspect-ratio:auto;min-height:0;max-height:none;}
 .pp149-student-rail>.pp149-student-call>.pp149-video-placeholder{min-height:110px;padding:8px;}
 .pp149-student-rail>.pp149-student-call>.pp149-video-placeholder img{max-height:88px;}
@@ -124,7 +126,11 @@ html[data-theme=dark] .pp149-panel .pp149-tools .pp149-leave{color:#ffa3a9;}
  display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:stretch;gap:6px;max-width:100%;width:100%;padding:6px;
 }
 .pp149-panel[data-video-idle]>audio{display:none}
-.pp149-panel[data-video-idle]>.pp149-video-placeholder,.pp149-panel[data-video-idle]>.pp149-tile{grid-column:1;grid-row:1;width:100%;height:auto;min-height:108px;box-sizing:border-box}
+/* The same responsive media box before and during a device check. The
+   110px floor also accommodates the three 34px buttons with two 4px gaps. */
+.pp149-panel[data-video-idle]>:is(.pp149-video-placeholder,.pp149-tile){
+ grid-column:1;grid-row:1;width:100%;min-width:0;height:auto;min-height:110px;max-height:170px;aspect-ratio:16/9;align-self:start;box-sizing:border-box;
+}
 .pp149-panel[data-video-idle]>.pp149-check{grid-column:2;grid-row:1;display:grid;grid-template-columns:36px;grid-auto-rows:34px;align-content:center;gap:4px;}
 .pp149-panel[data-video-idle] .pp149-check .pp149-join{width:36px;min-width:36px;min-height:34px;height:34px;padding:3px!important;}
 .pp149-panel[data-video-idle] .pp149-check .pp149-join-action{background:#237a48!important;border-color:#185e35!important;color:#fff!important;}
@@ -137,7 +143,6 @@ html[data-theme=dark] .pp149-panel .pp149-tools .pp149-leave{color:#ffa3a9;}
 .pp149-panel .pp149-settings small{line-height:1.35;overflow-wrap:anywhere;white-space:normal;}
 
 .pp149-panel[data-video-idle] .pp149-check .pp149-join-action:hover:not(:disabled){background:#185e35!important;border-color:#185e35!important;}
-.mb-mark-tooltip.pp149-video-tooltip{max-width:min(220px,calc(100vw - 16px));pointer-events:auto;font-size:13px;font-weight:500;z-index:100015;}
 /* Explicit dark tokens avoid the light defaults inherited from the exercise theme. */
 html[data-theme="dark"] .pp149-panel{
  --pp-video-surface:var(--pp-dark-surface,#211c2b);
@@ -154,5 +159,5 @@ html[data-theme="dark"] .pp149-panel .pp149-join:not(.pp149-join-action){backgro
 html[data-theme="dark"] .pp149-panel .pp149-check .pp149-join:not(.pp149-join-action):hover,
 html[data-theme="dark"] .pp149-panel .pp149-settings button:hover{background:color-mix(in srgb,var(--pp-video-tile) 85%,var(--pp-video-ink))!important;}
 html[data-theme="dark"] .pp149-panel :is(.pp149-check,.pp149-settings) button[aria-pressed=true]:not(.pp149-join-action){border-color:#a88bda!important;}
-.pp149-video-tooltip{position:fixed;box-sizing:border-box;padding:7px 10px;border:1px solid #ded6e8;border-radius:8px;background:#fffefa;color:#393247;box-shadow:0 4px 14px #20113026;line-height:1.35;overflow-wrap:anywhere;}
-html[data-theme="dark"] .pp149-video-tooltip{background:#292431;color:#f4eef8;border-color:#54465f;}
+
+html[data-theme="dark"] .pp149-panel .pp149-error{background:var(--pp-dark-surface-raised,#393245)!important;color:var(--pp-dark-text,#f4eefa)!important;border:1px solid var(--pp-dark-border,#51475f);}

@@ -11,6 +11,8 @@ import type {Plan} from './planning/model';
 import {isReserveOnlyStudentUpdate} from './planning/reserveStudentUpdate';
 import {StudentTests} from './diagnostics/StudentTests';
 import {TeacherProgress} from './diagnostics/TeacherProgress';
+import {installClassroomTooltips} from './ui/classroomTooltips';
+installClassroomTooltips();
 type StudentLessonCleanup=(()=>void)&{updateReservePlan?:(next:Plan)=>boolean};
 declare global {interface Window {mountProfiProfitMaterials?: (target:HTMLElement,userId:string,client:SupabaseClient)=>()=>void}}
 window.mountProfiProfitMaterials=(target,userId,client)=>{

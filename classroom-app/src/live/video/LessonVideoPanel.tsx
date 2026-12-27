@@ -1,13 +1,13 @@
-import {useEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type ButtonHTMLAttributes} from 'react';
-import {createPortal} from 'react-dom';
+import {useEffect,useId,useRef,useState,type ReactNode,type ButtonHTMLAttributes} from 'react';
 import {applyVideoBackground,callSnapshot,dailyCallOptions,getDaily,initialCallOptions,mediaTrack,microphoneSettings,type VideoBackground,type VideoClient,type VideoSnapshot} from './dailyVideo';
 import {t,useLanguage} from '../../i18n';
 import './lesson-video.css';
 import snailHeadphones from './snail-headphones.svg';
+import snailHeadphonesDark from './snail-headphones-dark.svg';
 
 export function LessonVideoPlaceholder(){
  useLanguage();
- return <div className="pp149-video-placeholder" role="img" aria-label={t('video.title')}><img src={snailHeadphones} alt=""/></div>;
+ return <div className="pp149-video-placeholder" role="img" aria-label={t('video.title')}><img className="pp149-snail-light" src={snailHeadphones} alt=""/><img className="pp149-snail-dark" src={snailHeadphonesDark} alt=""/></div>;
 }
 
 function Level({stream,label}:{stream:MediaStream;label:string}){
@@ -39,27 +39,7 @@ function Icon({kind,off=false}:{kind:keyof typeof paths;off?:boolean}){
  return <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]}/>{off&&<path d="M3 3l18 18"/>}</svg>;
 }
 function VideoTooltipButton({children,'aria-label':label,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{children:ReactNode;'aria-label':string}){
- const [style,setStyle]=useState<CSSProperties|null>(null);
- const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
- const hide=()=>{clearTimeout(timer.current);setStyle(null);};
- const scheduleHide=()=>{clearTimeout(timer.current);timer.current=setTimeout(()=>setStyle(null),120);};
- const show=(button:HTMLButtonElement)=>{
-  clearTimeout(timer.current);
-  const rect=button.getBoundingClientRect();
-  const width=Math.min(220,innerWidth-16);
-  setStyle(rect.left>=width+16
-   ?{right:innerWidth-rect.left+8,top:Math.max(36,Math.min(innerHeight-36,rect.top+rect.height/2)),transform:'translateY(-50%)'}
-   :{left:Math.max(8,Math.min(innerWidth-width-8,rect.right-width)),...(rect.bottom+76<innerHeight?{top:rect.bottom+8}:{bottom:innerHeight-rect.top+8})});
- };
- useEffect(()=>{
-  if(!style)return;
-  const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')hide();};
-  window.addEventListener('keydown',onKey);window.addEventListener('resize',hide);window.addEventListener('scroll',hide,true);
-  return()=>{window.removeEventListener('keydown',onKey);window.removeEventListener('resize',hide);window.removeEventListener('scroll',hide,true);};
- },[style]);
- useEffect(()=>()=>clearTimeout(timer.current),[]);
- return <><button {...props} aria-label={label} onMouseEnter={e=>show(e.currentTarget)} onMouseLeave={scheduleHide} onFocus={e=>show(e.currentTarget)} onBlur={hide} onClick={e=>{hide();props.onClick?.(e);}}>{children}</button>
- {style&&createPortal(<div role="tooltip" className="mb-mark-tooltip pp149-video-tooltip" style={style} onMouseEnter={()=>clearTimeout(timer.current)} onMouseLeave={hide}>{label}</div>,document.body)}</>;
+ return <button {...props} aria-label={label} data-pp-control-tooltip={label}>{children}</button>;
 }
 function Track({track,video}:{track?:MediaStreamTrack;video?:boolean}){
  const ref=useRef<HTMLMediaElement|null>(null);

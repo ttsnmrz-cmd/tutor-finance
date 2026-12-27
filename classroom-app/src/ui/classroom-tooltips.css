@@ -1,0 +1,7 @@
+.pp-classroom-control-tooltip{
+ position:fixed;z-index:100015;max-width:min(220px,calc(100vw - 16px));box-sizing:border-box;
+ padding:7px 10px;border:1px solid #ded6e8;border-radius:8px;
+ background:#fffefa;color:#393247;box-shadow:0 4px 14px #20113026;
+ font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;overflow-wrap:anywhere;pointer-events:none;
+}
+html[data-theme="dark"] .pp-classroom-control-tooltip{background:#292431;color:#f4eef8;border-color:#54465f;}
