@@ -2,6 +2,12 @@ import {useEffect,useRef,useState} from 'react';
 import {callSnapshot,dailyCallOptions,getDaily,initialCallOptions,mediaTrack,microphoneSettings,type VideoClient,type VideoSnapshot} from './dailyVideo';
 import {t,useLanguage} from '../../i18n';
 import './lesson-video.css';
+import snailHeadphones from './snail-headphones.svg';
+
+export function LessonVideoPlaceholder(){
+ useLanguage();
+ return <div className="pp149-video-placeholder" role="img" aria-label={t('video.title')}><img src={snailHeadphones} alt=""/></div>;
+}
 
 function Level({stream,label}:{stream:MediaStream;label:string}){
  const ref=useRef<HTMLMeterElement>(null);

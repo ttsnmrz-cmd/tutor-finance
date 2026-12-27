@@ -3206,3 +3206,21 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
  #student-live-material .pp-lesson-meta, #student-live-material .pp-lesson-meta [data-pp-live-timer] {column-gap:2px}
  #student-live-material .pp-lesson-meta .mb-shared-sync {font-size:12px;gap:2px}
 }
+
+/* Approved desktop student Classroom: header over the exercise only, video
+   starts at the same top edge. The existing resizable rail drives alignment. */
+@media(min-width:1000px){
+ #student-live-material[data-compact-student-live]:not([data-mode="homework"]):has(.pp149-student-call:not([hidden])) > .pp-student-live-header{
+  width:var(--pp-live-main-width,72%);box-sizing:border-box;flex-wrap:nowrap;align-self:flex-start;
+ }
+ #student-live-material[data-compact-student-live]:not([data-mode="homework"]):has(.pp149-student-call:not([hidden])) :is(.pp-student-live-layout,.pp-student-live-main,.pp-student-live-content){
+  overflow:visible!important;
+ }
+ #student-live-material[data-compact-student-live] .pp149-student-rail:has(>.pp149-student-call:not([hidden])){
+  margin-block-start:calc(-1 * var(--pp-live-header-offset,0px));
+ }
+ #student-live-material[data-compact-student-live] .pp-lesson-heading .pp-lesson-topic h1{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ }
+ #student-live-material[data-compact-student-live] .pp-lesson-heading [data-pp-live-actions]{flex:none;flex-wrap:nowrap;justify-content:flex-end}
+}

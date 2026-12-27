@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+
+test('student gets static artwork before T-5; teacher device check remains hidden; panel only mounts at T-5',()=>{
+ const source=read('../src/embed.tsx');
+ const code=source.slice(source.indexOf(' function mountVideo('),source.indexOf(' videoWindow.mountProfiProfitStudentVideo'));
+ const script=code.replace('target: HTMLElement, startsAt: number, panel: React.ComponentProps<typeof LessonVideoPanel>','target, startsAt, panel').replace('let timer: number | undefined;','let timer;').replace('<LessonVideoPlaceholder/>',"React.createElement(LessonVideoPlaceholder)").replace('<LessonVideoPanel {...panel}/>',"React.createElement(LessonVideoPanel,panel)");
+ let now=1000,scheduled,delay,cleared=false,unmounted=0;
+ const mounted=[];
+ const sandbox={setLanguage(){},normalizeLanguage(){},localStorage:{getItem(){}},
+  Date:{now:()=>now},window:{setTimeout(fn,ms){scheduled=fn;delay=ms;return 7;}},
+  clearTimeout(id){cleared=id===7;},createRoot(){return {render(node){mounted.push(node);},unmount(){unmounted++;}};},
+  LessonVideoPanel:'panel',LessonVideoPlaceholder:'art',React:{createElement:(kind,props)=>({kind,props})}};
+ vm.createContext(sandbox);vm.runInContext(script,sandbox);
+ const start=now+6*60000,student={},teacher={};
+ const cleanup=sandbox.mountVideo(student,start,{role:'student'});
+ assert.equal(student.hidden,false);assert.equal(mounted.at(-1).kind,'art');assert.equal(delay,60000);
+ const studentTimer=scheduled;
+ const stopTeacher=sandbox.mountVideo(teacher,start,{role:'teacher'});
+ assert.equal(teacher.hidden,true);assert.equal(mounted.length,1);
+ now+=60000;studentTimer();assert.equal(student.hidden,false);assert.equal(mounted.at(-1).kind,'panel');
+ assert.equal(mounted.at(-1).props.role,'student');
+ cleanup();stopTeacher();assert.equal(student.hidden,true);assert.equal(unmounted,2);assert.ok(cleared);
+});
+test('existing navigation stays in exercise, teacher video in notes rail, student header and notes align to same resized column',()=>{
+ const preview=read('../src/builder/ExercisePreview.tsx'), css=read('../src/builder/preview-layout.css'), legacy=read('../../legacy/js/app.js');
+ const portal=preview.slice(preview.indexOf('const lessonHeader='),preview.indexOf('return <PlannedGameContext.Provider'));
+ assert.ok(!portal.includes('NavigationArrow'));assert.ok(!portal.includes('<LessonVideoPanel'));
+ assert.match(preview,/pp-teacher-video-rail">.*LessonVideoPanel.*PreviewNotes/);
+ assert.match(css,/\.mb-preview-progress:has\(>\.pp-pace-overlay\)\s*\{\s*align-self:end/);
+ assert.match(legacy,/--pp-live-main-width.*main\.getBoundingClientRect\(\)\.width/);
+ assert.match(legacy,/rail\.append\(videoHost,notes\);notesTitle\.remove\(\)/);
+});

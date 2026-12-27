@@ -66,3 +66,13 @@
 .pp149-panel[data-video-role=student] .pp149-check .pp149-join-action{background:#A66B00;border-color:#A66B00;color:#fff;font-weight:600;min-height:44px;}
 .pp149-panel[data-video-role=student] .pp149-check .pp149-join-action:hover:not(:disabled){background:#8C5900;border-color:#8C5900;}
 .pp149-panel[data-video-role=student] .pp149-check .pp149-join:not(.pp149-join-action){background:transparent;color:#fff;border-color:#ffffff40;}
+
+/* Static, local-only waiting artwork: no video component or media access. */
+.pp149-video-placeholder{
+ display:grid;place-items:center;min-height:clamp(128px,16vw,240px);
+ border:1px solid var(--pp-shell-border,var(--line,#ddd));border-radius:12px;
+ background:var(--pp-classroom-surface,var(--card,#fff));padding:12px;box-sizing:border-box;
+}
+.pp149-video-placeholder img{display:block;width:min(55%,150px);height:auto;max-height:150px;object-fit:contain}
+html[data-theme=dark] .pp149-video-placeholder img{filter:brightness(1.8)}
+@media(max-width:780px){.pp149-video-placeholder{min-height:80px;padding:8px}.pp149-video-placeholder img{max-height:95px}}

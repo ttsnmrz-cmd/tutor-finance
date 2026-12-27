@@ -1499,3 +1499,75 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
   margin-inline:6px!important;padding-inline:8px!important;
  }
 }
+
+/* One desktop teacher header; original shell buttons and original React
+   actions share the same grid. No lesson navigation is moved into it. */
+@media(min-width:1280px){
+ html[data-theme] #teacher-app #teacher-header[data-pp-unified-classroom]{
+  --pp-header-left:250px;display:grid!important;
+  grid-template-columns:var(--pp-header-left) minmax(0,1fr) auto!important;
+  grid-template-rows:auto auto!important;column-gap:12px!important;row-gap:4px!important;
+  width:var(--pp-classroom-main-width,72%)!important;max-width:100%;box-sizing:border-box;
+  padding:10px 15px!important;align-items:center!important;justify-content:initial!important;
+ }
+ #teacher-header[data-pp-unified-classroom]::after{
+  content:"";position:absolute;inset-block:10px;inset-inline-start:calc(15px + var(--pp-header-left) + 2px);
+  width:1px;background:var(--pp-shell-border,var(--border-color));pointer-events:none;
+ }
+ html[data-theme] #teacher-app #teacher-header[data-pp-unified-classroom]>#pp-mobile-menu{grid-row:1;grid-column:1;justify-self:start;display:inline-flex!important;}
+ html[data-theme] #teacher-app #teacher-header[data-pp-unified-classroom]>.app-header-brand{
+  grid-row:1;grid-column:1;justify-self:start;margin-inline:44px 0!important;min-width:0!important;
+ }
+ html[data-theme] #teacher-app #teacher-header[data-pp-unified-classroom]>.teacher-header-actions{
+  grid-row:1;grid-column:3;justify-self:end;min-width:0;gap:6px!important;
+ }
+ #teacher-header[data-pp-unified-classroom] :is(.pp-classroom-header-content,.pp-unified-header-inner,.pp-unified-header-inner>.mb-preview-top){display:contents!important;}
+ #teacher-header[data-pp-unified-classroom] .pp-unified-header-inner>.mb-preview-top>.pp-lesson-heading{
+  grid-row:1;grid-column:2;min-width:0!important;margin:0!important;padding:0!important;width:100%!important;
+ }
+ #teacher-header[data-pp-unified-classroom] .pp-lesson-heading-copy{min-width:0;}
+ #teacher-header[data-pp-unified-classroom] .pp149-teacher-header:empty{display:none!important;}
+ #teacher-header[data-pp-unified-classroom] .pp-unified-header-inner>.mb-preview-top>.mb-preview-tools-row{
+  grid-row:2;grid-column:1;justify-content:flex-start!important;flex-wrap:nowrap!important;width:100%!important;gap:5px!important;
+ }
+ #teacher-header[data-pp-unified-classroom] .mb-preview-tools-row>.mb-preview-controls{display:flex!important;gap:5px!important;margin:0!important;flex:0 1 auto!important;flex-wrap:nowrap!important;}
+ #teacher-header[data-pp-unified-classroom] :is(.mb-teacher-prompts-button,[data-lesson-follow],.mb-bring-here){
+  display:inline-flex!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important;padding:0!important;justify-content:center;align-items:center;
+ }
+ #teacher-header[data-pp-unified-classroom] .mb-preview-tools-row .pp-tool-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ #teacher-header[data-pp-unified-classroom] .mb-notes-mobile-toggle{display:none!important;}
+ #teacher-header[data-pp-unified-classroom] .mb-snapshot-readonly-inline{max-width:90px;white-space:normal;}
+ #teacher-header[data-pp-unified-classroom] .pp-classroom-live-actions{
+  grid-row:2;grid-column:2/4;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap;
+ }
+ #teacher-header[data-pp-unified-classroom] .pp-classroom-live-actions>.mb-snapshot-toolbar{flex:0 1 auto!important;min-width:0!important;padding:0!important;margin:0!important;gap:6px!important;}
+ #teacher-header[data-pp-unified-classroom] .mb-teacher-prompts-popover{left:0!important;right:auto!important;}
+ .mb-preview-workspace[data-unified-classroom]>.pp-teacher-video-rail{margin-block-start:calc(-1 * var(--pp-classroom-header-offset,0px));}
+}
+/* Retain a single mounted call while the responsive layout changes. The
+   same existing width handle now measures the whole video/notes rail. */
+.mb-builder.mb-student-preview .mb-preview-workspace>.pp-teacher-video-rail{
+ display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;align-self:stretch;
+ --pp-effective-notes-width:clamp(220px,var(--pp-notes-width,27%),max(220px,min(60%,calc(100% - 320px))));
+ flex:0 0 var(--pp-effective-notes-width);width:var(--pp-effective-notes-width);
+}
+.mb-builder.mb-student-preview .pp-teacher-video-rail>.mb-preview-notes{
+ flex:1 1 0%!important;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;
+ position:relative!important;top:auto!important;align-self:stretch!important;box-sizing:border-box!important;overflow:hidden!important;
+}
+.pp-teacher-video-rail>.pp149-teacher-call{flex:0 0 auto;min-width:0;}
+.pp-teacher-video-rail .pp149-panel[data-video-role=teacher]{width:100%;max-width:100%;}
+.pp-teacher-video-rail .pp149-panel .pp149-tiles>.pp149-tile:first-child{min-height:clamp(128px,16vw,240px);}
+@media(max-width:700px){
+ .mb-builder.mb-student-preview .mb-preview-workspace>.pp-teacher-video-rail{display:contents;}
+ .mb-builder.mb-student-preview .pp-teacher-video-rail>.pp149-teacher-call{order:-1;width:100%;max-width:100%;margin-bottom:6px;}
+ .mb-builder.mb-student-preview .pp-teacher-video-rail>.mb-preview-notes:not([data-open=true]){display:none!important;}
+ .mb-builder.mb-student-preview .pp-teacher-video-rail>.mb-preview-notes[data-open=true]{
+  position:fixed!important;inset:110px 10px 10px!important;z-index:3000;max-height:calc(100dvh - 125px)!important;width:auto!important;
+ }
+}
+/* Lower the existing track inside the first navigation row; marker and
+   trophy fit inside arrow height rather than increasing the row. */
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation>.mb-preview-progress:has(>.pp-pace-overlay){
+ align-self:end!important;margin-block-end:5px!important;
+}
