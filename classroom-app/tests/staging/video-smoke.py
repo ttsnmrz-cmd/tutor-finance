@@ -83,6 +83,15 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
         assert s.evaluate('calls.length===0')
         join(s)
         for p in (t,s):
+            buttons = p.locator(".pp149-tools button")
+            assert buttons.count() == 5
+            assert not p.locator(".pp149-self").count()
+            p.locator(".pp149-eye").click()
+            p.locator(".pp149-self").wait_for()
+            p.locator(".pp149-eye").click()
+            boxes = [b.bounding_box() for b in buttons.all()]
+            assert all(b["x"] == boxes[0]["x"] for b in boxes)
+            assert all(a["y"] + a["height"] <= b["y"] for a,b in zip(boxes, boxes[1:]))
             click(p,'Микрофон')
             click(p,'Камера')
             click(p,'Свернуть видео')

@@ -56,7 +56,7 @@ function Fixture(){
     <h2>{step===0?l.first:l.second}</h2>
     <div hidden={step!==0} className="lab149-matches">{['A bank hires your IT company.','A developer works with you.','A company provides equipment.'].map(x=><label key={x}>{x}<select defaultValue=""><option value="">…</option><option>Customer</option><option>Colleague</option><option>Supplier</option></select></label>)}</div>
     <textarea hidden={step!==1} aria-label={l.second} rows={4}/>
-   </article>}<div className="lab149-side">{student&&!finished&&<aside className="lab149-student-call">{panel}</aside>}{(!live||started)&&<aside className="lab149-notes" aria-label={l.notes}>{student?<div className="lab149-notes-read" tabIndex={0} role="region" aria-label={l.notes}>{notes.trim()?notes:<span className="lab149-notes-empty">{notesEmpty}</span>}</div>:<><h2>{l.notes}</h2><textarea aria-label={l.notes} rows={8} value={notes} onChange={e=>setNotes(e.target.value)}/></>}</aside>}</div>
+   </article>}<div className="lab149-side">{student&&!finished&&<aside className="lab149-student-call pp149-student-call">{panel}</aside>}{(!live||started)&&<aside className="lab149-notes" aria-label={l.notes}>{student?<div className="lab149-notes-read" tabIndex={0} role="region" aria-label={l.notes}>{notes.trim()?notes:<span className="lab149-notes-empty">{notesEmpty}</span>}</div>:<><h2>{l.notes}</h2><textarea aria-label={l.notes} rows={8} value={notes} onChange={e=>setNotes(e.target.value)}/></>}</aside>}</div>
   </div>
  </div>;
 }

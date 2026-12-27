@@ -4,17 +4,17 @@
 .pp149-tile>span{font-size:clamp(20px,4vw,36px);color:var(--ink,#252235);font-weight:600;z-index:-1;}
 .pp149-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;}
 .pp149-tile small{position:absolute;inset:auto 4px 4px 4px;padding:1px 5px;width:max-content;max-width:calc(100% - 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;background:var(--card,#fff);color:var(--ink,#252235);}
-.pp149-tools{display:grid;grid-template-columns:repeat(2,32px);grid-auto-rows:32px;gap:3px;}
+.pp149-tools{display:grid;grid-template-columns:32px;grid-auto-rows:32px;gap:3px;align-content:center;}
 .pp149-tools button,.pp149-join{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink,#252235);border-radius:8px;cursor:pointer;font:inherit;}
 .pp149-join{min-height:36px;padding:4px 8px;}
 .pp149-join-action{background:#A66B00;border-color:#A66B00;color:#fff;}
 .pp149-join-action:hover:not(:disabled){background:#8C5900;border-color:#8C5900;}
 .pp149-join-action:disabled{opacity:.65;cursor:wait;}
 .pp149-panel button:focus-visible{outline:2px solid #7359a4;outline-offset:2px;}
-.pp149-panel .pp149-leave{color:var(--danger,#b43a47);}
+
 .pp149-error{position:absolute;z-index:2;max-width:100%;top:100%;margin-top:4px;padding:4px 8px;border-radius:6px;background:var(--card,#fff);box-shadow:0 2px 6px #0002;color:var(--ink,#252235);font-size:.8rem;}
-@media(max-width:900px){.pp149-tile{width:min(15vw,calc(var(--pp149-h)*1.4));}.pp149-tools{grid-template-columns:repeat(2,38px);grid-auto-rows:38px;}}
-@media(max-width:650px){.pp149-tools{grid-template-columns:repeat(3,44px);grid-auto-rows:44px;}.pp149-tile small{font-size:.7rem;}}
+@media(max-width:900px){.pp149-tile{width:min(15vw,calc(var(--pp149-h)*1.4));}}
+@media(max-width:650px){.pp149-tile small{font-size:.7rem;}}
 .pp149-check{display:grid;gap:4px;min-width:0;}
 .pp149-check .pp149-join{font-size:.875rem;line-height:1.15;}
 .pp149-tile meter{display:block;width:60px;}
@@ -23,7 +23,7 @@
 .pp149-student-call .pp149-tile{width:100%;min-width:0;height:clamp(150px,22vw,260px);background:#252235;border-color:#252235;color:#fff;}
 .pp149-student-call .pp149-tile>span{color:#fff;}
 .pp149-student-call .pp149-tile small{background:#fff;color:#252235;}
-.pp149-student-call .pp149-tools{grid-template-columns:1fr;grid-auto-rows:36px;}
+.pp149-student-call .pp149-tools{grid-template-columns:36px;grid-auto-rows:36px;}
 .pp149-student-call .pp149-panel[data-video-idle]{flex-direction:column;gap:8px;}
 .pp149-placeholder{display:none;}
 .pp149-student-call .pp149-placeholder{display:grid;color:#C9B9D7;}
@@ -31,9 +31,38 @@
 .pp149-teacher-header{display:contents;}
 .pp149-teacher-header[data-video-active]{display:flex;align-items:center;flex:1 1 0;min-width:0;gap:10px;}
 .pp149-teacher-header[data-video-active]>.pp149-panel{flex:0 1 auto;margin-inline:auto;}
-.pp149-teacher-header[data-video-active] .pp149-tools{grid-template-columns:1fr;grid-auto-rows:28px;}
+.pp149-teacher-header[data-video-active] .pp149-tools{grid-template-columns:28px;grid-auto-rows:28px;}
 .pp149-teacher-header[data-video-active] .pp149-tools button{min-width:28px;min-height:28px;padding:3px;}
 .pp149-teacher-header[data-video-active]>.mb-snapshot-toolbar{flex:0 1 auto;min-width:0;}
 .pp149-teacher-header[data-video-active]>.pp-lesson-header-actions{margin-left:auto;}
-@media(max-width:700px){.pp149-teacher-header[data-video-active]{flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;}.pp149-teacher-header[data-video-active]>.pp149-panel{flex-wrap:wrap;justify-content:flex-start;margin-inline:0 auto;}.pp149-teacher-header[data-video-active] .pp149-tiles{flex:1 1 100%;}.pp149-teacher-header[data-video-active] .pp149-tools{grid-template-columns:repeat(5,30px);grid-auto-rows:30px;}}
-@media(max-width:600px){.pp149-student-call .pp149-tile{height:clamp(110px,30vw,150px);}.pp149-student-call .pp149-tools{grid-auto-rows:32px;}#student-live-material .pp149-student-call .pp149-placeholder{display:none;}}
+@media(max-width:700px){.pp149-teacher-header[data-video-active]{flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;}.pp149-teacher-header[data-video-active]>.pp149-panel{justify-content:flex-start;margin-inline:0 auto;}.pp149-teacher-header[data-video-active]>.pp149-panel[data-video-idle]{flex-wrap:wrap;}}
+@media(max-width:600px){.pp149-student-call .pp149-tile{height:clamp(110px,30vw,150px);}.pp149-student-call .pp149-tools{grid-auto-rows:32px;}}
+
+/* Shared call surface and vertical controls for both roles. */
+.pp149-panel:has(>.pp149-tools),.pp149-panel[data-video-role=student][data-video-idle]{
+ box-sizing:border-box;background:#252235;color:#fff;border-radius:12px;padding:5px;
+}
+.pp149-panel:has(>.pp149-tools){align-items:stretch;}
+.pp149-panel .pp149-tiles{position:relative;flex:1 1 auto;}
+.pp149-panel .pp149-tiles>.pp149-tile:first-child{
+ width:100%;min-width:0;height:auto;min-height:var(--pp149-h);border:0;
+}
+.pp149-panel[data-video-role=teacher]:has(>.pp149-tools){width:calc(var(--pp149-h)*1.8 + 44px);}
+.pp149-panel[data-video-role=student] .pp149-tiles>.pp149-tile:first-child{min-height:clamp(128px,16vw,240px);}
+.pp149-panel .pp149-tiles .pp149-self{
+ position:absolute;right:5px;bottom:5px;width:32%;height:34%;min-width:0;pointer-events:none;
+}
+.pp149-self small,.pp149-tiles .pp149-tile video:not([hidden])~small{display:none;}
+.pp149-panel .pp149-tools button{
+ background:transparent;border:0;box-shadow:none;padding:3px;color:#fff;border-radius:6px;
+}
+.pp149-panel .pp149-tools .pp149-eye[aria-pressed=true]{color:#c9b9d7;}
+.pp149-panel .pp149-tools .pp149-leave{color:#ffa3a9;}
+.pp149-panel .pp149-tools button:hover{background:#ffffff20;}
+.pp149-panel .pp149-tools button:active{background:#ffffff35;}
+.pp149-panel .pp149-tools button:focus-visible{outline:2px solid #fff;outline-offset:-2px;}
+.pp149-panel[data-video-role=student][data-video-idle]{padding:12px;gap:10px;}
+.pp149-panel[data-video-role=student] .pp149-placeholder{background:#37334b;border:0;color:#c9b9d7;}
+.pp149-panel[data-video-role=student] .pp149-check .pp149-join-action{background:#A66B00;border-color:#A66B00;color:#fff;font-weight:600;min-height:44px;}
+.pp149-panel[data-video-role=student] .pp149-check .pp149-join-action:hover:not(:disabled){background:#8C5900;border-color:#8C5900;}
+.pp149-panel[data-video-role=student] .pp149-check .pp149-join:not(.pp149-join-action){background:transparent;color:#fff;border-color:#ffffff40;}

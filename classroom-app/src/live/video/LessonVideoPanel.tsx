@@ -43,7 +43,7 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
  useLanguage();
  const l={video:t('video.title'),join:t('video.join'),joining:t('video.joining'),leave:t('video.leave'),mic:t('video.mic'),cam:t('video.camera'),hide:t('video.hideSelf'),show:t('video.showSelf'),fold:t('video.collapse'),unfold:t('video.expand'),peer:t('video.peer'),self:t('video.self'),failed:t('video.failed'),device:t('video.deviceUnavailable')},client=useRef<VideoClient|null>(null),generation=useRef(0);
  const [snapshot,snapshotTo]=useState<VideoSnapshot>(empty),[busy,busyTo]=useState(false),[error,errorTo]=useState<'failed'|'device'|null>(null);
- const [selfHidden,hideSelf]=useState(false),[folded,fold]=useState(false);
+ const [selfHidden,hideSelf]=useState(true),[folded,fold]=useState(false);
  const local=useRef<MediaStream|null>(null);
  const [preview,setPreview]=useState<MediaStream|null>(null);
  const check=t('video.checkDevices'),stop=t('video.stopCheck'),level=t('video.microphoneLevel');
@@ -113,12 +113,12 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
    {admit&&<button type="button" className="pp149-join pp149-join-action" disabled={busy} onClick={()=>void connect()}>{busy?l.joining:l.join}</button>}</div>:
    collapsed?<button type="button" className="pp149-join" aria-expanded="false" onClick={()=>fold(false)}><Icon kind="size"/>{l.unfold}</button>:
    <><div className="pp149-tiles">
-    {role==='teacher'&&!selfHidden&&<div className="pp149-tile"><Track track={mediaTrack(snapshot.self,'video')} video/><span>{(displayOwnName||l.self).slice(0,1)}</span><small>{displayOwnName||l.self}</small></div>}
     <div className="pp149-tile"><Track track={mediaTrack(snapshot.remote,'video')} video/><span>{participantName.slice(0,1)}</span><small>{participantName}</small></div>
+    {!selfHidden&&<div className="pp149-tile pp149-self"><Track track={mediaTrack(snapshot.self,'video')} video/><span>{(displayOwnName||l.self).slice(0,1)}</span><small>{displayOwnName||l.self}</small></div>}
    </div><div className="pp149-tools">
     <button type="button" aria-label={l.mic} title={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></button>
     <button type="button" aria-label={l.cam} title={l.cam} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></button>
-    {role==='teacher'&&<button type="button" aria-label={selfHidden?l.show:l.hide} title={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></button>}
+    <button type="button" className="pp149-eye" aria-label={selfHidden?l.show:l.hide} title={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></button>
     <button type="button" aria-label={l.fold} title={l.fold} aria-expanded="true" onClick={()=>fold(true)}><Icon kind="size"/></button>
     {!demo&&<button type="button" className="pp149-leave" aria-label={l.leave} title={l.leave} onClick={disconnect}><Icon kind="leave"/></button>}
    </div></>}

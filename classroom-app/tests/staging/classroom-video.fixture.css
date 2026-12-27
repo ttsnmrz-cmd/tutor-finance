@@ -19,6 +19,8 @@
 .lab149 .pp-lesson-breadcrumb{margin-top:5px;font-size:.88rem;}
 .lab149 .pp-lesson-breadcrumb>*{margin-inline-end:5px;}
 .lab149 .pp149-panel{--pp149-h:var(--pp149-fixture-h);justify-self:center;}
+.lab149 .pp149-tools{grid-template-columns:28px;grid-auto-rows:max(24px,calc((var(--pp149-h) - 8px)/5));gap:2px;}
+.lab149 .pp149-tools button{padding:2px;}
 .lab149-work{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:12px;margin-top:12px;}
 .lab149-work textarea{width:100%;resize:vertical;}
 .lab149-matches label{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,31%);gap:12px;padding:8px 0;border-bottom:1px solid var(--line);}
@@ -29,8 +31,6 @@
 .lab149-side{display:grid;align-content:start;gap:12px;min-width:0;}
 .lab149[data-role=student] .lab149-head-right{display:block;}
 .lab149-shell-label{padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:.92rem;}
-.lab149-student-call .pp149-tile{width:min(20vw,calc(var(--pp149-h)*1.6));}
-@media(max-width:650px){.lab149-student-call .pp149-tile{width:min(34vw,calc(var(--pp149-h)*1.6));}}
 @media(max-width:440px){.lab149 .lab149-head-right{grid-template-columns:minmax(0,1fr);}.lab149 .lab149-actions{justify-content:start;}}
 
 .lab149-notes-read{min-height:180px;max-height:min(45vh,420px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
@@ -48,12 +48,11 @@
 @media(min-width:1280px){
  .lab149[data-role=teacher]{position:relative;}
  .lab149[data-role=teacher]:has(.lab149-header .pp149-tiles) .lab149-options>div{max-width:31%;justify-content:flex-end;}
- .lab149[data-role=teacher] .lab149-header:has(.pp149-tiles) .pp-lesson-heading{grid-template-columns:minmax(0,32fr) minmax(0,68fr);min-block-size:calc(var(--pp149-fixture-h) - 32px);}
+ .lab149[data-role=teacher] .lab149-header:has(.pp149-tiles) .pp-lesson-heading{grid-template-columns:minmax(0,32fr) minmax(0,68fr);min-block-size:calc(max(128px,var(--pp149-fixture-h)) - 24px);}
  .lab149[data-role=teacher] .lab149-header:has(.pp149-tiles) .lab149-actions{grid-column:2;}
  .lab149[data-role=teacher] .lab149-header .pp149-panel:has(.pp149-tiles){
   position:absolute;z-index:3;inset-block-start:3px;inset-inline-start:52%;transform:translateX(-50%);
-  padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+  padding:5px;border-radius:11px;
   box-shadow:0 2px 6px #0001;
  }
- .lab149[data-role=teacher] .lab149-header .pp149-panel .pp149-tile{width:min(10vw,calc(var(--pp149-h)*1.5));}
 }
