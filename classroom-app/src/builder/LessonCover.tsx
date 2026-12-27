@@ -34,7 +34,7 @@ export function CoverButton({plan,scope,edit,structureRow=false}:{plan:Plan;scop
 }
 
 function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:Plan)=>void;close:()=>void}){
- const dialog=useRef<HTMLDialogElement>(null);
+ const dialog=useRef<HTMLDialogElement>(null),fileInput=useRef<HTMLInputElement>(null),uploading=useRef(false);
  const [intro,setIntro]=useState(plan.lessonCover?.intro??'');
  const [goals,setGoals]=useState(()=>Array.from({length:4},(_,i)=>plan.lessonCover?.goals?.[i]??''));
  const [image,setImage]=useState(plan.lessonCover?.image);
@@ -45,32 +45,33 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
  if(intro.trim())cover.intro=intro.trim();
  const items=goals.map(s=>s.trim()).filter(Boolean);
  if(items.length)cover.goals=items;
- if(image)cover.image={...image,alt:image.alt.trim()};
+ if(image)cover.image={...image,alt:image.alt.trim()||plan.title.trim().slice(0,160)||t('cover.image')};
  const next={...plan};
  delete next.lessonCover;delete next.lessonCoverAsset;
  if(Object.keys(cover).length)next.lessonCover=cover;
  if(image&&asset?.id===image.id)next.lessonCoverAsset=asset;
  async function upload(file:File){
-  setBusy(true);setError(false);
+  if(uploading.current)return;uploading.current=true;setBusy(true);setError(false);
   try{
    if(!file.name.trim()||file.name.length>160||/[\\/:?#\x00-\x1f]/.test(file.name)||/^\.{1,2}$/.test(file.name))throw Error();
    const entry=await uploadClassroomImage(file);
    setAsset(entry);setImage({id:entry.id,name:entry.name,alt:''});
-  }catch{setError(true);}finally{setBusy(false);}
+  }catch{setError(true);}finally{uploading.current=false;setBusy(false);}
  }
- return <dialog ref={dialog} className="mb-dialog pp-cover-dialog" aria-label={t('cover.title')} onCancel={e=>{e.preventDefault();if(!busy)close();}}>
-  <div className="mb-dialog-heading"><h2>{t('cover.preview')}</h2><button type="button" disabled={busy} aria-label={t('cover.close')} onClick={close}>×</button></div>
-  <CoverSlide plan={next} scope={scope}/>
+ return <dialog ref={dialog} className="mb-dialog pp-cover-dialog" aria-label={t('cover.title')} onCancel={e=>{if(e.target!==e.currentTarget)return;e.preventDefault();if(!busy)close();}} onPaste={e=>{const file=Array.from(e.clipboardData.items).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();e.stopPropagation();void upload(file);}}}>
+  <div className="mb-dialog-heading"><h2>{t('cover.title')}</h2><button type="button" disabled={busy} aria-label={t('cover.close')} onClick={close}>×</button></div>
   <form onSubmit={e=>{e.preventDefault();if(!busy){edit(next);close();}}}>
+   <div className="pp-cover-editor-layout"><div className="pp-cover-editor-fields">
    <p>{t('cover.hint')}</p>
    <label className="mb-field">{t('cover.intro')}<textarea maxLength={300} value={intro} onChange={e=>setIntro(e.target.value)}/></label>
    <fieldset disabled={busy}><legend>{t('cover.goals')}</legend>
-   {goals.map((value,i)=><input key={i} aria-label={t('cover.goals')+' '+(i+1)} value={value} maxLength={120} onChange={e=>setGoals(goals.map((s,j)=>i===j?e.target.value:s))}/>)}</fieldset>
-   <label className="mb-field">{t('cover.image')}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label>
+   {goals.map((value,i)=><textarea rows={2} key={i} aria-label={t('cover.goals')+' '+(i+1)} value={value} maxLength={120} onChange={e=>setGoals(goals.map((s,j)=>i===j?e.target.value:s))}/>)}</fieldset>
+   <div className="mb-field"><span>{t('cover.image')}</span><input ref={fileInput} hidden type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/><button className="pp-cover-image-select" type="button" disabled={busy} onClick={()=>fileInput.current?.click()}>{t('cover.imagePaste')}</button>{image&&<small>{image.name}</small>}</div>
    {image&&!asset&&<p role="status">{t('exchange.warning.missingMedia')} · {image.name}</p>}
    {error&&<p role="alert">{t('cover.failed')}</p>}
-   {image&&<><label className="mb-field">{t('cover.alt')}<input maxLength={160} required pattern=".*\S.*" value={image.alt} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
+   {image&&<><label className="mb-field">{t('cover.alt')}<input maxLength={160} value={image.alt} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
     <button type="button" disabled={busy} onClick={()=>{setImage(undefined);setAsset(undefined);}}>{t('cover.clear')}</button></>}
+   </div><section className="pp-cover-editor-preview" aria-label={t('cover.preview')}><h3>{t('cover.preview')}</h3><CoverSlide plan={next} scope={scope}/></section></div>
    <div className="mb-dialog-actions">
     <button type="button" disabled={busy} onClick={()=>{setIntro('');setGoals(goals.map(()=>''));setImage(undefined);setAsset(undefined);}}>{t('cover.remove')}</button>
     <button type="button" disabled={busy} onClick={close}>{t('cover.cancel')}</button>

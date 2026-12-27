@@ -16,8 +16,8 @@ const paths:Record<BuilderExerciseType|'group',string>={
  free_columns:'M3 3h7v18H3z M14 3h7v18h-7z M6 12h12 M15 9l3 3-3 3',
  gaps:'M2 12h4 M9 8h6v8H9z M18 12h4',
  gallery:'M3 4h18v16H3z M7 8h.1 M3 17l6-6 4 4 3-3 5 5',
- image_gap:'M3 4h18v16H3z M3 15l6-6 3 3 M13 13h5v4h-5z',
- image_labeling:'M3 4h14v16H3z M3 16l5-5 3 3 M12 9h9v5h-9z',
+ image_gap:'M3 4h18v16H3z M6 16h12v-5H6z M9 13h.1 M12 13h.1 M15 13h.1 M9 8h.1',
+ image_labeling:'M3 4h18v16H3z M6 16l4-4 3 3 M13 7v7l2-2 2 4 2-1-2-4h3z',
  inline_choice:'M3 5h18v14H3z M7 15l3-6 3 6 M8 13h4 M16 10l2 3 2-3',
  matching:'M3 5h5 M3 12h5 M3 19h5 M16 5h5 M16 12h5 M16 19h5 M8 5l8 14 M8 12l8-7 M8 19l8-7',
  video:'M3 5h18v14H3z M10 9l5 3-5 3z',
@@ -41,7 +41,7 @@ export function ExerciseTypeSelect({options,value,onChange}:{options:ExerciseTyp
  return <div className="mb-exercise-type-picker">
   <BuilderDropdown group={{label:t('games.group'),types:gameTypes,icon:<TypeIcon type="group"/>}} label={t('exercise.type')+': '+selected} value={value} onChange={onChange}
    triggerClass="mb-exercise-type-select" menuClass="mb-exercise-type-menu" minWidth={250}
-   options={options.map(o=>({type:o.type,label:localizedExerciseType(o.label),icon:<TypeIcon type={o.type}/>}))}>
+   options={options.map(o=>({type:o.type,label:localizedExerciseType(o.label),icon:<TypeIcon type={o.type}/>,description:o.type==='image_gap'?t('exerciseType.imageGapDescription'):o.type==='image_labeling'?t('exerciseType.imageLabelingDescription'):undefined}))}>
    <TypeIcon type={value}/><span>{selected}</span><DropdownChevron/>
   </BuilderDropdown>
  </div>;
