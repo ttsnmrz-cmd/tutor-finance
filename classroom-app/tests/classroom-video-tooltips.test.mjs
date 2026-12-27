@@ -10,7 +10,7 @@ function fixture(role,theme,viewportWidth){
  const events=new Map(),windowEvents=new Map(),nodes=[];
  class Element{
   constructor(rect,attributes={}){this.rect=rect;this.attrs=new Map(Object.entries(attributes));this.style={};this.dataset={};this.isConnected=true;this.textContent='';}
-  closest(selector){if(this.kind!=='button')return null;if(selector==='.mb-mark-actions')return null;return this;}
+  closest(selector){if(this.kind!=='button')return null;if(selector.split(',').includes('.mb-mark-actions'))return this.kind==='button'&&this.isGap&&selector.includes('.mb-preview-gap')?this:null;return this;}
   getBoundingClientRect(){return this.rect;}
   getAttribute(k){return this.attrs.get(k)??null;}
   setAttribute(k,v){this.attrs.set(k,v);}
@@ -68,4 +68,27 @@ test('Classroom check/reset and sorting tokens use shared control corners; panel
  const source=read('../src/builder/preview-layout.css');
  assert.match(source,/Classroom exercise actions and sortable answer tiles[\s\S]*?not\(\[data-homework-mode="true"\]\)[\s\S]*?\.mb-columns-preview \.mb-column-token\{\s*border-radius:var\(--pp-control-radius,8px\)!important/);
  assert.match(source,/\.mb-column-target\{padding:8px;border-radius:12px/);
+});
+
+test('word-bank answer gaps never open generic tooltips, even via their accessible labels',()=>{
+ for(const theme of ['light','dark'])for(const role of ['teacher','student']){
+  const f=fixture(role,theme,1440),gap=f.makeButton(170,'Место для ответа 1');gap.isGap=true;delete gap.dataset.ppControlTooltip;
+  f.events.get('pointerover')({target:gap});assert.equal(f.nodes.length,0);
+  f.events.get('focusin')({target:gap});assert.equal(f.nodes.length,0);
+  assert.equal(gap.getAttribute('aria-label'),'Место для ответа 1');
+  f.dispose();
+ }
+});
+test('notes transcription label is localized and the speech icon has viewport clearance',()=>{
+ const source=read('../src/builder/PreviewWorkspaceTools.tsx');
+ assert.match(source,/aria-label=\{t\('format.transcription'\)\} title=\{t\('format.transcription'\)\}/);
+ assert.equal(JSON.parse(read('../../localization/ru.json'))['format.transcription'],'Транскрипция');
+ assert.match(read('../src/builder/TeacherPrompts.tsx'),/viewBox="-2 -2 28 28"/);
+});
+test('drag ghost uses themed fill and keeps its border inside the captured image',()=>{
+ const source=read('../src/builder/dragFeedback.ts');
+ assert.match(source,/dataset.theme==='dark'\?'#514160':'#EEE6F8'/);
+ assert.match(source,/boxShadow:'inset 0 0 0 1px #9277b5'/);
+ assert.match(source,/setDragImage\(el,/);
+ assert.match(read('../src/builder/preview-layout.css'),/>h2\.mb-preview-instruction\{margin-block-end:10px!important;\}/);
 });

@@ -1051,6 +1051,7 @@ try{
   const bitmap=ghost.querySelector('canvas'),sourceBox=word.getBoundingClientRect(),ghostBox=ghost.getBoundingClientRect();
   check(bitmap instanceof HTMLCanvasElement&&bitmap.width>0&&bitmap.height>0&&!ghost.textContent&&Math.abs(ghostBox.width-sourceBox.width)<1&&Math.abs(ghostBox.height-sourceBox.height)<1,'touch feedback must be a fixed-size bitmap with no autosizable text nodes');
   check(bitmap.getContext('2d').getImageData(0,0,bitmap.width,bitmap.height).data.some((v,i)=>i%4===3&&v>0),'touch drag bitmap must contain the rendered label');
+  check(getComputedStyle(ghost).boxShadow.includes('inset') && ['rgb(238, 230, 248)','rgb(81, 65, 96)'].includes(getComputedStyle(ghost).backgroundColor),'drag preview must have a continuous inset outline and themed lilac fill');
   check(!word.draggable,'touch must not start a second native drag preview');
   flushSync(()=>dragPointer('pointermove',80,75));
   check(ghost.querySelector('canvas')===bitmap&&Math.abs(ghost.getBoundingClientRect().width-ghostBox.width)<1,'touch feedback must not be re-rasterized or resized during movement');

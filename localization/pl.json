@@ -818,6 +818,7 @@
   "format.toolbar": "Formatowanie tekstu",
   "format.underline": "Podkreślenie",
   "format.bulletedList": "Lista punktowana",
+  "format.transcription": "Transkrypcja",
   "notebook.closeSelection": "Zamknąć bez dodawania zaznaczonego tekstu?",
   "notebook.copyUnavailable": "Kopiowanie jest niedostępne. Zaznacz tekst, aby skopiować go ręcznie.",
   "common.saved": "Zapisano",

@@ -818,6 +818,7 @@
   "format.toolbar": "Text formatting",
   "format.underline": "Underline",
   "format.bulletedList": "Bulleted list",
+  "format.transcription": "Transcription",
   "notebook.closeSelection": "Close without adding the selected text?",
   "notebook.copyUnavailable": "Copy unavailable. Select the text to copy it.",
   "common.saved": "Saved",

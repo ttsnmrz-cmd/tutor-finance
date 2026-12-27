@@ -818,6 +818,7 @@
   "format.toolbar": "Форматирование текста",
   "format.underline": "Подчёркнутый",
   "format.bulletedList": "Маркированный список",
+  "format.transcription": "Транскрипция",
   "notebook.closeSelection": "Закрыть, не добавив выделенный текст?",
   "notebook.copyUnavailable": "Копирование недоступно. Выделите и скопируйте текст вручную.",
   "common.saved": "Сохранено",

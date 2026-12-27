@@ -19,7 +19,7 @@ export function installClassroomTooltips(){
  let active:HTMLElement|null=null, title:string|null=null, temporaryLabel=false, tip:HTMLDivElement|null=null, dismissed=false;
  const find=(target:EventTarget|null)=>{
   const button=target instanceof Element?target.closest<HTMLElement>(control):null;
-  return button?.closest(scope)&&!button.closest('.mb-mark-actions')?button:null;
+  return button?.closest(scope)&&!button.closest('.mb-mark-actions,.mb-preview-gap')?button:null;
  };
  const hide=()=>{tip?.remove();tip=null;};
  const restore=()=>{
