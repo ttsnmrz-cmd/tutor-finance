@@ -85,3 +85,15 @@ Teacher Classroom, Builder and Preview share the global ProfiProfit shell. Lesso
 The A/B game with `spotDifferences: true` uses the ordinary placements map, with a null zone and percentage coordinates from the rendered image. Display the placement index plus one. Removing a mark deletes only its key and stops click propagation. Use the next number after the highest visible mark, reusing holes only at the bank limit. There is no score or Check action. Both halves belong to one image.
 ### Word Puzzle
 LessonPuzzlePreview renders the shared WordPuzzle component one card at a time. Each zero-based typed answer unit stores letters, entry order and Check state. Both roles derive feedback from the lesson snapshot. Author Preview caches attempts per workspace in session storage. Live lessons use the shared answer queue, independent of temporary Fillers rounds.
+
+## Слайд 0 и ожидание · №150 · кандидат для staging
+
+[Карточка №150](https://trello.com/c/RCLHCTKs) · [контракт Exchange](../full-lesson-import-export.md) · [SQL для изолированного стенда](../../legacy/supabase/drafts/20261227_pp150_lesson_cover.sql).
+
+В настройках Builder преподаватель редактирует заставку и видит её глазами ученика. В Preview и начатом Classroom кнопка обложки и переход назад с первого упражнения показывают локальный слайд 0. Возврат сохраняет выбранное упражнение. Обложка не участвует в списке шагов, подсчёте баллов и отправке позиции. Отдельного времени на неё нет.
+
+В календаре «Назначить без старта» вызывает prepare_calendar_live_session и сохраняет снимок для конкретного занятия. Повторное назначение возможно только в состоянии ready. Явное «Начать урок» вызывает start_calendar_live_session. Для №149 и №150 сервер подтверждает начало по active с заполненным started_at. Вход, перезагрузка, календарное время и действия с устройствами не запускают урок.
+
+Ученик входит из календаря по личной ссылке. get_secure_student_lesson_cover проверяет токен, преподавателя, занятие и участников. До старта разрешены название, уровень, длительность и поля обложки. Без назначения видна только надпись ожидания. Для изображения student-material-image получает путь из закрытой функции pp150_cover_image_path. Клиент передаёт токен, идентификатор занятия и cover=true. Внешний путь не принимается.
+
+Проверка на стенде требует согласованного развёртывания SQL, функции выдачи изображений и сборки Classroom с синхронизированными legacy-ресурсами. Сначала проверить на синтетических ролях запрет чтения полных материалов, заметок, прогресса и вложений до старта, включая условные RPC и повторное подключение. Дальше проверить назначение, замену, старт, отмену и историю. SQL прерывается при несовпадении ожидаемых определений. Не применять к продакшену в рамках этой проверки.
