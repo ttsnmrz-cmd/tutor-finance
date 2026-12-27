@@ -527,18 +527,18 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
   if(!compactTeacherHeader||(serverEnabled&&!hydrated))return;
   const workspace=workspaceRef.current,header=document.querySelector<HTMLElement>('#teacher-app #teacher-header');
   if(!workspace||!header)return;
-  const media=window.matchMedia('(min-width:1280px)');
+  const media=window.matchMedia('(min-width:1000px)');
   const slot=document.createElement('div');slot.className='pp-classroom-header-content';
   const measure=()=>{
    const card=workspace.querySelector<HTMLElement>(':scope > .mb-student-card');
    const width=card?.getBoundingClientRect().width??0;
-   if(media.matches&&width>=780){
+   if(media.matches&&width>=620){
     if(!slot.isConnected)header.append(slot);
     header.dataset.ppUnifiedClassroom='true';setUnifiedHeader(slot);
     header.style.setProperty('--pp-classroom-main-width',width+'px');
     workspace.style.setProperty('--pp-classroom-header-offset',Math.max(0,workspace.getBoundingClientRect().top-header.getBoundingClientRect().top)+'px');
    }else{
-    delete header.dataset.ppUnifiedClassroom;setUnifiedHeader(null);
+    delete header.dataset.ppUnifiedClassroom;setUnifiedHeader(null);slot.remove();
     header.style.removeProperty('--pp-classroom-main-width');workspace.style.removeProperty('--pp-classroom-header-offset');
    }
   };

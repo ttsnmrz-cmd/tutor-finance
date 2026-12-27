@@ -41,3 +41,10 @@ test('existing navigation stays in exercise, teacher video in notes rail, studen
  assert.match(effect,/if\(!compactTeacherHeader\|\|\(serverEnabled&&!hydrated\)\)return;/);
  assert.match(effect,/\[compactTeacherHeader,serverEnabled,hydrated\]/);
  });
+
+test('desktop layout accommodates typical browser zoom and uses the same breakpoint in CSS and JS',()=>{
+ const preview=read('../src/builder/ExercisePreview.tsx'), css=read('../src/builder/preview-layout.css');
+ assert.match(preview,/matchMedia\('\(min-width:1000px\)'\)/);
+ assert.match(preview,/media.matches&&width>=620/);
+ assert.match(css,/@media\(min-width:1000px\)\{\s*html\[data-theme\] #teacher-app #teacher-header\[data-pp-unified-classroom\]/);
+});

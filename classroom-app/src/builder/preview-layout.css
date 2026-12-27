@@ -1502,7 +1502,7 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
 
 /* One desktop teacher header; original shell buttons and original React
    actions share the same grid. No lesson navigation is moved into it. */
-@media(min-width:1280px){
+@media(min-width:1000px){
  html[data-theme] #teacher-app #teacher-header[data-pp-unified-classroom]{
   --pp-header-left:250px;display:grid!important;
   grid-template-columns:var(--pp-header-left) minmax(0,1fr) auto!important;
@@ -1526,6 +1526,7 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
   grid-row:1;grid-column:2;min-width:0!important;margin:0!important;padding:0!important;width:100%!important;
  }
  #teacher-header[data-pp-unified-classroom] .pp-lesson-heading-copy{min-width:0;}
+ #teacher-header[data-pp-unified-classroom] .pp-lesson-heading-copy>h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
  #teacher-header[data-pp-unified-classroom] .pp149-teacher-header:empty{display:none!important;}
  #teacher-header[data-pp-unified-classroom] .pp-unified-header-inner>.mb-preview-top>.mb-preview-tools-row{
   grid-row:2;grid-column:1;justify-content:flex-start!important;flex-wrap:nowrap!important;width:100%!important;gap:5px!important;
@@ -1538,11 +1539,18 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
  #teacher-header[data-pp-unified-classroom] .mb-notes-mobile-toggle{display:none!important;}
  #teacher-header[data-pp-unified-classroom] .mb-snapshot-readonly-inline{max-width:90px;white-space:normal;}
  #teacher-header[data-pp-unified-classroom] .pp-classroom-live-actions{
-  grid-row:2;grid-column:2/4;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap;
+  grid-row:2;grid-column:2/4;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:nowrap;
  }
  #teacher-header[data-pp-unified-classroom] .pp-classroom-live-actions>.mb-snapshot-toolbar{flex:0 1 auto!important;min-width:0!important;padding:0!important;margin:0!important;gap:6px!important;}
  #teacher-header[data-pp-unified-classroom] .mb-teacher-prompts-popover{left:0!important;right:auto!important;}
  .mb-preview-workspace[data-unified-classroom]>.pp-teacher-video-rail{margin-block-start:calc(-1 * var(--pp-classroom-header-offset,0px));}
+ /* Keep the same two rows at typical laptop widths and browser zoom. */
+ @media(max-width:1279px){
+  html[data-theme] #teacher-app #teacher-header[data-pp-unified-classroom]{--pp-header-left:236px;column-gap:8px!important;padding-inline:12px!important;}
+  #teacher-header[data-pp-unified-classroom]::after{inset-inline-start:calc(12px + var(--pp-header-left) + 2px);}
+  #teacher-header[data-pp-unified-classroom] .pp-classroom-live-actions{gap:4px;font-size:12px;}
+  #teacher-header[data-pp-unified-classroom] .pp-classroom-live-actions button{padding-inline:7px!important;font-size:12px;}
+ }
 }
 /* Retain a single mounted call while the responsive layout changes. The
    same existing width handle now measures the whole video/notes rail. */
