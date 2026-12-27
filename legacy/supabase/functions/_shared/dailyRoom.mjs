@@ -1,5 +1,13 @@
 const roomNamePattern = /^pp149-[a-f0-9]{32}$/;
 
+const maxRoomSeconds = 70 * 60;
+
+export function dailyRoomSeconds(configured, allowedLesson) {
+  const seconds = Number(configured);
+  if (allowedLesson || !Number.isSafeInteger(seconds) || seconds < 600) return maxRoomSeconds;
+  return Math.min(seconds, maxRoomSeconds);
+}
+
 export function createDailyProvider({apiKey, fetchImpl = fetch}) {
   if (!apiKey) throw new Error('Daily is unavailable');
 

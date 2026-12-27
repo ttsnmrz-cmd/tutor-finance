@@ -4,6 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+const roomLifetimeMs=70*60*1000;
+
 const mockProvider={
  ticket:role=>({url:'https://mock.daily.co/test',token:'mock-'+role}),
  end:()=>{}
@@ -21,8 +23,8 @@ export function lesson({start,now=Date.now,provider,notify=()=>{}}){
   if(cmd==='join'){
    if(!provider||phase!=='active'||now()<start-300000)throw Error('Closed');
    if(!expires){
-    expires=now()+600000;
-    timer=setTimeout(()=>{if(now()>=expires)void closeProvider().catch(()=>{});},600000);
+    expires=now()+roomLifetimeMs;
+    timer=setTimeout(()=>{if(now()>=expires)void closeProvider().catch(()=>{});},roomLifetimeMs);
     timer.unref?.();
     notify();
    }

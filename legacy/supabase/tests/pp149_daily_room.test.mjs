@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createDailyProvider} from '../functions/_shared/dailyRoom.mjs';
+import {createDailyProvider, dailyRoomSeconds} from '../functions/_shared/dailyRoom.mjs';
+
+test('pilot and default calls last 70 minutes, independent of the two-minute admission token', () => {
+  assert.equal(dailyRoomSeconds(undefined, '48'), 4200);
+  assert.equal(dailyRoomSeconds('600', '48'), 4200);
+  assert.equal(dailyRoomSeconds(undefined), 4200);
+  assert.equal(dailyRoomSeconds('14400'), 4200);
+  assert.equal(dailyRoomSeconds('1800'), 1800);
+});
 
 const name = 'pp149-' + 'a'.repeat(32);
 const url = 'https://test.daily.co/' + name;

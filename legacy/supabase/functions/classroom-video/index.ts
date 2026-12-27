@@ -1,5 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-import {createDailyProvider} from '../_shared/dailyRoom.mjs';
+import {createDailyProvider, dailyRoomSeconds} from '../_shared/dailyRoom.mjs';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -53,8 +53,7 @@ Deno.serve(async (req) => {
     }
     const allowedLesson = Deno.env.get('PP149_VIDEO_LESSON_ID');
     if (allowedLesson && String(lessonId) !== allowedLesson) return denied();
-    const configuredSeconds = Number(Deno.env.get('PP149_VIDEO_ROOM_SECONDS'));
-    const roomSeconds = Number.isSafeInteger(configuredSeconds) && !allowedLesson ? configuredSeconds : 600;
+    const roomSeconds = dailyRoomSeconds(Deno.env.get('PP149_VIDEO_ROOM_SECONDS'), allowedLesson);
     let teacherId = null;
     if (!accessToken) {
       const bearer = req.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
