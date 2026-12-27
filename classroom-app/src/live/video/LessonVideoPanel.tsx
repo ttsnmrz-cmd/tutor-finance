@@ -1,4 +1,5 @@
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type ButtonHTMLAttributes} from 'react';
+import {createPortal} from 'react-dom';
 import {applyVideoBackground,callSnapshot,dailyCallOptions,getDaily,initialCallOptions,mediaTrack,microphoneSettings,type VideoBackground,type VideoClient,type VideoSnapshot} from './dailyVideo';
 import {t,useLanguage} from '../../i18n';
 import './lesson-video.css';
@@ -31,11 +32,34 @@ const paths={
  leave:'M3 14c4-5 14-5 18 0l-2 4-5-1v-3h-4v3l-5 1z',
  check:'M2 5h14v11H2z M16 9l5-3v9l-5-3 M7 11l2 2 4-5 M6 20h6 M9 16v4',
  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M10 2h4l.7 3 2 .9 2.7-1.6 2 3.4-2.1 2.3v2l2.1 2.3-2 3.4-2.7-1.6-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.6-2-3.4 2.1-2.3v-2L2.6 7.7l2-3.4 2.7 1.6 2-.9z',
- join:'M3 14c4-5 14-5 18 0l-2 4-5-1v-3h-4v3l-5 1z M12 2v5 M9 5l3 3 3-3',
+ join:'M21 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 3.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
  person:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 22a8 8 0 0 1 16 0',
 };
 function Icon({kind,off=false}:{kind:keyof typeof paths;off?:boolean}){
  return <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]}/>{off&&<path d="M3 3l18 18"/>}</svg>;
+}
+function VideoTooltipButton({children,'aria-label':label,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{children:ReactNode;'aria-label':string}){
+ const [style,setStyle]=useState<CSSProperties|null>(null);
+ const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const hide=()=>{clearTimeout(timer.current);setStyle(null);};
+ const scheduleHide=()=>{clearTimeout(timer.current);timer.current=setTimeout(()=>setStyle(null),120);};
+ const show=(button:HTMLButtonElement)=>{
+  clearTimeout(timer.current);
+  const rect=button.getBoundingClientRect();
+  const width=Math.min(220,innerWidth-16);
+  setStyle(rect.left>=width+16
+   ?{right:innerWidth-rect.left+8,top:Math.max(36,Math.min(innerHeight-36,rect.top+rect.height/2)),transform:'translateY(-50%)'}
+   :{left:Math.max(8,Math.min(innerWidth-width-8,rect.right-width)),...(rect.bottom+76<innerHeight?{top:rect.bottom+8}:{bottom:innerHeight-rect.top+8})});
+ };
+ useEffect(()=>{
+  if(!style)return;
+  const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')hide();};
+  window.addEventListener('keydown',onKey);window.addEventListener('resize',hide);window.addEventListener('scroll',hide,true);
+  return()=>{window.removeEventListener('keydown',onKey);window.removeEventListener('resize',hide);window.removeEventListener('scroll',hide,true);};
+ },[style]);
+ useEffect(()=>()=>clearTimeout(timer.current),[]);
+ return <><button {...props} aria-label={label} onMouseEnter={e=>show(e.currentTarget)} onMouseLeave={scheduleHide} onFocus={e=>show(e.currentTarget)} onBlur={hide} onClick={e=>{hide();props.onClick?.(e);}}>{children}</button>
+ {style&&createPortal(<div role="tooltip" className="mb-mark-tooltip pp149-video-tooltip" style={style} onMouseEnter={()=>clearTimeout(timer.current)} onMouseLeave={hide}>{label}</div>,document.body)}</>;
 }
 function Track({track,video}:{track?:MediaStreamTrack;video?:boolean}){
  const ref=useRef<HTMLMediaElement|null>(null);
@@ -161,20 +185,20 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
   {!active&&!preview&&<LessonVideoPlaceholder/>}
   {!active&&preview&&<div className="pp149-tile"><Track track={preview.getVideoTracks()[0]} video/><small><Level stream={preview} label={level}/></small></div>}
   {!active?<div className="pp149-check">
-   <button type="button" className="pp149-join" aria-label={preview?stop:check} title={preview?stop:check} aria-pressed={!!preview} disabled={busy} onClick={()=>void checkDevices()}><Icon kind="check" off={!!preview}/></button>
-   <button type="button" className="pp149-join" aria-label={t('video.settings')} title={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} disabled={busy} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></button>
-   {admit&&<button type="button" className="pp149-join pp149-join-action" aria-label={busy?l.joining:l.join} title={busy?l.joining:l.join} disabled={busy} onClick={()=>void connect()}><Icon kind="join"/></button>}</div>:
+   <VideoTooltipButton type="button" className="pp149-join" aria-label={preview?stop:check} aria-pressed={!!preview} disabled={busy} onClick={()=>void checkDevices()}><Icon kind="check" off={!!preview}/></VideoTooltipButton>
+   <VideoTooltipButton type="button" className="pp149-join" aria-label={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} disabled={busy} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></VideoTooltipButton>
+   {admit&&<VideoTooltipButton type="button" className="pp149-join pp149-join-action" aria-label={busy?l.joining:l.join} disabled={busy} onClick={()=>void connect()}><Icon kind="join"/></VideoTooltipButton>}</div>:
    collapsed?<button type="button" className="pp149-join" aria-expanded="false" onClick={()=>fold(false)}><Icon kind="size"/>{l.unfold}</button>:
    <><div className="pp149-tiles">
     <div className="pp149-tile"><Track track={mediaTrack(snapshot.remote,'video')} video/><span>{participantName.slice(0,1)}</span><small>{participantName}</small></div>
     {!selfHidden&&<div className="pp149-tile pp149-self"><Track track={mediaTrack(snapshot.self,'video')} video/><span>{(displayOwnName||l.self).slice(0,1)}</span><small>{displayOwnName||l.self}</small></div>}
    </div><div className="pp149-tools">
-    <button type="button" aria-label={l.mic} title={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></button>
-    <button type="button" aria-label={l.cam} title={l.cam} disabled={backgroundBusy} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></button>
-    <button type="button" aria-label={t('video.settings')} title={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></button>
-    <button type="button" className="pp149-eye" aria-label={selfHidden?l.show:l.hide} title={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></button>
-    <button type="button" aria-label={l.fold} title={l.fold} aria-expanded="true" onClick={()=>{fold(true);setSettingsOpen(false);}}><Icon kind="size"/></button>
-    {!demo&&<button type="button" className="pp149-leave" aria-label={l.leave} title={l.leave} onClick={disconnect}><Icon kind="leave"/></button>}
+    <VideoTooltipButton type="button" aria-label={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></VideoTooltipButton>
+    <VideoTooltipButton type="button" aria-label={l.cam} disabled={backgroundBusy} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></VideoTooltipButton>
+    <VideoTooltipButton type="button" aria-label={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></VideoTooltipButton>
+    <VideoTooltipButton type="button" className="pp149-eye" aria-label={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></VideoTooltipButton>
+    <VideoTooltipButton type="button" aria-label={l.fold} aria-expanded="true" onClick={()=>{fold(true);setSettingsOpen(false);}}><Icon kind="size"/></VideoTooltipButton>
+    {!demo&&<VideoTooltipButton type="button" className="pp149-leave" aria-label={l.leave} onClick={disconnect}><Icon kind="leave"/></VideoTooltipButton>}
    </div></>}
   {settingsOpen&&<div id={settingsId} className="pp149-settings" role="group" aria-label={t('video.settings')}>
    <strong>{t('video.background')}</strong>

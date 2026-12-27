@@ -91,3 +91,17 @@ test('pre-call settings and join are accessible icon buttons; no admission on ba
  const settings=panel.slice(panel.indexOf('async function chooseBackground'),panel.indexOf('const local='));
  assert.doesNotMatch(settings,/admit\(|getUserMedia|createCallObject/);
 });
+
+test('compact student tools, stacked desktop brand, green join and themed left-facing video tooltips',()=>{
+ const tools=read('../src/builder/PreviewWorkspaceTools.tsx'), css=read('../src/builder/preview-layout.css'), legacy=read('../../legacy/css/classroom-redesign.css'), panel=read('../src/live/video/LessonVideoPanel.tsx'), video=read('../src/live/video/lesson-video.css');
+ assert.match(tools,/function VocabularyIcon.*M6 3h14v18/);
+ assert.match(tools,/aria-label=\{label\} onClick/);
+ assert.match(css,/\.app-header-brand\{\s*grid-row:1\/3;grid-column:2;[^\n]*flex-direction:column!important/);
+ assert.match(legacy,/\.mb-preview-vocabulary-button,\.mb-preview-notebook-button\)\{\s*box-sizing:border-box!important;display:inline-flex!important;[^}]*width:36px!important/);
+ assert.match(video,/pp149-join-action\{background:#237a48/);
+ assert.match(panel,/function VideoTooltipButton/);
+ assert.match(panel,/right:innerWidth-rect.left\+8/);
+ assert.match(panel,/createPortal\(<div role="tooltip"/);
+ assert.doesNotMatch(panel,/title=\{/);
+ assert.match(video,/html\[data-theme="dark"\] \.pp149-panel\{\s*--pp-video-surface:var\(--pp-dark-surface/);
+});

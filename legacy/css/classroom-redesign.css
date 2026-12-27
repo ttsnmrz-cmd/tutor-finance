@@ -3224,3 +3224,12 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
  }
  #student-live-material[data-compact-student-live] .pp-lesson-heading [data-pp-live-actions]{flex:none;flex-wrap:nowrap;justify-content:flex-end}
 }
+
+/* Compact student Classroom tools; homework and notebook status remain unchanged. */
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;
+ flex:0 0 36px!important;padding:0!important;gap:0!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>span{display:none!important;}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>svg{width:22px!important;height:22px!important;flex:0 0 22px!important;}
