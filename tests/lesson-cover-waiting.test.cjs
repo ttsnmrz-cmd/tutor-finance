@@ -71,3 +71,18 @@ test('The teacher can assign without starting, and start without reassigning',as
  await confirm(true);assert.deepEqual(calls,['prepare_calendar_live_session']);
  await confirm();assert.deepEqual(calls,['prepare_calendar_live_session','start_calendar_live_session','launch']);
 });
+
+test('Preview Start lesson survives scheduled start and prefers ongoing over upcoming',()=>{
+ const source=fs.readFileSync(require.resolve('../legacy/js/calendar-live-entry.js'),'utf8');
+ const fn=source.slice(source.indexOf('function scheduled('),source.indexOf('window.openCalendarLivePicker=async'));
+ const now=Date.parse('2026-12-28T10:00:00Z'),calls=[];
+ const current={id:1,date:'2026-12-28',start:now-600000,duration:30,status:'pending',student:'Current'};
+ const future={id:2,date:'2026-12-28',start:now+300000,duration:30,status:'scheduled',student:'Next'};
+ const env={window:{openCalendarLivePicker:(...args)=>calls.push(args)},Date:class extends Date{static now(){return now;}},lessons:[future,current],groups:[],lessonTimestamp:row=>row.start,lessonTitle:row=>row.student,lessonDateTimeInTimezone:()=>({time:'10:00'}),getTeacherTimezone:()=> 'UTC',tr:x=>x};
+ const lookup=new Function(...Object.keys(env),fn+';return window.ppUpcomingLesson')(...Object.values(env));
+ const active=lookup('material');assert.match(active.label,/Current/);assert.equal(active.delay,1200001);active.open();assert.equal(calls[0][1].id,1);assert.equal(calls[0][1].materialId,'material');
+ current.duration=10;assert.match(lookup('material').label,/Next/);
+ future.start=now+11*60000;assert.equal(lookup('material').label,undefined);
+ current.duration=30;current.status='cancelled_free';assert.equal(lookup('material').label,undefined);
+ current.status='pending';current.start=now;assert.match(lookup('material').label,/Current/);
+});

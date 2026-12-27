@@ -72,3 +72,12 @@ test('mark persistence status and hover hints are independent of workspace flow'
  assert.match(tools,/aria-label=\{label\} onMouseEnter=\{e=>showMarkTooltip/);
  assert.match(css,/\.mb-mark-tooltip\{position:fixed.*pointer-events:none/);
 });
+
+test('unified rail uses centered brand divider, neutral material action and themed video controls',()=>{
+ const css=read('../src/builder/preview-layout.css'),video=read('../src/live/video/lesson-video.css');
+ assert.match(css,/grid-template-columns:36px max-content minmax\(0,1fr\)/);
+ assert.match(css,/::after\{\s*content:"";position:static;grid-row:1\/3;grid-column:2/);
+ assert.match(css,/\.mb-snapshot-toolbar button\.mb-snapshot-change\{\s*border:1px solid var\(--pp-shell-border/);
+ assert.match(video,/--pp-video-surface:var\(--pp-classroom-surface/);
+ assert.match(video,/background:var\(--pp-video-surface\);color:var\(--pp-video-ink\)/);
+});

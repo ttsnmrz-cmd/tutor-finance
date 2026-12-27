@@ -89,3 +89,32 @@ html[data-theme=dark] .pp149-video-placeholder img{filter:brightness(1.8)}
 .pp149-student-rail>.pp149-student-call>.pp149-video-placeholder{min-height:110px;padding:8px;}
 .pp149-student-rail>.pp149-student-call>.pp149-video-placeholder img{max-height:88px;}
 .pp149-student-call .pp149-panel[data-video-role=student] .pp149-tiles{min-height:0;}
+
+/* Camera controls belong to the same neutral theme as the lesson rail.
+   Keep the actual stream untouched and use semantic UI colors for camera-off tiles. */
+.pp149-panel{
+ --pp-video-surface:var(--pp-classroom-surface,var(--pp-raised,#fff));
+ --pp-video-tile:var(--pp-surface,var(--soft,#f4f5f7));
+ --pp-video-ink:var(--text-color,var(--ink,#1f242d));
+ --pp-video-border:var(--pp-shell-border,var(--line,#dadce3));
+}
+.pp149-panel:has(>.pp149-tools),.pp149-panel[data-video-role=student][data-video-idle],.pp-teacher-video-rail .pp149-panel[data-video-idle]{
+ background:var(--pp-video-surface);color:var(--pp-video-ink);border:1px solid var(--pp-video-border);border-radius:12px;
+}
+.pp149-panel[data-video-role=student] .pp149-tile,.pp149-panel[data-video-role=teacher] .pp149-tile{
+ background:var(--pp-video-tile);color:var(--pp-video-ink);border-color:var(--pp-video-border);
+}
+.pp149-panel[data-video-role] .pp149-tile>span{color:var(--pp-video-ink);}
+.pp149-panel[data-video-role] .pp149-tile small{background:var(--pp-raised,var(--card,#fff));color:var(--pp-video-ink);}
+.pp149-panel .pp149-tools button{color:var(--pp-video-ink);}
+.pp149-panel .pp149-tools .pp149-eye[aria-pressed=true]{color:var(--purple,#4e2a84);}
+.pp149-panel .pp149-tools .pp149-leave{color:#c53d48;}
+html[data-theme=dark] .pp149-panel .pp149-tools .pp149-leave{color:#ffa3a9;}
+.pp149-panel .pp149-tools button:hover,.pp149-panel .pp149-tools button:active{background:var(--pp-video-tile);}
+.pp149-panel .pp149-tools button:focus-visible{outline:2px solid var(--purple,#7359a4);}
+.pp149-panel[data-video-role=student] .pp149-check .pp149-join:not(.pp149-join-action),.pp149-panel .pp149-check .pp149-join:not(.pp149-join-action){
+ background:var(--pp-raised,var(--card,#fff));color:var(--pp-video-ink);border:1px solid var(--pp-video-border);
+}
+.pp149-panel .pp149-check .pp149-join:not(.pp149-join-action):hover{background:var(--pp-video-tile);}
+.pp149-panel[data-video-idle]>.pp149-video-placeholder{background:var(--pp-video-tile);border-color:var(--pp-video-border);}
+.pp-teacher-video-rail .pp149-panel[data-video-idle]{flex-direction:column;align-items:stretch;padding:8px;gap:6px;box-sizing:border-box;}
