@@ -35,3 +35,25 @@
 
 .lab149-notes-read{min-height:180px;max-height:min(45vh,420px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
 .lab149-notes-empty{opacity:.68;}
+
+/* Compact call dock: top-aligned panel without overlapping navigation or notes. */
+.lab149{padding-block-start:6px;}
+.lab149-options{margin-bottom:4px;}
+.lab149 .lab149-header{padding-block:4px;}
+.lab149 .lab149-head-right .pp149-panel{align-self:start;}
+.lab149 .lab149-student-call{padding:4px;}
+.lab149-side{gap:6px;}
+.lab149-work{margin-top:6px;}
+
+@media(min-width:1280px){
+ .lab149[data-role=teacher]{position:relative;}
+ .lab149[data-role=teacher]:has(.lab149-header .pp149-tiles) .lab149-options>div{max-width:31%;justify-content:flex-end;}
+ .lab149[data-role=teacher] .lab149-header:has(.pp149-tiles) .pp-lesson-heading{grid-template-columns:minmax(0,32fr) minmax(0,68fr);min-block-size:calc(var(--pp149-fixture-h) - 32px);}
+ .lab149[data-role=teacher] .lab149-header:has(.pp149-tiles) .lab149-actions{grid-column:2;}
+ .lab149[data-role=teacher] .lab149-header .pp149-panel:has(.pp149-tiles){
+  position:absolute;z-index:3;inset-block-start:3px;inset-inline-start:52%;transform:translateX(-50%);
+  padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+  box-shadow:0 2px 6px #0001;
+ }
+ .lab149[data-role=teacher] .lab149-header .pp149-panel .pp149-tile{width:min(10vw,calc(var(--pp149-h)*1.5));}
+}
