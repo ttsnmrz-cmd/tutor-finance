@@ -52,11 +52,20 @@ test('Status alone never opens content and denial clears restoration',async()=>{
 test('The teacher can assign without starting, and start without reassigning',async()=>{
  const source=fs.readFileSync(require.resolve('../legacy/js/calendar-live-entry.js'),'utf8');
  const fn=source.slice(source.indexOf('window.confirmCalendarLiveSession=async'),source.lastIndexOf('sync();'));
- const calls=[],picker={dataset:{calendarId:'10',sessionId:'session',assigned:'plan'},classList:{add(){}}};
- const env={window:{},document:{getElementById:()=>({value:'plan'})},modal:()=>picker,tr:s=>s,launchCalendarMaterial:()=>calls.push('launch'),
+ let blocked=true,checks=0;
+ const calls=[],picker={dataset:{lessonTeacherId:'teacher',calendarId:'10',sessionId:'session',assigned:'plan'},classList:{add(){}}};
+ const env={window:{},materialsHasUnfinishedLesson:async(teacher,id)=>{
+   checks++;assert.equal(teacher,'teacher');assert.equal(id,'10');return blocked;
+  },notifyCalendarEntry:()=>calls.push('blocked'),document:{getElementById:()=>({value:'plan'})},modal:()=>picker,tr:s=>s,launchCalendarMaterial:()=>calls.push('launch'),
   supabaseClient:{rpc:async name=>{calls.push(name);return {data:'session'};},
    from:()=>({select:()=>({eq:()=>({single:async()=>({data:{material_plan_id:'plan'}})})})})}};
  const confirm=new Function(...Object.keys(env),'let pending=false,changingSession=null;'+fn+';return window.confirmCalendarLiveSession')(...Object.values(env));
  await confirm(true);assert.deepEqual(calls,['prepare_calendar_live_session']);
- await confirm();assert.deepEqual(calls,['prepare_calendar_live_session','start_calendar_live_session','launch']);
+ assert.equal(checks,0);
+ await confirm();assert.deepEqual(calls,['prepare_calendar_live_session','blocked']);
+ blocked=false;
+ await confirm();assert.deepEqual(calls,['prepare_calendar_live_session','blocked','start_calendar_live_session','launch']);
+ picker.dataset.active='yes';blocked=true;
+ await confirm();assert.equal(checks,2);
+ assert.deepEqual(calls.slice(-2),['launch','launch']);
 });
