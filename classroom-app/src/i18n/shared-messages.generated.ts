@@ -3,7 +3,7 @@ export const sharedMessages = {
   "en": {
     "cover.title": "Lesson cover",
     "cover.intro": "Introduction",
-    "cover.goals": "Lesson goals",
+    "cover.goals": "What will I be able to do after the lesson?",
     "cover.image": "Cover image",
     "cover.imagePaste": "Choose a file or paste an image (Ctrl+V)",
     "cover.alt": "Image description (optional)",
@@ -1643,7 +1643,7 @@ export const sharedMessages = {
   "ru": {
     "cover.title": "Обложка урока",
     "cover.intro": "Вступление",
-    "cover.goals": "Цели урока",
+    "cover.goals": "Что я смогу сделать после урока?",
     "cover.image": "Изображение обложки",
     "cover.imagePaste": "Выбрать файл или вставить изображение (Ctrl+V)",
     "cover.alt": "Описание изображения (необязательно)",
@@ -3283,7 +3283,7 @@ export const sharedMessages = {
   "pl": {
     "cover.title": "Okładka lekcji",
     "cover.intro": "Wprowadzenie",
-    "cover.goals": "Cele lekcji",
+    "cover.goals": "Co będę umieć zrobić po lekcji?",
     "cover.image": "Obraz okładki",
     "cover.imagePaste": "Wybierz plik lub wklej obraz (Ctrl+V)",
     "cover.alt": "Opis obrazu (opcjonalnie)",
