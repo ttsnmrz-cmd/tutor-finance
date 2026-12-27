@@ -2247,10 +2247,79 @@ function switchPublicStudentTab(tab){
  document.querySelectorAll('[data-student-tab]').forEach(b=>b.classList.toggle('is-active',b.dataset.studentTab===tab));
  ['dashboard','lessons','finances'].forEach(t=>document.getElementById('student-portal-'+t)?.classList.toggle('hidden',t!==tab));
 }
+// The cabinet already refreshes live statuses. A change invalidates this view;
+// neither a clock nor an unverified event can grant access to the lesson.
+function ppWaitForLesson(studentId,lessonId){
+ const accessToken=new URLSearchParams(location.search).get('token');
+ if(!accessToken||!Number.isSafeInteger(lessonId))return;
+ ppWaitingLesson?.close();
+ const dialog=document.createElement('dialog'),bar=document.createElement('div'),heading=document.createElement('strong');
+ const host=document.createElement('div'),exit=document.createElement('button');
+ dialog.className='app-card local-materials-preview pp-cover-wait';
+ heading.textContent=window.ppSharedMessage('cover.waiting');
+ dialog.setAttribute('aria-label',heading.textContent);
+ exit.type='button';exit.textContent=window.ppSharedMessage('cover.close');
+ bar.append(heading);
+ if(ppCanOpenNotebook())bar.append(ppVocabularyButton(),ppNotebookButton());
+ bar.append(exit);dialog.append(bar,host);document.body.append(dialog);
+ let cleanup,revision=0,last;
+ const key=String(lessonId);
+ function close(){
+  if(ppWaitingLesson?.close!==close)return;
+  ppWaitingLesson=null;revision++;cleanup?.();dialog.close();dialog.remove();
+  sessionStorage.removeItem('pp-student-live-lesson');
+ }
+ async function refresh(force=false){
+  const row=publicStudentLiveStatuses.get(key);
+  const state=JSON.stringify([row?.status,row?.has_material,row?.cover_version,row?.started_at,ppIsCurrentActiveLesson(lessonId)]);
+  if(!force&&state===last)return;
+  last=state;
+  const current=++revision;
+  cleanup?.();cleanup=null;host.replaceChildren();
+  if(['completed','cancelled','finished'].includes(row?.status)){close();return;}
+  try{
+   const {data,error}=await supabaseClient.rpc('get_secure_student_lesson_cover',{p_access_token:accessToken,p_calendar_lesson_id:lessonId});
+   if(current!==revision)return;
+   if(error)throw error;
+   if(!data||data.status==='closed'){close();return;}
+   if(data.status==='active'&&ppIsCurrentActiveLesson(lessonId)){
+    const full=await ppLoadStudentLiveMaterial({p_student_id:studentId,p_calendar_lesson_id:lessonId});
+    if(current!==revision)return;
+    if(full.error)throw full.error;
+    if(full.data?.status!=='active'||!full.data.plan||!ppIsCurrentActiveLesson(lessonId))return;
+    close();
+    sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId}));
+    showPublicLessonMaterial(full.data,studentId,lessonId);
+    return;
+   }
+   if(!data.cover)return;
+   cleanup=window.mountProfiProfitCover(host,data.cover);
+   if(data.cover.lessonCover?.image?.alt){
+    const file=await supabaseClient.functions.invoke('student-material-image',{body:{accessToken,lessonId,cover:true}});
+    if(current===revision&&file.data?.signedUrl){
+     cleanup();cleanup=window.mountProfiProfitCover(host,data.cover,file.data.signedUrl);
+    }
+   }
+  }catch{
+   if(current!==revision)return;
+   const retry=document.createElement('button');
+   retry.textContent=window.ppSharedMessage('cover.failed');retry.onclick=()=>refresh(true);host.append(retry);
+  }
+ }
+ ppWaitingLesson={refresh,close};
+ exit.onclick=close;
+ dialog.oncancel=e=>{e.preventDefault();close();};
+ dialog.showModal();
+ sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId,waiting:true}));
+ void refresh();
+}
 async function openPublicCalendarLesson(index,joinOnly=false){
  const l=publicStudentCalendarLessons[index];
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
+ if(!joinOnly&&(!live||live.status==='ready')&&new URLSearchParams(location.search).get('token')){
+  ppWaitForLesson(publicStudent.id,Number(l.id));return;
+ }
  if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
  if(joinOnly&&!ppIsCurrentActiveLesson(l.id))return;
  if(live.status==='active'&&(!ppIsCurrentActiveLesson(l.id)||!ppCanJoinProtectedLesson()))return;
@@ -2467,7 +2536,11 @@ function ppIsCurrentActiveLesson(id,now=Date.now()){
  const live=publicStudentLiveStatuses.get(String(id));
  if(!row||!live?.has_material||live.status!=='active'||['cancelled_free','cancelled_charge','rescheduled'].includes(row.status))return false;
  const start=lessonTimestamp(row),duration=Number(row.duration)||60;
- return Number.isFinite(start)&&now>=start-15*60000&&now<start+(Math.max(1,duration)+15)*60000;
+ // Snapshot lifecycle is authoritative even when the calendar job has already run.
+ // Older servers and sessions without a snapshot retain the stale-session cutoff.
+ if(live.active_snapshot===true)return true;
+ const confirmed=Date.parse(live.started_at);
+ return Number.isFinite(start)&&(now>=start-15*60000||Number.isFinite(confirmed)&&confirmed<=now)&&now<start+(Math.max(1,duration)+15)*60000;
 }
 function ppCurrentJoinLesson(now=Date.now()){
  const active=publicStudentLessons.filter(l=>ppIsCurrentActiveLesson(l.id,now));
@@ -2495,10 +2568,11 @@ function publicJoinPollingDelay(now=Date.now()){
  }
  return delay;
 }
+let ppWaitingLesson=null;
 let publicJoinPolling=false;
 function startPublicJoinPolling(studentId){
  if(publicJoinPolling)return;publicJoinPolling=true;
- let timer=null,running=false,refreshPending=false;
+ let timer=null,running=false,refreshPending=false,recheckCover=false;
  const canPoll=()=>!document.hidden&&navigator.onLine!==false;
  function pause(){
   clearTimeout(timer);timer=null;refreshPending=false;
@@ -2510,6 +2584,7 @@ function startPublicJoinPolling(studentId){
  function wake(){
   pause();
   if(!canPoll())return;
+  recheckCover=true;
   if(running){refreshPending=true;return;}
   void refresh();
  }
@@ -2518,7 +2593,7 @@ function startPublicJoinPolling(studentId){
   if(!canPoll()||running)return;
   running=true;
   try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
-   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));for(const [calendarLessonId,row] of next){if(row.status!==publicStudentLiveStatuses.get(calendarLessonId)?.status&&['completed','cancelled','finished'].includes(row.status))window.dispatchEvent?.(new CustomEvent('classroom:lesson-timer-status',{detail:{calendarLessonId,status:row.status}}));}publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
+   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));for(const [calendarLessonId,row] of next){if(row.status!==publicStudentLiveStatuses.get(calendarLessonId)?.status&&['completed','cancelled','finished'].includes(row.status))window.dispatchEvent?.(new CustomEvent('classroom:lesson-timer-status',{detail:{calendarLessonId,status:row.status}}));}publicLiveStatusReady=true;publicStudentLiveStatuses=next;ppWaitingLesson?.refresh(recheckCover);recheckCover=false;renderPublicStudentCalendar();updatePublicJoinButton();}
   }catch(e){console.warn('Live lesson status refresh failed',e);}
   finally{
    running=false;
@@ -3372,7 +3447,8 @@ function renderPublicStudentCalendar(lessonRows){
       <div class="calendar-day-heading"><span class="calendar-weekday">${d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')}</span><span class="calendar-day-number">${d.getDate()}</span></div>
       <div class="calendar-day-events">${dayLessons.length?dayLessons.map(l=>{
         const live=publicStudentLiveStatuses.get(String(l.id));
-        const canOpen=live?.has_material&&(live.status==='completed'||ppIsCurrentActiveLesson(l.id))&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
+        const canWait=(!live||live.status==='ready')&&['pending','scheduled'].includes(l.status)&&!!new URLSearchParams(location.search).get('token');
+        const canOpen=(canWait||live?.has_material&&(live.status==='completed'||ppIsCurrentActiveLesson(l.id)))&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
         const tag=canOpen?'button':'div';
         const action=canOpen?' type="button" data-open-public-lesson="'+calendarLessons.indexOf(l)+'"':'';
         return `<${tag} class="calendar-event-card"${action}>
@@ -3501,7 +3577,9 @@ async function initPublicStudent(){
       const saved=JSON.parse(sessionStorage.getItem('pp-student-live-lesson')||'null');
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
-        if(liveRow?.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId)&&ppCanJoinProtectedLesson()){
+        if(saved.waiting&&secure&&(!liveRow||liveRow.status==='ready'||liveRow.status==='active')){
+          ppWaitForLesson(id,saved.lessonId);
+        }else if(liveRow?.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId)&&ppCanJoinProtectedLesson()){
           const resumed=await ppLoadStudentLiveMaterial({p_student_id:id,p_calendar_lesson_id:saved.lessonId});
           if(!resumed.error&&resumed.data?.plan&&resumed.data.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId))showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
