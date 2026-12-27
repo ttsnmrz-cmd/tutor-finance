@@ -4,7 +4,7 @@ import type {Plan,LessonCover} from '../planning/model';
 import {classroomImageUrl,uploadClassroomImage} from './galleryStorage';
 import './lesson-cover.css';
 
-type CoverPlan=Pick<Plan,'title'|'duration'|'cefr'|'lessonCover'|'lessonCoverAsset'>;
+type CoverPlan=Pick<Plan,'title'|'lessonCover'|'lessonCoverAsset'>;
 
 export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:string;signedUrl?:string}){
  const {lessonCover:cover,lessonCoverAsset:asset}=plan;
@@ -21,16 +21,15 @@ export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:stri
  },[asset,scope,cover?.image?.id]);
  return <article className="pp-cover" data-lesson-slide="0">
   <div className="pp-cover-hero"><div>
-   <strong>{[plan.cefr,plan.duration>0?plan.duration+' '+t('cover.minutes'):''].filter(Boolean).join(' · ')}</strong>
    <h2>{plan.title}</h2>{cover?.intro&&<p>{cover.intro}</p>}
   </div>{cover?.image&&(signedUrl||src)&&<img alt={cover.image.alt} src={signedUrl||src}/>}</div>
   {!!cover?.goals?.length&&<div className="pp-cover-goals"><h3>{t('cover.goals')}</h3><ol>{cover.goals.map((goal,i)=><li key={i}>{goal}</li>)}</ol></div>}
  </article>;
 }
 
-export function CoverButton({plan,scope,edit}:{plan:Plan;scope:string;edit:(next:Plan)=>void}){
+export function CoverButton({plan,scope,edit,structureRow=false}:{plan:Plan;scope:string;edit:(next:Plan)=>void;structureRow?:boolean}){
  const [open,setOpen]=useState(false);
- return <><button type="button" className="pp-cover-button" onClick={()=>setOpen(true)}>{t('cover.title')}</button>
+ return <><button type="button" className={structureRow?"mb-select-section pp-cover-structure-button":"pp-cover-button"} onClick={()=>setOpen(true)}>{structureRow&&<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7M7 16h4"/></svg>}<span>{t('cover.title')}</span></button>
  {open&&<CoverDialog plan={plan} scope={scope} edit={edit} close={()=>setOpen(false)}/>}</>;
 }
 

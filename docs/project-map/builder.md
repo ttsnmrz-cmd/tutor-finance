@@ -134,3 +134,8 @@ Word Puzzle stores an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fil
 ### Письменное задание в стартовом уроке
 
 После миграции `20261227000100_starter_writing_answer.sql` новые приглашения получают полную инструкцию в видимом тексте пятого задания и одно многострочное поле ответа. В шаблоне `editorFormatting.content.plain` должен совпадать с `content`. Штатное поле сохраняет ответ в снимке урока. Для проверки откройте проведённое занятие в календаре ученика и сравните текст и переносы строк в режиме просмотра. Ранее выданные уроки и снимки не обновляются.
+
+
+### PP150 — Lesson Cover UI review
+
+In the ordinary Builder, Lesson Cover is the fixed first row of Material Structure, outside the sortable exercise/section list, and opens the existing cover editor. Its old Settings entry is hidden only in the ordinary Builder. Builder Preview displays slide 0 using the existing previous/next arrows, without an extra cover button or exercise number. The live Classroom, homework, plan schema, timing, exercise grouping and existing lesson cover storage are unchanged. The shared cover presentation shows the lesson title, optional introductory question, optional image and goals, without the CEFR or duration label; those metadata remain available elsewhere and unchanged in storage. Owner approved the visual design on 27 December 2026; release verification is recorded separately.
