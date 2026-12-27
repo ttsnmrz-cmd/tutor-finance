@@ -2317,7 +2317,8 @@ async function openPublicCalendarLesson(index,joinOnly=false){
  const l=publicStudentCalendarLessons[index];
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
- if(!joinOnly&&(!live||live.status==='ready')&&new URLSearchParams(location.search).get('token')){
+ if((!live||live.status==='ready')&&new URLSearchParams(location.search).get('token')){
+  if(joinOnly&&String(ppCurrentJoinLesson()?.id)!==String(l.id))return;
   ppWaitForLesson(publicStudent.id,Number(l.id));return;
  }
  if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
@@ -2510,7 +2511,12 @@ function updatePublicJoinButton(){
  if(!header)return;
  let button=header.querySelector('.pp-student-enter-lesson');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join pp-student-enter-lesson';header.prepend(button);}
- const lesson=ppCurrentJoinLesson();
+ if(publicJoinBoundary!=null)clearTimeout(publicJoinBoundary);
+ publicJoinBoundary=null;
+ const lesson=ppCurrentJoinLesson(Date.now(),at=>{
+  // A local UI wake-up only. Do not fetch status or open the room here.
+  publicJoinBoundary=setTimeout(updatePublicJoinButton,Math.min(2147483647,Math.max(1,at-Date.now())));
+ });
  button.hidden=!publicLiveStatusReady&&!lesson;
  button.disabled=!lesson||!!button._ppJoining;
  const noActive=publicLiveStatusReady&&!lesson;
@@ -2534,7 +2540,10 @@ function updatePublicJoinButton(){
 function ppIsCurrentActiveLesson(id,now=Date.now()){
  const row=publicStudentLessons.find(l=>String(l.id)===String(id));
  const live=publicStudentLiveStatuses.get(String(id));
- if(!row||!live?.has_material||live.status!=='active'||['cancelled_free','cancelled_charge','rescheduled'].includes(row.status))return false;
+ return !!live?.has_material&&ppIsRunningCalendarLesson(row,live,now);
+}
+function ppIsRunningCalendarLesson(row,live,now){
+ if(!row||live?.status!=='active'||['cancelled_free','cancelled_charge','rescheduled'].includes(row.status))return false;
  const start=lessonTimestamp(row),duration=Number(row.duration)||60;
  // Snapshot lifecycle is authoritative even when the calendar job has already run.
  // Older servers and sessions without a snapshot retain the stale-session cutoff.
@@ -2542,12 +2551,32 @@ function ppIsCurrentActiveLesson(id,now=Date.now()){
  const confirmed=Date.parse(live.started_at);
  return Number.isFinite(start)&&(now>=start-15*60000||Number.isFinite(confirmed)&&confirmed<=now)&&now<start+(Math.max(1,duration)+15)*60000;
 }
-function ppCurrentJoinLesson(now=Date.now()){
- const active=publicStudentLessons.filter(l=>ppIsCurrentActiveLesson(l.id,now));
- return active.sort((a,b)=>{
+let publicJoinBoundary=null;
+function ppCurrentJoinLesson(now=Date.now(),schedule){
+ const running=publicStudentLessons.filter(l=>ppIsRunningCalendarLesson(l,publicStudentLiveStatuses.get(String(l.id)),now));
+ const active=running.filter(l=>publicStudentLiveStatuses.get(String(l.id)).has_material);
+ if(active.length)return active.sort((a,b)=>{
   const x=lessonTimestamp(a),y=lessonTimestamp(b);
   return Number(y<=now)-Number(x<=now)||(x<=now?y-x:x-y);
- })[0]||null;
+ })[0];
+ // If the current lesson has no material, keep the old disabled state.
+ if(running.length||!publicLiveStatusReady)return null;
+ const lead=5*60000;
+ let nearest=null,earliest=Infinity,boundary=Infinity;
+ for(const row of publicStudentLessons){
+  if(!['pending','scheduled'].includes(row.status))continue;
+  const live=publicStudentLiveStatuses.get(String(row.id));
+  if(live&&live.status!=='ready')continue;
+  const start=lessonTimestamp(row);
+  const end=start+Math.max(1,Number(row.duration)||60)*60000;
+  if(!Number.isFinite(start)||now>=end||start>=earliest)continue;
+  earliest=start;
+  nearest=row;
+  boundary=now<start-lead?start-lead:end;
+ }
+ if(!nearest||!new URLSearchParams(location.search).get('token'))return null;
+ schedule?.(boundary);
+ return now>=earliest-lead?nearest:null;
 }
 // Polling cadence only: the server and updatePublicJoinButton still decide access.
 function publicJoinPollingDelay(now=Date.now()){

@@ -9,6 +9,7 @@ on:
       - 'legacy/supabase/migrations/20261129_teacher_material_numbers.sql'
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
+      - 'tests/student-live-status-polling.test.cjs'
       - 'legacy/js/payment-creation.js'
       - 'legacy/js/students.js'
       - 'legacy/js/calendar.js'
@@ -106,6 +107,7 @@ jobs:
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
+          node --test tests/student-live-status-polling.test.cjs tests/lesson-cover-waiting.test.cjs
           node --check legacy/js/payment-creation.js
           node --check legacy/js/students.js
           node --check legacy/js/calendar.js

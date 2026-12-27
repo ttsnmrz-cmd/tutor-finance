@@ -9,11 +9,11 @@ const originalPoller="let publicJoinPolling=false;\nfunction startPublicJoinPoll
 const start=source.indexOf('// Polling cadence only:'),end=source.indexOf('function studentPortalSidebar(',start);
 assert.ok(start>=0&&end>start,'polling section not found');
 const base=source.slice(0,start)+originalPoller+source.slice(end);
-function fixture(source,rows=[],initial=[]){
+function fixture(source,rows=[],initial=[],search='?student=test-student&token=synthetic-token'){
  const take=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+1);if(i<0||j<0)throw Error('Missing source section: '+a);return source.slice(i,j);};
  const epoch=Date.parse('2026-12-07T12:00:00Z');
  let now=epoch,seq=0,serverRows=initial,hold=null;
- const timers=new Map(),calls=[],docEvents={},winEvents={},warnings=[];
+ const timers=new Map(),waiting=[],calls=[],docEvents={},winEvents={},warnings=[];
  const button={hidden:true,disabled:false,setAttribute(){},removeAttribute(){},style:{setProperty(){},removeProperty(){}}},header={querySelector:s=>s==='.pp-student-join-skeleton'?null:button};
  const doc={hidden:false,addEventListener:(type,fn)=>docEvents[type]=fn};
  const win={addEventListener:(type,fn)=>winEvents[type]=fn,getLanguage:()=> 'en'};
@@ -23,11 +23,11 @@ function fixture(source,rows=[],initial=[]){
  const env={
   Date:Clock,document:doc,window:win,navigator:network,URLSearchParams:typeof URLSearchParams==='undefined'?class{constructor(s){this.params=new Map(s.slice(1).split('&').map(v=>v.split('=')));}has(k){return this.params.has(k);}get(k){return this.params.get(k)||null;}}:URLSearchParams,
   console:{warn:(...a)=>warnings.push(a)},
-  location:{search:'?student=test-student&token=synthetic-token'},
+  location:{search},
   supabaseClient:{rpc:async(name,args)=>{calls.push({at:now-epoch,name,args});if(hold)await hold;return {data:serverRows,error:null};}},
   setTimeout:(fn,delay)=>{const id=++seq;timers.set(id,{fn,at:now+delay});return id;},
   clearTimeout:id=>timers.delete(id),
-  ensureStudentQuickActions:()=>header,renderPublicStudentCalendar:()=>{},
+  ppWaitForLesson:(_,id)=>waiting.push(id),ensureStudentQuickActions:()=>header,renderPublicStudentCalendar:()=>{},
   publicStudentLessons:rows,publicStudentCalendarLessons:rows,publicStudentLiveStatuses:new Map(initial.map(x=>[String(x.calendar_lesson_id),x])),
   publicStudent:{timezone:'UTC'},publicLiveStatusReady:true,publicQuickActionsLoading:false
  };
@@ -35,10 +35,11 @@ function fixture(source,rows=[],initial=[]){
  take('function dateTimePartsInTimezone(','function lessonDateTimeInTimezone(')+
  take('function publicCalendarTimeStatus(','function renderPublicStudentCalendar(')+
  take('const ppSecureStudentRpcNames=','async function initPublicStudent(')+
+ take('async function openPublicCalendarLesson(','function ppCanJoinProtectedLesson(')+
  take('function updatePublicJoinButton(','function studentPortalSidebar(');
  const api=new Function(...Object.keys(env),script+'\nreturn {start:startPublicJoinPolling,update:updatePublicJoinButton,join:ppCurrentJoinLesson,eligible:ppIsCurrentActiveLesson,status:publicCalendarTimeStatus};')(...Object.values(env));
  api.update();api.start('test-student');
- return {calls,button,timers,warnings,join:api.join,eligible:api.eligible,status:api.status,
+ return {calls,waiting,button,timers,warnings,join:api.join,eligible:api.eligible,status:api.status,
   server:rows=>serverRows=rows,
   hide:async value=>{doc.hidden=value;docEvents.visibilitychange?.();await flush();},
   online:async value=>{network.onLine=value;winEvents[value?'online':'offline']?.();await flush();},
@@ -72,7 +73,8 @@ async function runCases(source,base,assert){
  const boundary=fixture(source,[row('15:16','scheduled',1,'Europe/Minsk')]);await boundary.advance(59999);assert.equal(boundary.calls.length,1);await boundary.advance(1);assert.equal(boundary.calls.length,2,'enter fast window in lesson timezone');await boundary.advance(3000);assert.equal(boundary.calls.length,3);
  const hidden=fixture(source,[row('12:10')]);await hidden.hide(true);await hidden.advance(180000);assert.equal(hidden.calls.length,0);hidden.server([live()]);await hidden.hide(false);assert.equal(hidden.calls.length,1);assert.equal(hidden.button.disabled,false,'visible tab refreshes Join immediately');
  const offline=fixture(source,far);await offline.online(false);await offline.advance(180000);assert.equal(offline.calls.length,0);await offline.online(true);assert.equal(offline.calls.length,1,'online event refreshes immediately');await offline.hide(true);await offline.online(false);await offline.online(true);await offline.advance(30000);assert.equal(offline.calls.length,1,'reconnect in hidden tab stays paused');await offline.hide(false);assert.equal(offline.calls.length,2);
- const busy=fixture(source,[row('12:10')]),release=busy.block();await busy.advance(3000);assert.equal(busy.calls.length,1);await busy.hide(true);await busy.hide(false);await busy.online(true);await busy.advance(30000);assert.equal(busy.calls.length,1,'no parallel RPCs');await release();assert.equal(busy.calls.length,2,'one queued refresh after in-flight response');assert.equal(busy.timers.size,1);
+ const busy=fixture(source,[row('12:10')]),release=busy.block();await busy.advance(3000);assert.equal(busy.calls.length,1);await busy.hide(true);await busy.hide(false);await busy.online(true);await busy.advance(30000);assert.equal(busy.calls.length,1,'no parallel RPCs');await release();assert.equal(busy.calls.length,2,'one queued refresh after in-flight response');assert.deepEqual([...busy.timers.values()].map(t=>t.at-Date.parse('2026-12-07T12:00:00Z')).sort((a,b)=>a-b),
+  [36000,300000],'one status poll and one local T−5 boundary');
  const ignored=fixture(source,[row('12:10','cancelled_free',1),row('12:10','cancelled_charge',2),row('12:10','rescheduled',3),row('11:00','completed',4)],[live('completed',4)]);
  await ignored.advance(180000);assert.equal(ignored.calls.length,6,'cancelled/rescheduled/historical rows do not force fast polling');
  const noMaterial=fixture(source,[row('12:10')]);noMaterial.server([live('active',1,false)]);await noMaterial.advance(3000);assert.equal(noMaterial.button.disabled,true,'active session without material still not joinable');
@@ -90,4 +92,53 @@ async function runCases(source,base,assert){
 test('student live status cadence, access, visibility and reconnect (synthetic RPC)',async()=>{
  const report=await runCases(source,base,assert);
  console.log(JSON.stringify(report));
+});
+
+test('personal link unlocks waiting at T−5 by local clock, without a status response',async()=>{
+ const row={id:1,date:'2026-12-07',time:'15:06',timezone:'Europe/Minsk',status:'scheduled',duration:30};
+ for(const initial of [[],[{calendar_lesson_id:1,status:'ready',has_material:true}]]){
+  const f=fixture(source,[row],initial);
+  const title=f.button.textContent;
+  assert.equal(f.button.disabled,true);
+  const release=f.block();
+  await f.advance(59999);
+  assert.equal(f.button.disabled,true);
+  assert.equal(f.calls.length,1);
+  await f.advance(1);
+  assert.equal(f.button.disabled,false);
+  assert.equal(f.button.textContent,title);
+  assert.equal(f.calls.length,1,'no extra request at the boundary');
+  await f.button.onclick();
+  assert.deepEqual(f.waiting,[1]);
+  await release();
+  assert.equal(f.calls.length,1);
+ }
+});
+test('waiting excludes cancelled lessons, ends with the slot, and never replaces an active snapshot',async()=>{
+ const row={id:2,date:'2026-12-07',time:'12:05',timezone:'UTC',status:'pending',duration:30};
+ for(const status of ['cancelled_free','cancelled_charge','rescheduled','conducted','completed']){
+  assert.equal(fixture(source,[{...row,status}]).button.disabled,true);
+ }
+ for(const status of ['cancelled','completed','finished']){
+  assert.equal(fixture(source,[row],[{calendar_lesson_id:2,status}]).button.disabled,true);
+ }
+ assert.equal(fixture(source,[row],[],'?student=test-student').button.disabled,true);
+ const cancelled=fixture(source,[row]);
+ cancelled.server([{calendar_lesson_id:2,status:'cancelled'}]);
+ await cancelled.advance(3000);
+ await cancelled.button.onclick();
+ assert.equal(cancelled.button.disabled,true);
+ assert.deepEqual(cancelled.waiting,[]);
+ const prior={...row,id:1,time:'11:05',status:'conducted',duration:60};
+ const noMaterial=fixture(source,[row,prior],[{calendar_lesson_id:1,status:'active',has_material:false}]);
+ assert.equal(noMaterial.button.disabled,true,'next slot cannot take over an active lesson without materials');
+ const f=fixture(source,[row,prior],[{calendar_lesson_id:1,status:'active',active_snapshot:true,has_material:true}]);
+ assert.equal(f.join().id,1);
+ await f.advance(301000);
+ assert.equal(f.join().id,1);
+ f.server([{calendar_lesson_id:1,status:'completed'}]);
+ await f.advance(3000);
+ assert.equal(f.join().id,2);
+ const end=fixture(source,[{...row,time:'11:30'}]);
+ assert.equal(end.button.disabled,true);
 });
