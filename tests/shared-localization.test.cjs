@@ -798,7 +798,7 @@ test('all offered exercise types use shared locale labels, including screenshot 
  for(const label of offered)assert.ok(mapping[label],'missing '+label);
  for(const [label,id] of Object.entries(mapping)){
   // Internal media recommendation key is retained for compatibility; the visible label includes audio.
-  assert.equal(catalogs.en[id],({'exerciseType.video':'Audio / Video','exerciseType.imageGap':'Label the picture','exerciseType.imageLabeling':'Drag onto the picture'})[id]??label);
+  assert.equal(catalogs.en[id],({'exerciseType.video':'Audio / Video','exerciseType.imageGap':'Image Labeling — Type','exerciseType.imageLabeling':'Image Labeling — Drag'})[id]??label);
   for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
  }
  assert.equal(catalogs.ru['exerciseType.gapFill'],'Перетащить в пропуски');
@@ -967,4 +967,19 @@ test('media, formatting and filler controls use typed shared system labels',()=>
  }
  assert.equal(catalogs.en['media.fileLimit'],'Add up to 20 media files.');
  assert.equal(catalogs.en['gallery.limit'],'A gallery can contain up to 30 images.');
+});
+test('Classroom follow states and timer use complete localized messages',()=>{
+ const tools=read('classroom-app/src/builder/PreviewWorkspaceTools.tsx');
+ assert.match(tools,/followEnabled\?t\('live.studentFollowsExercise'\):t\('live.followMe'\)/);
+ assert.doesNotMatch(tools,/Student follows your exercise|ui\(running\?/);
+ for(const locale of ['ru','en','pl']){
+  const catalog=JSON.parse(read('localization/'+locale+'.json'));
+  for(const key of ['followMe','studentFollowsExercise','followRequiresSession','bringHerePrompt','pauseTimer','start','scheduledTime','lessonDuration']){
+   const message=catalog['live.'+key];
+   assert.ok(message);
+   assert.ok(tools.includes("t('live."+key+"')"));
+   if(locale==='ru')assert.doesNotMatch(message.replace('{minutes}','60'),/[a-z]/i);
+   else assert.doesNotMatch(message,/[а-яё]/i);
+  }
+ }
 });

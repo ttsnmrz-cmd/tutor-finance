@@ -1,8 +1,9 @@
 /** Browser boundary for the Daily Call Object. Admission comes from the server. */
 type Tracks={audio?:{persistentTrack?:MediaStreamTrack;track?:MediaStreamTrack;state?:string};video?:{persistentTrack?:MediaStreamTrack;track?:MediaStreamTrack;state?:string}};
 type Participant={local?:boolean;user_name?:string;tracks?:Tracks};
-type Event={participant?:Participant};
+type Event={participant?:Participant;type?:string};
 export type VideoSnapshot={self?:Participant;remote?:Participant;mic:boolean;camera:boolean;connected:boolean};
+export type VideoBackground={type:'none'}|{type:'background-blur';config:{strength:number}}|{type:'background-image';config:{source:ArrayBuffer}};
 export type VideoClient={
  join(opts:{url:string;token?:string;userName:string;startAudioOff:boolean;startVideoOff:boolean}):Promise<unknown>;
  leave():Promise<unknown>;
@@ -12,6 +13,7 @@ export type VideoClient={
  localVideo():boolean;
  setLocalAudio(on:boolean):unknown;
  setLocalVideo(on:boolean):unknown;
+ updateInputSettings?(settings:{video:{processor:VideoBackground}}):Promise<unknown>;
  on(event:string,callback:(event?:Event)=>void):unknown;
 };
 // Plain booleans are preferences. Unsupported constraints must not block capture.
@@ -56,4 +58,10 @@ export function callSnapshot(client:VideoClient,connected:boolean):VideoSnapshot
 }
 export function initialCallOptions(room:string,name:string,token?:string){
  return {url:normalizeDailyRoom(room),userName:name.trim().slice(0,40)||'Participant',startAudioOff:true,startVideoOff:true,...(token?{token}:{})};
+}
+
+/** A local camera preference only: never creates a room or requests admission. */
+export async function applyVideoBackground(call:VideoClient,processor:VideoBackground){
+ if(!call.updateInputSettings){if(processor.type==='none')return;throw Error('Background processor unavailable');}
+ await call.updateInputSettings({video:{processor}});
 }

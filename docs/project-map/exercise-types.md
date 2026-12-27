@@ -15,8 +15,8 @@
 | Inline Choice | `text / inline` | `InlineChoiceExercise` → `InlineChoicePreview` | ID маркера → индекс варианта. UUID и имена вроде `recap-1` сопоставляются точно, независимо от порядка вариантов. При повторе ID или отсутствии связи импорт показывает номер пропуска. Ключ `choiceAnswerIndex`. |
 | Sort into Columns / Free Sorting | `text / columns`, `text / free_columns` | `ColumnsExercise` → `ColumnsPreview` | ID слова → ID колонки. Свободный режим допускает произвольное размещение. |
 | Image / Gallery | `text / gallery` | `GalleryExercise` → `GalleryPreview` | Галерея, без формата ответа. |
-| Image Labeling (Перетащить на картинку) | `text / image_labeling` | `ImageLabelingExercise` → `ImageLabelingPreview` | В редакторе зона показывает номер и текст ответа; в ученическом упражнении ответы не раскрываются. Индекс метки → координаты и ID зоны; проверка по зоне. |
-| Image Gap Fill (Подписать картинку) | `text / image_gap` | `ImageLabelingExercise` → `ImageGapPreview` | Только ввод текста. Нажатие на картинку создаёт поле с фокусом, за номер его можно переместить. Шрифт как у меток Image Labeling. При включённых подсказках преподаватель видит первый вариант ответа на отдельной зелёной метке рядом с полем, в том числе во время ввода и после проверки. Подсказка не записывается и не засчитывается как ответ. ID зоны → строка (`imageGapAnswers`), альтернативы через `\|`. Для старых заданий читается и `imageGapPlaced`, пока нет введённой строки. |
+| Image Labeling — Drag (Перетащить на картинку) | `text / image_labeling` | `ImageLabelingExercise` → `ImageLabelingPreview` | В редакторе зона показывает номер и текст ответа; в ученическом упражнении ответы не раскрываются. Индекс метки → координаты и ID зоны; проверка по зоне. |
+| Image Labeling — Type (Подписать картинку) | `text / image_gap` | `ImageLabelingExercise` → `ImageGapPreview` | Только ввод текста. Нажатие на картинку создаёт поле с фокусом, за номер его можно переместить. Шрифт как у меток Image Labeling. При включённых подсказках преподаватель видит первый вариант ответа на отдельной зелёной метке рядом с полем, в том числе во время ввода и после проверки. Подсказка не записывается и не засчитывается как ответ. ID зоны → строка (`imageGapAnswers`), альтернативы через `\|`. Для старых заданий читается и `imageGapPlaced`, пока нет введённой строки. |
 | Media / YouTube | `video` | `MediaExercise` → `MediaPreview` | Проигрывание медиа, без формата ответа. |
 | Vocabulary List | `text / vocabulary_list` | `VocabularyListExercise` → `VocabularyListPreview` | Показывает `vocabularyWords`. Сохранение слова в личный словарь относится к [кабинету](student.md). |
 | Game / Bingo | `text / game`, `game.kind = bingo` | `PlannedGameEditor` / `PlannedGamePreview` → `Bingo.tsx` в игре | Отдельный игровой прогресс: раунд, вызванные слова, отметки ролей, ошибки при включённых жизнях и завершение. Валидация и условия выигрыша в [plannedGame.ts](../../classroom-app/src/builder/plannedGame.ts). |
@@ -45,6 +45,8 @@
 - При изменении типа проверьте конструктор, предпросмотр, Classroom обеих ролей, домашнюю работу и существующие сохранённые блоки. Особое внимание — перестановке ключей при изменении ID, смене типа, скрытым ключам, отсутствующим вложениям и восстановлению старого ответа.
 
 Общий порядок в Preview/Classroom: заголовок упражнения (на одной строке с A/A/A для первого упражнения группы), затем Teacher Note только преподавателю, затем Add Text и содержимое упражнения. Vocabulary List не дублирует заголовок. Если заголовок отсутствует, новый не создаётся. (#519)
+
+- Word-bank gap buttons do not display drag/return tooltips that cover the exercise text. Their accessible answer-space labels and drag/click behavior remain unchanged.
 
 - Free answer markers in Text / Reading use the existing floating SelectionPopup with three size icons near the field. Resizing preserves stable field IDs and sanitized HTML; selection state is editor-only.
 
