@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {callSnapshot,dailyCallOptions,getDaily,initialCallOptions,mediaTrack,type VideoClient,type VideoSnapshot} from './dailyVideo';
+import {callSnapshot,dailyCallOptions,getDaily,initialCallOptions,mediaTrack,microphoneSettings,type VideoClient,type VideoSnapshot} from './dailyVideo';
 import {t,useLanguage} from '../../i18n';
 import './lesson-video.css';
 
@@ -54,7 +54,7 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
   if(preview){disconnect();return;}
   const job=++generation.current;busyTo(true);errorTo(null);
   try{
-   const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+   const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:microphoneSettings});
    if(job!==generation.current){stream.getTracks().forEach(t=>t.stop());return;}
    local.current=stream;setPreview(stream);
   }catch{if(job===generation.current)errorTo('device');}

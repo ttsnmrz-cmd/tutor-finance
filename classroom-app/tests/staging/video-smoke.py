@@ -28,8 +28,10 @@ try:
             p.route('**/*',guard)
             p.add_init_script('''window.calls=[];
 window.devices=[];
+window.audioRequests=[];
 const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
 navigator.mediaDevices.getUserMedia=async constraints=>{
+ if(constraints.audio)audioRequests.push(constraints.audio);
  const stream=await capture(constraints);
  devices.push(...stream.getTracks());
  return stream;
@@ -56,6 +58,7 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
             click(p,'Проверить камеру и микрофон')
             p.wait_for_selector('meter')
             assert p.evaluate('devices.length===2 && calls.length===0')
+            assert p.evaluate('audioRequests[0].noiseSuppression === true && audioRequests[0].echoCancellation === true')
             click(p,'Остановить проверку')
             idle(p)
             assert not p.locator('.lab149-nav').count()
@@ -93,6 +96,7 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
             assert all(b["x"] == boxes[0]["x"] for b in boxes)
             assert all(a["y"] + a["height"] <= b["y"] for a,b in zip(boxes, boxes[1:]))
             click(p,'Микрофон')
+            p.wait_for_function('audioRequests.length === 2 && audioRequests[1].noiseSuppression === true && audioRequests[1].echoCancellation === true')
             click(p,'Камера')
             click(p,'Свернуть видео')
             click(p,'Дальше')

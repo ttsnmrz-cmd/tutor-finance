@@ -14,8 +14,13 @@ export type VideoClient={
  setLocalVideo(on:boolean):unknown;
  on(event:string,callback:(event?:Event)=>void):unknown;
 };
-type DailyFactory={createCallObject(options?:{dailyConfig:{avoidEval:boolean}}):VideoClient};
-export const dailyCallOptions={dailyConfig:{avoidEval:true}};
+// Plain booleans are preferences. Unsupported constraints must not block capture.
+export const microphoneSettings={noiseSuppression:true,echoCancellation:true,autoGainControl:true};
+export const dailyCallOptions={
+ dailyConfig:{avoidEval:true},
+ inputSettings:{audio:{settings:{...microphoneSettings}}},
+};
+type DailyFactory={createCallObject(options?:typeof dailyCallOptions):VideoClient};
 const sdkUrl='https://unpkg.com/@daily-co/daily-js@0.96.0/dist/daily-iframe.js';
 const sdkIntegrity='sha384-0dRCnnIMUH2RmHCY6heTr8jiD8kZK7huHBy7cws1H+l658DnDcYflisgNPSyXWXa';
 let sdk:Promise<DailyFactory>|undefined;

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialCallOptions,normalizeDailyRoom,mediaTrack,callSnapshot} from '../src/live/video/dailyVideo.ts';
+import {dailyCallOptions,initialCallOptions,normalizeDailyRoom,mediaTrack,callSnapshot} from '../src/live/video/dailyVideo.ts';
+
+test('Daily requests optional browser speech processing without a paid processor',()=>{
+ assert.deepEqual(dailyCallOptions.inputSettings?.audio,{
+  settings:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}
+ });
+});
 
 test('room input accepts only a direct HTTPS Daily room without credentials or URL parameters',()=>{
  assert.equal(normalizeDailyRoom('https://unit-test.daily.co/lesson'), 'https://unit-test.daily.co/lesson');

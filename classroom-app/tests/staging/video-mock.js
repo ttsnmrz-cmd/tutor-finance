@@ -1,9 +1,10 @@
 // Loopback-only Daily Call Object double. No media transport.
 window.calls=[];
-window.DailyIframe={createCallObject(){
+window.DailyIframe={createCallObject(options){
  const events={},self={local:true,tracks:{}},remote={local:false,tracks:{}};
  async function change(kind,on){
-  const track=on?(await navigator.mediaDevices.getUserMedia({[kind]:true})).getTracks()[0]:null;
+  const settings=options?.inputSettings?.[kind]?.settings??true;
+  const track=on?(await navigator.mediaDevices.getUserMedia({[kind]:settings})).getTracks()[0]:null;
   if(this.closed){track?.stop();return;}
   self.tracks[kind]?.track?.stop();
   self.tracks[kind]={track};
