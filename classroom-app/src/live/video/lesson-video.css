@@ -76,3 +76,16 @@
 .pp149-video-placeholder img{display:block;width:min(55%,150px);height:auto;max-height:150px;object-fit:contain}
 html[data-theme=dark] .pp149-video-placeholder img{filter:brightness(1.8)}
 @media(max-width:780px){.pp149-video-placeholder{min-height:80px;padding:8px}.pp149-video-placeholder img{max-height:95px}}
+
+/* A waiting call keeps both the artwork and actions compact; actual video is
+   constrained by the side rail rather than growing with the entire viewport. */
+.pp149-panel[data-video-idle]>.pp149-video-placeholder{min-height:84px;height:84px;padding:6px;flex:none;}
+.pp149-panel[data-video-idle]>.pp149-video-placeholder img{width:auto;max-width:65%;max-height:70px;}
+.pp149-student-call .pp149-panel[data-video-role=student][data-video-idle]{padding:8px;gap:6px;}
+.pp149-student-call .pp149-panel[data-video-role=student] .pp149-check{gap:4px;}
+.pp149-student-call .pp149-panel[data-video-role=student] .pp149-check .pp149-join{min-height:34px;padding:4px 8px;}
+.pp149-student-call .pp149-panel[data-video-role=student] :is(.pp149-tiles>.pp149-tile:first-child,.pp149-tile:has(>video)){height:auto;min-height:0;max-height:170px;aspect-ratio:16/9;}
+.pp149-student-call .pp149-panel[data-video-role=student] .pp149-self{height:34%;aspect-ratio:auto;min-height:0;max-height:none;}
+.pp149-student-rail>.pp149-student-call>.pp149-video-placeholder{min-height:110px;padding:8px;}
+.pp149-student-rail>.pp149-student-call>.pp149-video-placeholder img{max-height:88px;}
+.pp149-student-call .pp149-panel[data-video-role=student] .pp149-tiles{min-height:0;}

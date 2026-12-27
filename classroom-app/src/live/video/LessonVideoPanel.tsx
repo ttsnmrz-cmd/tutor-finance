@@ -112,7 +112,7 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
  const participantName=peerName||l.peer;
  return <section className="pp149-panel" aria-label={l.video} data-video-role={role} data-video-idle={!active||undefined} data-collapsed={collapsed||undefined}>
   <Track track={mediaTrack(snapshot.remote,'audio')}/>
-  {!active&&!preview&&role==='student'&&<div className="pp149-tile pp149-placeholder"><Icon kind="person"/></div>}
+  {!active&&!preview&&<LessonVideoPlaceholder/>}
   {!active&&preview&&<div className="pp149-tile"><Track track={preview.getVideoTracks()[0]} video/><small><Level stream={preview} label={level}/></small></div>}
   {!active?<div className="pp149-check">
    <button type="button" className="pp149-join" disabled={busy} onClick={()=>void checkDevices()}>{preview?stop:check}</button>

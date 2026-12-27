@@ -4,7 +4,7 @@ import {confirmAction} from '../ui/appDialog';
 import {lookupIpa} from './lookupIpa';
 import {pronounceBritish} from './pronounceBritish';
 import {supabase} from '../supabase';
-import {useContext,useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {LiveAnswerContext} from './liveAnswers';
 import type {VocabularySource} from './vocabularyCapture';
 import {createPortal} from 'react-dom';
@@ -60,15 +60,22 @@ export type PreviewMarker=ReturnType<typeof mountTextMarker>;
 type MarkerRef={current:PreviewMarker|null};
 export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?:boolean;marker?:MarkerRef}){
  const [selection,setSelection]=useState<{range:Range;text:string;markable:boolean}|null>(null);
+ const [markTooltip,setMarkTooltip]=useState<{label:string;style:CSSProperties}|null>(null);
+ const showMarkTooltip=(button:HTMLButtonElement,label:string)=>{
+  const rect=button.closest('.mb-selection-popup')?.getBoundingClientRect()||button.getBoundingClientRect();
+  const top=Math.max(8,Math.min(innerHeight-48,button.getBoundingClientRect().top));
+  const style:CSSProperties=innerWidth-rect.right>=198?{left:rect.right+8,top}:rect.left>=198?{right:innerWidth-rect.left+8,top}:rect.top>=48?{left:Math.max(8,Math.min(innerWidth-198,rect.left)),bottom:innerHeight-rect.top+6}:{left:Math.max(8,Math.min(innerWidth-198,rect.left)),top:rect.bottom+6};
+  setMarkTooltip({label,style});
+ };
  const vocabularySource=useContext(LiveAnswerContext)?.vocabularySource;
  const quickState=useQuickNotebookState();
- useEffect(()=>{let frame=0;const update=()=>{const s=getSelection();if(!s?.rangeCount||s.isCollapsed){setSelection(null);return;}const range=s.getRangeAt(0);const root=(range.commonAncestorContainer instanceof Element?range.commonAncestorContainer:range.commonAncestorContainer.parentElement)?.closest('.mb-student-body,#activity,.mb-student-card');const text=s.toString().replace(/\s+/g,' ').trim();
+ useEffect(()=>{let frame=0;const update=()=>{const s=getSelection();if(!s?.rangeCount||s.isCollapsed){setSelection(null);setMarkTooltip(null);return;}const range=s.getRangeAt(0);const root=(range.commonAncestorContainer instanceof Element?range.commonAncestorContainer:range.commonAncestorContainer.parentElement)?.closest('.mb-student-body,#activity,.mb-student-card');const text=s.toString().replace(/\s+/g,' ').trim();
   const markable=!!(marker&&!studentMode&&supportsTextHighlight()&&captureLessonMark(root,range));
-  if(!root||!text||(!markable&&text.length>300)){setSelection(null);return;}
+  if(!root||!text||(!markable&&text.length>300)){setSelection(null);setMarkTooltip(null);return;}
   setSelection(old=>old&&old.markable===markable&&old.text===text&&old.range.compareBoundaryPoints(Range.START_TO_START,range)===0&&old.range.compareBoundaryPoints(Range.END_TO_END,range)===0?old:{range:range.cloneRange(),text,markable});
  };const schedule=(event:Event)=>{if(event instanceof KeyboardEvent&&event.key==="Escape")return;if(event.target instanceof Element&&event.target.closest('.mb-selection-popup'))return;cancelAnimationFrame(frame);frame=0;if(event.type==='selectionchange'){update();return;}frame=requestAnimationFrame(update);};const events=['mouseup','touchend','keyup','selectionchange','pointerup'];events.forEach(event=>document.addEventListener(event,schedule,true));return()=>{cancelAnimationFrame(frame);events.forEach(event=>document.removeEventListener(event,schedule,true));};},[studentMode,marker]);
  if(!selection)return null;
- const dismiss=()=>{getSelection()?.removeAllRanges();setSelection(null);};
+ const dismiss=()=>{getSelection()?.removeAllRanges();setSelection(null);setMarkTooltip(null);};
  const speak=()=>pronounceBritish(selection.text);
  const notes=async()=>{
   const {text}=selection;
@@ -90,13 +97,13 @@ export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?
   ['underlineRange',t('format.underline'),'M6 4v7a6 6 0 0 0 12 0V4M4 21h16'],
   ['eraseRange',t('live.eraseMark'),'M3 14 14 3l7 7-11 11H8l-5-5zM7 10l7 7M10 21h11']
  ] as const;
- return <SelectionPopup anchor={selection.range} onDismiss={()=>setSelection(null)}>
+ return <><SelectionPopup anchor={selection.range} onDismiss={()=>{setSelection(null);setMarkTooltip(null);}}>
   {selection.markable&&<div className="mb-preview-selection-actions mb-mark-actions">
-   {tools.map(([action,label,path])=><button type="button" key={action} aria-label={label} title={label} onClick={()=>mark(action)}>
+   {tools.map(([action,label,path])=><button type="button" key={action} aria-label={label} onMouseEnter={e=>showMarkTooltip(e.currentTarget,label)} onMouseLeave={()=>setMarkTooltip(null)} onFocus={e=>showMarkTooltip(e.currentTarget,label)} onBlur={()=>setMarkTooltip(null)} onClick={()=>mark(action)}>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
    </button>)}
   </div>}
-  <div className={"mb-preview-selection-actions"+(studentMode?" mb-student-selection-actions":"")}><button type="button" aria-label={t('live.pronounce')} title={t('live.pronounce')} onClick={speak}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button>{studentMode&&notebookAvailable()&&typeof (window as NotebookBridge).ppOpenStudentVocabulary==='function'&&<button type="button" className="mb-add-to-vocabulary" aria-label={t('vocabulary.addWord')} title={t('vocabulary.addWord')} onClick={()=>{if((window as NotebookBridge).ppOpenStudentVocabulary?.(selection.text,vocabularySource)){getSelection()?.removeAllRanges();setSelection(null);}}}><VocabularyIcon/></button>}{studentMode&&notebookAvailable()&&<button type="button" className="mb-add-to-notebook" aria-label={document.documentElement.lang==='ru'?'Добавить в блокнот':'Add to My Notebook'} title={document.documentElement.lang==='ru'?'Добавить в блокнот':'Add to My Notebook'} disabled={quickState.status==='saving'||quickState.status==='error'} onClick={()=>{if(quickAddToNotebook(selection.text)){getSelection()?.removeAllRanges();setSelection(null);}}}><NotebookIcon/></button>}{!studentMode&&<button type="button" className="mb-add-to-live-notes" aria-label={t('live.sendToNotes')} title={t('live.sendToNotes')} onClick={notes}><NotebookIcon/><span>{t('live.toNotes')}</span></button>}</div></SelectionPopup>;
+  <div className={"mb-preview-selection-actions"+(studentMode?" mb-student-selection-actions":"")}><button type="button" aria-label={t('live.pronounce')} title={t('live.pronounce')} onClick={speak}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button>{studentMode&&notebookAvailable()&&typeof (window as NotebookBridge).ppOpenStudentVocabulary==='function'&&<button type="button" className="mb-add-to-vocabulary" aria-label={t('vocabulary.addWord')} title={t('vocabulary.addWord')} onClick={()=>{if((window as NotebookBridge).ppOpenStudentVocabulary?.(selection.text,vocabularySource)){getSelection()?.removeAllRanges();setSelection(null);}}}><VocabularyIcon/></button>}{studentMode&&notebookAvailable()&&<button type="button" className="mb-add-to-notebook" aria-label={document.documentElement.lang==='ru'?'Добавить в блокнот':'Add to My Notebook'} title={document.documentElement.lang==='ru'?'Добавить в блокнот':'Add to My Notebook'} disabled={quickState.status==='saving'||quickState.status==='error'} onClick={()=>{if(quickAddToNotebook(selection.text)){getSelection()?.removeAllRanges();setSelection(null);}}}><NotebookIcon/></button>}{!studentMode&&<button type="button" className="mb-add-to-live-notes" aria-label={t('live.sendToNotes')} title={t('live.sendToNotes')} onClick={notes}><NotebookIcon/><span>{t('live.toNotes')}</span></button>}</div></SelectionPopup>{markTooltip&&createPortal(<div className="mb-mark-tooltip" role="tooltip" style={markTooltip.style}>{markTooltip.label}</div>,document.body)}</>;
 }
 
 /** Adapter around the existing Pointer engine and LiveWorkspace manual timer algorithm. */

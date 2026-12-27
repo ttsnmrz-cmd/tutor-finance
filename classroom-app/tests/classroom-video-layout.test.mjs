@@ -52,9 +52,23 @@ test('desktop layout accommodates typical browser zoom and uses the same breakpo
 test('legacy flex shell is excluded from unified grid and menu and brand use disjoint cells',()=>{
  const css=read('../src/builder/preview-layout.css');
  assert.match(css,/#teacher-header:not\(\[data-pp-unified-classroom\]\):has\(\.pp-material-mode\)\{\s*display:flex!important/);
- assert.match(css,/#pp-mobile-menu\{\s*grid-row:1;grid-column:1;/);
- assert.match(css,/\.app-header-brand\{\s*grid-row:1;grid-column:2;/);
- assert.match(css,/\.pp-lesson-heading\{\s*grid-row:1;grid-column:3;/);
- assert.match(css,/\.mb-preview-tools-row\{\s*grid-row:2;grid-column:1\/3;/);
- assert.match(css,/\.pp-classroom-live-actions\{\s*grid-row:2;grid-column:3\/5;/);
+ assert.match(css,/#pp-mobile-menu\{\s*grid-row:1\/3;grid-column:1;/);
+ assert.match(css,/\.app-header-brand\{\s*grid-row:1\/3;grid-column:2;/);
+ assert.match(css,/\.pp-lesson-heading\{\s*grid-row:1;grid-column:3\/5;/);
+ assert.match(css,/\.mb-preview-tools-row\{\s*grid-row:2;grid-column:3;/);
+ assert.match(css,/\.pp-classroom-live-actions\{\s*grid-row:2;grid-column:4;/);
+});
+
+test('both idle call roles use the static snail once device check becomes available, and student video is compact',()=>{
+ const panel=read('../src/live/video/LessonVideoPanel.tsx'), css=read('../src/live/video/lesson-video.css');
+ assert.match(panel,/\{!active&&!preview&&<LessonVideoPlaceholder\/>\}/);
+ assert.match(css,/data-video-idle\]>.pp149-video-placeholder\{min-height:84px;height:84px/);
+ assert.match(css,/data-video-role=student\].*max-height:170px;aspect-ratio:16\/9/);
+});
+test('mark persistence status and hover hints are independent of workspace flow',()=>{
+ const marks=read('../src/builder/LessonTextMarks.tsx'),tools=read('../src/builder/PreviewWorkspaceTools.tsx'),css=read('../src/builder/selectionPopup.css');
+ assert.match(marks,/className="mb-mark-sync-notice".*data-snapshot-unsaved/);
+ assert.match(css,/\.mb-builder \.mb-mark-sync-notice\{position:fixed/);
+ assert.match(tools,/aria-label=\{label\} onMouseEnter=\{e=>showMarkTooltip/);
+ assert.match(css,/\.mb-mark-tooltip\{position:fixed.*pointer-events:none/);
 });
