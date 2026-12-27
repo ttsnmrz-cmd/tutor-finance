@@ -1385,7 +1385,7 @@ html[data-theme="dark"] #teacher-app .mb-preview-top[data-compact-lesson-header]
 #teacher-app #teacher-header .pp-material-mode>button:focus-visible{outline:2px solid var(--purple,#6940ac);outline-offset:2px;}
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top[data-compact-lesson-header] .mb-preview-tools-row:has(.mb-student-presence)>.mb-preview-controls{margin-inline-start:0!important;}
 @media(max-width:1180px){
- #teacher-app:has(#classroom-materials-root .mb-builder):not(:has(#tab-materials.hidden)) #teacher-header:has(.pp-material-mode){margin-bottom:10px!important;}
+ html[data-theme] #teacher-app:has(#classroom-materials-root .mb-builder>.pp-lesson-header):not(:has(#tab-materials.hidden)) #teacher-header.app-header:has(.pp-material-mode):not([data-pp-unified-classroom]){margin-bottom:10px!important;}
 }
 #teacher-header .pp-material-mode>button>span,
 #teacher-app:where(:not(:has(#tab-materials.hidden))) #teacher-header.app-header:has(.pp-material-mode) :is(.pp-teacher-greeting,.app-header-brand .text-sm),
