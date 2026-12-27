@@ -89,7 +89,7 @@ export function StructureWidthHandle(){
  return <div ref={ref} className="pp-grid-panel-width-handle" hidden/>;
 }
 export function mountStudentNotesWidth(target:HTMLElement){
- const workspace=target.closest<HTMLElement>('#student-live-material[data-compact-student-live] .pp-student-live-content'),panel=workspace?.querySelector<HTMLElement>(':scope > .pp-student-live-notes');
+ const workspace=target.closest<HTMLElement>('#student-live-material[data-compact-student-live] .pp-student-live-content'),panel=workspace?.querySelector<HTMLElement>(':scope > :is(.pp149-student-rail,.pp-student-live-notes)');
  if(!workspace||!panel)return ()=>{};
  const handle=document.createElement('div');handle.hidden=true;workspace.append(handle);
  const cleanup=bindGridPanelWidth(workspace,panel,handle,'student-notes');

@@ -2027,6 +2027,29 @@ html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[d
  position:relative!important;top:auto!important;align-self:stretch!important;height:auto!important;max-height:none!important;
  min-height:0!important;
 }
+.pp149-student-rail{
+ display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--pp-lesson-inset,8px);
+ min-width:0;min-height:0;
+}
+.pp149-student-rail:has(>.pp149-student-call[hidden]){grid-template-rows:minmax(0,1fr);}
+.pp149-student-call[hidden]{display:none;}
+.pp149-wait-content{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,28%);
+ align-items:start;gap:12px;margin-block-start:12px;
+}
+.pp149-wait-notes{
+ color:var(--pp-muted,var(--text-color));background:var(--pp-classroom-surface,var(--card-bg));
+ border:1px solid var(--pp-shell-border,var(--border-color));border-radius:var(--pp-panel-radius,12px);
+ padding:12px;
+}
+@media(max-width:620px){
+ .pp149-wait-content{grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:780px){
+ #student-live-material[data-compact-student-live] .pp149-student-rail:has(>.pp149-student-call:not([hidden])){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ }
+}
 html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-preview-footer{
  display:flex!important;justify-content:flex-end!important;min-height:0!important;padding:10px 16px!important;
 }

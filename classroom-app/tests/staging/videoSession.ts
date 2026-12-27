@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 
-type State={role:'teacher'|'student';name:string;peer:string;phase:'ready'|'active'|'finished';opens:number;now:number;expires:number};
+type State={role:'teacher'|'student';name:string;peer:string;phase:'ready'|'active'|'finished';provider:'daily'|'mock';opens:number;now:number;expires:number};
 const local=location.hostname==='127.0.0.1';
 if(local&&location.hash.length>1){
  sessionStorage.setItem('pp149',location.hash.slice(1));
@@ -14,8 +14,8 @@ export async function action(cmd:'start'|'finish'|'join'){
  if(!res.ok)throw Error('Denied');
  const result=await res.json();
  if(cmd==='join'){
-  if(!result.token?.startsWith('mock-'))throw Error('Only mock admission is supported');
-  await import('./video-mock.js');
+  if(typeof result.url!=='string'||typeof result.token!=='string')throw Error('Invalid video admission');
+  if(result.token.startsWith('mock-'))await import('./video-mock.js');
  }
  return result;
 }

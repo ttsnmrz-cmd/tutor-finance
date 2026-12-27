@@ -7,6 +7,9 @@
 .pp149-tools{display:grid;grid-template-columns:repeat(2,32px);grid-auto-rows:32px;gap:3px;}
 .pp149-tools button,.pp149-join{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink,#252235);border-radius:8px;cursor:pointer;font:inherit;}
 .pp149-join{min-height:36px;padding:4px 8px;}
+.pp149-join-action{background:#A66B00;border-color:#A66B00;color:#fff;}
+.pp149-join-action:hover:not(:disabled){background:#8C5900;border-color:#8C5900;}
+.pp149-join-action:disabled{opacity:.65;cursor:wait;}
 .pp149-panel button:focus-visible{outline:2px solid #7359a4;outline-offset:2px;}
 .pp149-panel .pp149-leave{color:var(--danger,#b43a47);}
 .pp149-error{position:absolute;z-index:2;max-width:100%;top:100%;margin-top:4px;padding:4px 8px;border-radius:6px;background:var(--card,#fff);box-shadow:0 2px 6px #0002;color:var(--ink,#252235);font-size:.8rem;}
@@ -15,3 +18,22 @@
 .pp149-check{display:grid;gap:4px;min-width:0;}
 .pp149-check .pp149-join{font-size:.875rem;line-height:1.15;}
 .pp149-tile meter{display:block;width:60px;}
+.pp149-student-call .pp149-panel{align-items:stretch;justify-content:flex-start;width:100%;}
+.pp149-student-call .pp149-tiles{flex:1;}
+.pp149-student-call .pp149-tile{width:100%;min-width:0;height:clamp(150px,22vw,260px);background:#252235;border-color:#252235;color:#fff;}
+.pp149-student-call .pp149-tile>span{color:#fff;}
+.pp149-student-call .pp149-tile small{background:#fff;color:#252235;}
+.pp149-student-call .pp149-tools{grid-template-columns:1fr;grid-auto-rows:36px;}
+.pp149-student-call .pp149-panel[data-video-idle]{flex-direction:column;gap:8px;}
+.pp149-placeholder{display:none;}
+.pp149-student-call .pp149-placeholder{display:grid;color:#C9B9D7;}
+.pp149-student-call .pp149-placeholder svg{width:38px;height:38px;}
+.pp149-teacher-header{display:contents;}
+.pp149-teacher-header[data-video-active]{display:flex;align-items:center;flex:1 1 0;min-width:0;gap:10px;}
+.pp149-teacher-header[data-video-active]>.pp149-panel{flex:0 1 auto;margin-inline:auto;}
+.pp149-teacher-header[data-video-active] .pp149-tools{grid-template-columns:1fr;grid-auto-rows:28px;}
+.pp149-teacher-header[data-video-active] .pp149-tools button{min-width:28px;min-height:28px;padding:3px;}
+.pp149-teacher-header[data-video-active]>.mb-snapshot-toolbar{flex:0 1 auto;min-width:0;}
+.pp149-teacher-header[data-video-active]>.pp-lesson-header-actions{margin-left:auto;}
+@media(max-width:700px){.pp149-teacher-header[data-video-active]{flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;}.pp149-teacher-header[data-video-active]>.pp149-panel{flex-wrap:wrap;justify-content:flex-start;margin-inline:0 auto;}.pp149-teacher-header[data-video-active] .pp149-tiles{flex:1 1 100%;}.pp149-teacher-header[data-video-active] .pp149-tools{grid-template-columns:repeat(5,30px);grid-auto-rows:30px;}}
+@media(max-width:600px){.pp149-student-call .pp149-tile{height:clamp(110px,30vw,150px);}.pp149-student-call .pp149-tools{grid-auto-rows:32px;}#student-live-material .pp149-student-call .pp149-placeholder{display:none;}}

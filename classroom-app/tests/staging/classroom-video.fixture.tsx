@@ -1,7 +1,8 @@
-import {useState,type CSSProperties} from 'react';
+import {useEffect,useState,type CSSProperties} from 'react';
 import {createRoot} from 'react-dom/client';
 import {LessonHeader} from '../../src/builder/LessonHeader';
 import {LessonVideoPanel} from '../../src/live/video/LessonVideoPanel';
+import {setLanguage,t} from '../../src/i18n';
 import './classroom-video.fixture.css';
 
 import {action,live,useSession} from './videoSession';
@@ -16,6 +17,7 @@ const pl={preview:'Makieta · bez połączenia',teacher:'Nauczyciel',student:'Uc
 function Fixture(){
  const [lang,setLang]=useState<'ru'|'en'|'pl'>('ru'),[dark,setDark]=useState(false),[mockStudent,setStudent]=useState(false),[height,setHeight]=useState(112),[step,setStep]=useState(0),[mockFinished,setFinished]=useState(false),[notes,setNotes]=useState('');
  const {session,open}=useSession();
+ useEffect(()=>setLanguage(lang),[lang]);
  const [retry,setRetry]=useState(false);
  const l={ru,en,pl}[lang],c=copy[lang];
  if(live&&!session)return <p role="status">{c[6]}</p>;
@@ -29,14 +31,15 @@ function Fixture(){
   try{await action(finish?'finish':'start');setRetry(false);}
   catch{setRetry(true);}
  }
- const panel=(!live||open)&&<LessonVideoPanel key={student?'student':'teacher'} lang={lang}
-  ownName={session?.name||(student?'Alex':'Taylor')} peerName={session?.peer||(student?'Taylor':'Alex')}
+ const panel=(!live||open)&&<LessonVideoPanel key={student?'student':'teacher'}
+  ownName={student?'Student':'Teacher'} displayOwnName={session?.name} peerName={session?.peer||(student?'Teacher':'Student')}
   admit={started?()=>action('join'):undefined} demo={!live} finished={finished} role={student?'student':'teacher'}/>;
- const notesEmpty={ru:'Здесь появятся заметки преподавателя.',en:'Teacher notes will appear here.',pl:'Tu pojawią się notatki nauczyciela.'}[lang];
+ const provider=session?.provider==='daily'?t('video.providerDaily'):t('video.providerMock');
+ const notesEmpty=t('video.emptyNotes');
  const cabinet={ru:['Мой словарь','Мой блокнот'],en:['My Vocabulary','My Notebook'],pl:['Mój słownik','Mój notatnik']}[lang];
  return <div className="lab149" data-role={student?'student':'teacher'} data-theme={dark?'dark':'light'} data-video-mode={live?'live':'mock'} style={{'--pp149-fixture-h':height+'px'} as CSSProperties} lang={lang}>
   <div className="lab149-options">
-   <strong>{live?c[0]:l.preview}</strong>
+   <strong>{live?provider:l.preview}</strong>
    <div><button type="button" onClick={()=>setStudent(v=>!v)} disabled={live}>{student?l.student:l.teacher}</button>
     <button type="button" onClick={()=>setDark(v=>!v)} aria-pressed={dark}>{l.theme}</button>
     <select aria-label="RU / EN / PL" value={lang} onChange={e=>setLang(e.target.value as typeof lang)}><option value="ru">RU</option><option value="en">EN</option><option value="pl">PL</option></select>

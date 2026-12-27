@@ -7,6 +7,10 @@ on:
     paths:
       - classroom-app/**
       - legacy/supabase/drafts/20261227_pp150_lesson_cover.sql
+      - legacy/supabase/drafts/pp149_classroom_video*.sql
+      - legacy/supabase/functions/classroom-video/**
+      - legacy/supabase/functions/_shared/dailyRoom.mjs
+      - legacy/supabase/tests/pp149_daily_room.test.mjs
       - legacy/supabase/tests/pp150_lesson_cover.mjs
       - docs/profiprofit-exchange-v1*.json
       - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
@@ -33,6 +37,7 @@ jobs:
         run: |
           node --test tests/lesson-cover-waiting.test.cjs tests/student-live-status-polling.test.cjs
           node legacy/supabase/tests/pp150_lesson_cover.mjs "$PWD/classroom-app/node_modules/@electric-sql/pglite/dist/index.js"
+          node --test legacy/supabase/tests/pp149_daily_room.test.mjs classroom-app/tests/classroom-video-*.test.mjs
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.fixture.json
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.formatting-qa.fixture.json
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.teaching.example.json

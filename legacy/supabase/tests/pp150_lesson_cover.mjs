@@ -53,7 +53,28 @@ BEGIN
  RETURN '${session}';
 END $$;`);
 await db.exec(sql('drafts/20261227_pp150_lesson_cover.sql'));
+await db.exec(sql('drafts/pp149_classroom_video.sql'));
+// The disposable DB substitutes only delivery. The actual trigger and SQL
+// admission run against the same Start/Finish functions as the cover tests.
+await db.exec(`
+ CREATE SCHEMA vault; CREATE SCHEMA net; CREATE SCHEMA cron;
+ CREATE TABLE vault.decrypted_secrets(name text,decrypted_secret text);
+ INSERT INTO vault.decrypted_secrets VALUES
+  ('pp149_video_endpoint','https://syntheticstagingdbxx.supabase.co/functions/v1/classroom-video'),
+  ('pp149_video_cleanup_secret','synthetic');
+ CREATE TABLE net.deliveries(body jsonb);
+ CREATE FUNCTION net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+ RETURNS void LANGUAGE sql AS $$ INSERT INTO net.deliveries VALUES(body) $$;
+ CREATE FUNCTION cron.schedule(text,text,text) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+`);
+await db.exec(sql('drafts/pp149_classroom_video_cleanup.sql'));
 const read=async q=>(await db.query('SELECT '+q+' AS value')).rows[0].value;
+const roomName='pp149-'+'a'.repeat(32);
+const otherRoom='pp149-'+'b'.repeat(32);
+const roomUrl='https://synthetic.daily.co/'+roomName;
+const video=async (action,{owner=teacher,portal=null,name=roomName,url=null}={})=>
+ (await db.query('SELECT pp149_video_access(1,$1,$2,$3,$4,$5) AS value',[owner,portal,action,name,url])).rows[0].value;
+const studentVideo={owner:null,portal:token};
 const wait=(id=token)=>read(`get_secure_student_lesson_cover('${id}',1)`);
 const full=()=>read(`get_secure_student_lesson_material('${token}',1)`);
 const progress=()=>read(`access_snapshot_progress('${session}',(select material_snapshot_id from live_sessions),'${student}','${token}',false)`);
@@ -67,6 +88,8 @@ assert.equal(await prepare(),session);
 assert.deepEqual(await wait(),{status:'ready',cover:{title:'Travel',cefr:'A2',duration:30,lessonCover:{intro:'Welcome',goals:['Order a ticket'],image:{alt:'Train'}}}});
 assert.equal(await wait(wrong),null);
 assert.equal(await status(),'ready');
+assert.equal(await video('claim'),null);
+assert.equal(await video('claim',studentVideo),null);
 const version=()=>read(`get_secure_student_live_status('${token}')->0->>'cover_version'`);
 assert.ok(await version());
 await db.exec(`UPDATE lessons SET group_id='${teacher}'`);
@@ -84,6 +107,7 @@ for(const [name,id] of [['secure',token],['public',student]]){
 await db.exec('SET ROLE anon;');
 assert.ok((await wait()).cover);
 await assert.rejects(path,/permission denied/);
+await assert.rejects(video('claim',studentVideo),/permission denied/);
 await db.exec('RESET ROLE;');
 await db.exec(`UPDATE live_material_snapshots SET body=jsonb_set(body,'{lessonCoverAsset,id}','"bad"')`);
 assert.equal(await path(),null);
@@ -120,6 +144,34 @@ const elapsed=minutes=>db.exec(`UPDATE lessons SET duration=30, timezone='UTC',
  date=((now() AT TIME ZONE 'UTC')-interval '${minutes} minutes')::date,
  time=to_char((now() AT TIME ZONE 'UTC')-interval '${minutes} minutes','HH24:MI')`);
 const autoFinish=()=>read("finish_due_snapshot_sessions(now()-interval '1 day')");
+await elapsed(-8);
+assert.equal(await video('claim'),null);
+await elapsed(0);
+assert.equal(await video('claim',{owner:other}),null);
+assert.equal(await video('claim',{owner:null,portal:wrong}),null);
+assert.equal(await video('claim',{owner:null,portal:student}),null);
+await db.exec(`UPDATE lessons SET group_id='${teacher}'`);
+assert.equal(await video('claim'),null);
+await db.exec('UPDATE lessons SET group_id=NULL');
+await db.exec('SET ROLE service_role;');
+const claim=await video('claim');
+assert.equal(claim.claimed,true);
+assert.equal(claim.name,roomName);
+assert.ok(claim.exp> Date.now()/1000+590 && claim.exp <= Date.now()/1000+600);
+const pupilClaim=await video('claim',{...studentVideo,name:otherRoom});
+assert.equal(pupilClaim.claimed,false);
+assert.equal(pupilClaim.name,roomName);
+assert.notEqual(pupilClaim.userId,claim.userId);
+assert.equal(await video('verify'),null);
+assert.equal(await video('publish',{name:otherRoom,url:roomUrl}),null);
+assert.equal((await video('publish',{url:roomUrl})).url,roomUrl);
+assert.equal((await video('verify',studentVideo)).userId,pupilClaim.userId);
+assert.equal(await video('finish'),null);
+await db.exec('RESET ROLE;');
+await db.exec('BEGIN; UPDATE pp149_video.rooms SET expires_at=now()-interval \'1 second\'');
+assert.equal(await video('claim'),null);
+assert.equal(await read('(SELECT name FROM pp149_video_due())'),roomName);
+await db.exec('ROLLBACK');
 assert.equal(await save(0,'first'),1);
 await elapsed(31);
 await read('auto_complete_past_lessons()');
@@ -144,6 +196,15 @@ for(const mode of ['manual','automatic']){
   await autoFinish();
  }
  assert.equal(await status(),'completed',mode);
+ assert.equal(await video('claim'),null,mode);
+ assert.equal(await video('verify',studentVideo),null,mode);
+ assert.equal(await video('finish',studentVideo),null);
+ assert.deepEqual(await video('finish'),{name:roomName,users:[claim.userId,pupilClaim.userId]});
+ assert.equal(await read('(SELECT name FROM pp149_video_due())'),roomName);
+ assert.equal(await read("(SELECT body->>'name' FROM net.deliveries)"),roomName);
+ await read(`pp149_video_mark_closed('${roomName}')`);
+ assert.deepEqual(await video('finish'),{closed:true});
+ assert.equal(await read('(SELECT count(*)::int FROM pp149_video_due())'),0);
  assert.equal((await wait()).status,'closed');
  const history=await full();
  assert.equal(history.status,'completed');
@@ -158,3 +219,4 @@ for(const mode of ['manual','automatic']){
 }
 await db.close();
 console.log('PASS #150 waiting, access control, overtime and reconnect');
+console.log('PASS #149 video admission, immutable room, token race guard and both Finish paths');

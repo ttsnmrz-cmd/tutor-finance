@@ -1,4 +1,4 @@
-/** Provider boundary for the isolated PP149 prototype. No room creation or credentials. */
+/** Browser boundary for the Daily Call Object. Admission comes from the server. */
 type Tracks={audio?:{persistentTrack?:MediaStreamTrack;track?:MediaStreamTrack;state?:string};video?:{persistentTrack?:MediaStreamTrack;track?:MediaStreamTrack;state?:string}};
 type Participant={local?:boolean;user_name?:string;tracks?:Tracks};
 type Event={participant?:Participant};
@@ -14,18 +14,24 @@ export type VideoClient={
  setLocalVideo(on:boolean):unknown;
  on(event:string,callback:(event?:Event)=>void):unknown;
 };
-type DailyFactory={createCallObject():VideoClient};
+type DailyFactory={createCallObject(options?:{dailyConfig:{avoidEval:boolean}}):VideoClient};
+export const dailyCallOptions={dailyConfig:{avoidEval:true}};
 const sdkUrl='https://unpkg.com/@daily-co/daily-js@0.96.0/dist/daily-iframe.js';
+const sdkIntegrity='sha384-0dRCnnIMUH2RmHCY6heTr8jiD8kZK7huHBy7cws1H+l658DnDcYflisgNPSyXWXa';
 let sdk:Promise<DailyFactory>|undefined;
 export function getDaily(){
  return sdk??=new Promise<DailyFactory>((resolve,reject)=>{
   const w=window as Window&{DailyIframe?:DailyFactory};
   if(w.DailyIframe?.createCallObject){resolve(w.DailyIframe);return;}
   const script=document.createElement('script');
-  script.src=sdkUrl;script.crossOrigin='anonymous';
-  const fail=()=>{script.remove();reject(new Error('Daily SDK unavailable'));};
+  script.src=sdkUrl;script.crossOrigin='anonymous';script.integrity=sdkIntegrity;
+  const timer=window.setTimeout(()=>fail(),12000);
+  const fail=()=>{clearTimeout(timer);script.remove();reject(new Error('Daily SDK unavailable'));};
   script.onerror=fail;
-  script.onload=()=>{if(w.DailyIframe?.createCallObject)resolve(w.DailyIframe);else fail();};
+  script.onload=()=>{
+   clearTimeout(timer);
+   if(w.DailyIframe?.createCallObject)resolve(w.DailyIframe);else fail();
+  };
   document.head.append(script);
  }).catch(error=>{sdk=undefined;throw error;});
 }

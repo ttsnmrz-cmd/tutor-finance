@@ -1,5 +1,6 @@
 import {CoverSlide} from './LessonCover';
 import {LessonHeader} from './LessonHeader';
+import {LessonVideoPanel} from '../live/video/LessonVideoPanel';
 import {useDragFeedback} from './dragFeedback';
 import {localizedExerciseType} from './exerciseTypeMessages';
 import {guardedClassroomChannel} from '../live/guardedChannel';
@@ -44,6 +45,7 @@ import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
 import {isReserveExercise,reservePreviewTiming} from '../planning/reservePreview';
 import {ReserveIcon} from './ReserveIcon';
 import {buildPacePlan,livePaceTiming,type CalendarLessonTiming} from '../planning/lessonPace';
+import {calendarLessonDeviceCheckOpen} from '../planning/lessonTiming';
 import {supabase} from '../supabase';
 import {createSnapshotProgress,type ProgressState} from './snapshotProgress';
 import {createSharedSnapshotProgress} from './sharedSnapshotProgress';
@@ -167,7 +169,7 @@ function FinishLessonLoader(){
  return createPortal(<dialog ref={ref} className="pp-app-dialog mb-dialog pp-finish-lesson-loader" aria-label={label} aria-busy="true" onCancel={e=>e.preventDefault()}><LoadingIndicator label="Loading"/><p role="status">{label}</p></dialog>,document.body);
 }
 export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){useLanguage();return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
-function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSource,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,studentName,homework,lessonActions,startLesson,previewBreadcrumb,titleInBreadcrumb=false,builderButtonTarget,snapshotReadOnly:historical=false,calendarLesson,paceTimingSource,onRevealReserve}:{builderPreview?:boolean;onRevealReserve?:(id:string)=>Promise<void>;paceTimingSource?:Plan;calendarLesson?:CalendarLessonTiming;previewBreadcrumb?:ReactNode;titleInBreadcrumb?:boolean;builderButtonTarget?:HTMLElement|null;lessonActions?:ReactNode;startLesson?:ReactNode;snapshotReadOnly?:boolean;onFinished?:(confirmedByTeacher?:boolean)=>void|Promise<void>;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>,immediate?:boolean)=>void;readOnly:boolean};liveSessionId?:string;studentName?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onEditSource?:((exerciseId?:string)=>void)|null;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
+function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSource,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,studentName,homework,lessonActions,startLesson,previewBreadcrumb,titleInBreadcrumb=false,builderButtonTarget,snapshotReadOnly:historical=false,calendarLesson,videoLesson,paceTimingSource,onRevealReserve}:{builderPreview?:boolean;onRevealReserve?:(id:string)=>Promise<void>;paceTimingSource?:Plan;calendarLesson?:CalendarLessonTiming;videoLesson?:CalendarLessonTiming;previewBreadcrumb?:ReactNode;titleInBreadcrumb?:boolean;builderButtonTarget?:HTMLElement|null;lessonActions?:ReactNode;startLesson?:ReactNode;snapshotReadOnly?:boolean;onFinished?:(confirmedByTeacher?:boolean)=>void|Promise<void>;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>,immediate?:boolean)=>void;readOnly:boolean};liveSessionId?:string;studentName?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onEditSource?:((exerciseId?:string)=>void)|null;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const marker=useRef<PreviewMarker|null>(null);
  const compactStudentLive=studentMode&&!homework;
  const innerLessonScroll=!homework&&!scopeKey.startsWith('homework:review:');
@@ -266,6 +268,16 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
   for(const b of orderingBlocks){const order=remoteAnswers[b.id+':order'];if(validOrder(order,b.items.length))saved[b.id]={signature:orderingSignature(b),order,checked:remoteAnswers[b.id+':checked']===true};}sessionStorage.setItem(previewOrderingKey,JSON.stringify(saved));}catch{}},[previewOrderingKey,remoteAnswers,plan.blocks]);
  const token=studentMode?new URLSearchParams(location.search).get('token'):null;
  const serverEnabled=!!(liveSessionId&&snapshotId&&studentId&&studentId!=='unknown'&&(!studentMode||token)&&!homework);
+ const videoLessonId=Number(videoLesson?.calendarLessonId);
+ const videoEligible=!studentMode&&import.meta.env.VITE_PP149_VIDEO_ENABLED==='true'&&Number.isSafeInteger(videoLessonId)&&videoLessonId>0&&videoLesson?.sessionStatus==='active'&&serverEnabled&&!homework&&!historical;
+ const deviceCheckAvailable=videoEligible&&calendarLessonDeviceCheckOpen(videoLesson?.date,videoLesson?.time,videoLesson?.timezone);
+ const videoEnabled=deviceCheckAvailable;
+ const admitVideo=async()=>{
+  if(!videoEnabled||snapshotReadOnly)throw Error('Video call unavailable');
+  const {data,error}=await supabase!.functions.invoke('classroom-video',{body:{action:'join',lessonId:videoLessonId}});
+  if(error||typeof data?.url!=='string'||typeof data?.token!=='string')throw Error('Video call unavailable');
+  return {url:data.url,token:data.token};
+ };
  const [progressStatus,setProgressStatus]=useState('loading');
  const [finished,setFinished]=useState(false);
  const snapshotReadOnly=historical||finished;
@@ -358,6 +370,7 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
     if(error)throw error;
    }
    completed=true;
+   if(videoEnabled&&!studentMode)void supabase!.functions.invoke('classroom-video',{body:{action:'finish',lessonId:videoLessonId}}).catch(()=>{});
    // Release the student before entering the post-finish UI or disposing the channel.
    if(requestId){void finishChannel.current?.send({type:'broadcast',event:'finish-sync',payload:{type:'completed',id:requestId}});requestId=null;}
    setFinished(true);
@@ -699,10 +712,11 @@ function ExercisePreviewSession({builderPreview,plan,selected,onBack,onEditSourc
    heading={compactTeacherHeader?{
     title:plan.title,section:stage?.name,cefr:plan.cefr,duration:plan.duration,breadcrumb:previewBreadcrumb,
     titleControl:plan.title,
-    extra:<>
+    extra:<div className="pp149-teacher-header" data-video-active={deviceCheckAvailable||undefined}>
+    {deviceCheckAvailable&&<LessonVideoPanel key={`video:${videoLessonId}`} role="teacher" ownName="Teacher" peerName={studentName||'Student'} admit={videoEnabled?admitVideo:undefined} finished={finished}/>}
     {!showHeaderSaveProblem&&!finishMessage&&snapshotToolbar}
     {!document.querySelector("#teacher-app #teacher-header")&&<div className="pp-lesson-header-actions" ref={setLessonBuilderTarget}/>}
-    </>
+    </div>
    }:undefined}>
    {!compactTeacherHeader&&(studentMode||!titleInBreadcrumb)&&<div className="mb-preview-heading-row">
     <h1>{plan.title}{studentMode&&stage&&<><span className="mb-preview-crumb-separator" aria-hidden="true">›</span><span className="mb-preview-section-crumb">{stage.name}</span></>}</h1>
