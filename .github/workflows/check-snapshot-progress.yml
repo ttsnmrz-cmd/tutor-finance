@@ -6,6 +6,8 @@ on:
     branches: [refactor-modules]
     paths:
       - classroom-app/**
+      - legacy/supabase/drafts/20261227_pp150_lesson_cover.sql
+      - legacy/supabase/tests/pp150_lesson_cover.mjs
       - docs/profiprofit-exchange-v1*.json
       - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
       - legacy/supabase/drafts/20261204_student_material_private_notes.sql
@@ -27,6 +29,10 @@ jobs:
       - run: corepack enable && corepack prepare pnpm@10.29.3 --activate
       - run: pnpm install --frozen-lockfile
         working-directory: classroom-app
+      - name: Verify waiting room, overtime and read-only history
+        run: |
+          node --test tests/lesson-cover-waiting.test.cjs tests/student-live-status-polling.test.cjs
+          node legacy/supabase/tests/pp150_lesson_cover.mjs "$PWD/classroom-app/node_modules/@electric-sql/pglite/dist/index.js"
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.fixture.json
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.formatting-qa.fixture.json
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.teaching.example.json

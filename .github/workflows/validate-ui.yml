@@ -206,9 +206,8 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/vocabulary-trainer.fixture.html > /tmp/vocabulary-trainer.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/vocabulary-trainer.html
           grep -q '<output id="result">PASS' /tmp/vocabulary-trainer.html
-          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/vocabulary-sets.fixture.html > /tmp/vocabulary-sets.html
-          grep -oE '<output id="result">[^<]*</output>' /tmp/vocabulary-sets.html
-          grep -q '<output id="result">PASS' /tmp/vocabulary-sets.html
+          # Canvas encoding and image decoding use wall time, even under Chrome's virtual clock.
+          node tests/staging/run-exchange-auth.mjs "$chrome" vocabulary-sets 800
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/matching-unlink.fixture.html > /tmp/matching-unlink.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/matching-unlink.html
           grep -q '<output id="result">PASS' /tmp/matching-unlink.html

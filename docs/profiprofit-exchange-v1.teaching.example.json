@@ -358,6 +358,13 @@
         },
         "teacherNote": "Check clarity and the use of Present Perfect with so far."
       }
-    ]
+    ],
+    "lessonCover": {
+      "intro": "Your team needs a short progress update. What has changed since your last meeting?",
+      "goals": [
+        "Explain what you have finished.",
+        "Describe a delay and agree on the next step."
+      ]
+    }
   }
 }

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DraftController,recoverNewImport} from '../src/builder/draftController.ts';
-import {importedPlan,parseExchange} from '../src/exchange/model.ts';
+import {importedPlan,parseExchange,portableExchange} from '../src/exchange/model.ts';
 
 const raw=readFileSync(new URL('../../docs/profiprofit-exchange-v1.fixture.json',import.meta.url),'utf8');
 const lesson=title=>({...importedPlan(parseExchange(raw).plan),title});
@@ -94,4 +94,60 @@ test('concurrent changes are never acknowledged as this import or overwritten',a
   assert.equal((await repo.loadMaterial(row.id)).body.title,'Other tab');
   assert.equal(writes.length,1);
  }
+});
+
+test('cover metadata survives lesson exchange, without exporting a private attachment or changing exercises',async()=>{
+ const source=JSON.parse(raw);
+ delete source.plan.lessonCover;
+ const old=importedPlan(parseExchange(JSON.stringify(source)).plan);
+ assert.ok(!('lessonCover' in old));
+ const image={id:'morning',name:'morning.webp',alt:'Morning sky'};
+ source.plan.lessonCover={intro:'  Good morning! ',goals:['Talk about your day.'],image};
+ const next=importedPlan(parseExchange(JSON.stringify(source)).plan);
+ assert.equal(next.lessonCover.intro,'Good morning!');
+ assert.equal(next.blocks.length,old.blocks.length);
+ assert.equal(next.stages.length,old.stages.length);
+ assert.equal(next.duration,old.duration);
+ next.lessonCoverAsset={id:image.id,name:image.name,caption:'',storagePath:'owner/private.webp'};
+ const json=JSON.stringify(portableExchange({kind:'lesson',plan:next}));
+ assert.ok(!json.includes('private.webp'));
+ assert.ok(next.lessonCoverAsset);
+ const copy=importedPlan(parseExchange(json).plan);
+ assert.deepEqual(copy.lessonCover,next.lessonCover);
+ assert.ok(!('lessonCoverAsset' in copy));
+ const {controller}=fixture(4);
+ controller.importLesson(next);
+ await controller.flush();
+ assert.deepEqual(controller.savedBody.lessonCoverAsset,next.lessonCoverAsset);
+ controller.importLesson(copy);
+ await controller.flush();
+ assert.deepEqual(controller.savedBody.lessonCover,next.lessonCover);
+ assert.ok(!('lessonCoverAsset' in controller.savedBody));
+ controller.importLesson(old);
+ await controller.flush();
+ assert.ok(!('lessonCover' in controller.savedBody));
+ controller.dispose();
+});
+
+test('rejects invalid or misplaced covers and private image references',()=>{
+ const source=JSON.parse(raw);
+ const image={id:'sky',name:'sky.png',alt:'Sky'};
+ const request=source.plan.blocks.flatMap(b=>b.mediaRequests||[])[0];
+ assert.ok(request);
+ for(const lessonCover of [null,{},[],{teacherNote:'private'},{intro:' '},{intro:'x'.repeat(301)},
+  {goals:[]},{goals:['a','b','c','d','e']},{goals:['x'.repeat(121)]},{goals:[false]},
+  {image:{...image,storagePath:'private'}},{image:{...image,name:'../sky.png'}},
+  {image:{...image,name:'data:image/png;base64,abc'}},{image:{...image,id:request.id}},
+  {image:{...image,name:'https://example.test/sky.png'}},{image:{...image,alt:''}}]){
+  source.plan.lessonCover=lessonCover;
+  assert.throws(()=>parseExchange(JSON.stringify(source)),/lessonCover/);
+ }
+ delete source.plan.lessonCover;
+ source.plan.lessonCoverAsset={storagePath:'owner/private.webp'};
+ assert.throws(()=>parseExchange(JSON.stringify(source)),/lessonCoverAsset/);
+ delete source.plan.lessonCoverAsset;
+ source.plan.stages[0].lessonCover={intro:'Wrong location'};
+ assert.throws(()=>parseExchange(JSON.stringify(source)),/lessonCover/);
+ const block={...source.plan.blocks[0],lessonCover:{intro:'Oops'}};
+ assert.throws(()=>parseExchange(JSON.stringify({version:1,format:source.format,kind:'exercises',blocks:[block]})),/lessonCover/);
 });

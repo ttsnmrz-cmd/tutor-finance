@@ -10,6 +10,7 @@ import {exerciseVisibility,type ExerciseVisibility} from '../planning/reservePre
 import {ReserveIcon} from './ReserveIcon';
 import {bindPanelDrag} from '../materials/materialPanelDrag';
 import './materialStructureDnd.css';
+import {CoverButton} from './LessonCover';
 
 type Drag={kind:'section'|'exercise';id:string};
 type Props={
@@ -18,7 +19,7 @@ type Props={
  onDeleteSection?:(id:string)=>void;onSection:(id:string)=>void;onRename:(id:string)=>void;onEditPrompts:(id:string)=>void;onAddSection:()=>void;
  onAddExercise:(stage:string)=>void;onCopyLink?:(id:string)=>void;onCopy:(id:string)=>void;onMove:(id:string)=>void;
  onDelete:(id:string)=>void;onVisibilityChange:(id:string,value:ExerciseVisibility)=>void;onDrop:(drag:Drag,stage:string,before?:string)=>void;
- onAssignHomework:(stage:string)=>void;liveEditing?:boolean;
+ onAssignHomework:(stage:string)=>void;liveEditing?:boolean;coverEditor?:{scope:string;edit:(plan:Plan)=>void};
 };
 
 function VisibilityIcon({value}:{value:ExerciseVisibility}){if(value==='reserve')return <ReserveIcon/>;return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{value==='hidden'?<><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.1 6.1C3.5 8.1 2 12 2 12s4 7 10 7a10 10 0 0 0 4.1-.9"/></>:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>}</svg>;}
@@ -65,7 +66,7 @@ function ExerciseWarning({id,warnings}:{id:string;warnings:string[]}){
  return <><button type="button" className="pp-exchange-warning" aria-label={warnings.join('. ')} aria-describedby={position?tooltipId:undefined} onPointerEnter={e=>show(e.currentTarget)} onPointerLeave={()=>setPosition(null)} onFocus={e=>show(e.currentTarget)} onBlur={()=>setPosition(null)} onKeyDown={e=>{if(e.key==='Escape')setPosition(null);}}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></button>{position&&createPortal(<div id={tooltipId} role="tooltip" className="pp-exercise-warning-tooltip" style={position}>{warnings.map((message,i)=><div key={i}>{message}</div>)}</div>,document.body)}</>;
 }
 
-export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onVisibilityChange,onDrop,onAssignHomework,liveEditing=false}:Props){
+export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onVisibilityChange,onDrop,onAssignHomework,liveEditing=false,coverEditor}:Props){
  const listRef=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
   const list=listRef.current;if(!list||!active)return;
@@ -153,6 +154,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
  }
  return <aside className="mb-structure" aria-label={t('structure.title')}>
   <div className="mb-structure-heading"><h2>{t('structure.title')}</h2></div>
+  {coverEditor&&<div className="mb-section-row pp-cover-structure-row"><CoverButton plan={plan} scope={coverEditor.scope} edit={coverEditor.edit} structureRow/></div>}
   <div className="mb-structure-list" ref={listRef}>
    {plan.stages.map(s=>{
     const target='section:'+s.id;

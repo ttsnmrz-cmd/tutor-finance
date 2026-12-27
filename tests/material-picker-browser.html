@@ -13,6 +13,7 @@ window.addEventListener('profiprofit:open-live-material',e=>launches.push(e.deta
 const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){reads.push(name);const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
 </script>
 <link rel="stylesheet" href="../legacy/css/design-system.css"><script src="../legacy/js/lessons.js"></script>
+<script>window.ppSharedMessage=id=>({"cover.start":"Start lesson","cover.prepare":"Assign without starting"})[id];</script>
 <script src="../legacy/js/calendar-live-entry.js"></script>
 <script>
 (async()=>{
@@ -57,7 +58,10 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  plan('').click();check(select.value===''&&plan('').getAttribute('aria-pressed')==='true','no material selection');
  await openCalendarLivePicker();check(document.querySelectorAll('.pp-material-dropdown').length===1,'reopen avoids duplicate tree');
  document.documentElement.lang='ru';await openCalendarLivePicker();check(document.querySelector('#calendar-live-picker h2').textContent==='Начать занятие'&&document.querySelector('#calendar-live-confirm').textContent==='Продолжить'&&search().placeholder==='Поиск материала…','Russian dialog labels');
- await confirmCalendarLiveSession();check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p1'),'selected plan passed to existing session RPC');
+ await confirmCalendarLiveSession();
+ check(!calls.length&&launches.at(-1)?.materialId==='p1','resume unchanged material without replacing the snapshot or restarting');
+ await openCalendarLivePicker();plan('p2').click();await confirmCalendarLiveSession();
+ check(calls.length===1&&calls[0].name==='change_calendar_live_material'&&calls[0].args.p_material_plan_id==='p2','only a changed plan calls the replacement RPC');
  document.documentElement.lang='en';
  const picker=document.getElementById('calendar-live-picker'),beforeRPC=calls.length,beforeLaunch=launches.length;
  tables.live_sessions.data={id:'saved-session',material_plan_id:'deleted-source',material_snapshot_id:'snapshot',status:'completed'};
@@ -101,6 +105,7 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  tables.live_sessions.data=null;
  await openCalendarLivePicker();
  check(!plan('p1')&&!JSON.parse(picker.dataset.versions).p1,'versions for hidden lessons cannot be chosen');
+ check(confirm.textContent==='Start lesson'&&picker.querySelector('#pp-prepare-lesson'),'separate start and prepare actions');
  closeCalendarLivePicker();
  assignment.close();assignment.remove();
  const editor=document.createElement('div');editor.id='lesson-modal';editor.innerHTML='<label>Student<select id="edit-student"><option value="">Select</option><option value="student:1">Student</option></select></label><div><input id="edit-date" type="hidden" value=""><button id="lesson-date-display">Date</button></div><label>Duration<div><input id="edit-duration" type="number" value="0"></div></label><button id="save-lesson-btn">Save</button>';document.body.append(editor);

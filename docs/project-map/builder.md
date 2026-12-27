@@ -34,6 +34,10 @@
 
 В текстовых редакторах упражнений [Builder](../../classroom-app/src/builder/MaterialBuilder.tsx) [обработчик ввода](../../classroom-app/src/builder/typingShortcuts.ts) заменяет только что набранные `->` и отдельную пару `--` на `→` и `—` перед пробелом или Enter. Вставка из буфера, загрузка готового текста, ссылки и код пропускаются. Браузер обрабатывает пробел, перенос строки и отмену через Ctrl+Z. Сохранение и Preview используют обычный текст упражнения. [Проверка с клавиатуры](../../classroom-app/tests/typing-shortcuts-browser.py) работает с локальным Builder и тестовым хранилищем.
 
+## Обложка урока
+
+[Редактор и ученический вид](../../classroom-app/src/builder/LessonCover.tsx) используют необязательную [обложку полного урока](../full-lesson-import-export.md#обложка-урока). Слайд 0 не добавляется в этапы и упражнения. При отсутствии поля отображаются название, уровень и продолжительность. После Validate в окне импорта можно раскрыть текстовый предпросмотр. Импорт изображения использует штатный загрузчик только для выбранного файла. Замена урока очищает прежнюю привязку, экспорт исключает закрытый путь. После сохранения черновика обложка доступна в обычном Preview.
+
 ## Импорт урока и исправлений
 
 Из библиотеки полный ProfiProfit Exchange v1 с `kind: lesson` открывается в Builder для редактирования и обычного Preview. До первого явного сохранения материал имеет локальный UUID и ревизию 0. [DraftController](../../classroom-app/src/builder/draftController.ts) использует этот UUID и выбранную папку при создании, в том числе при повторе запроса. При выходе без сохранения запись в библиотеке не появляется.
@@ -130,3 +134,8 @@ Word Puzzle stores an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fil
 ### Письменное задание в стартовом уроке
 
 После миграции `20261227000100_starter_writing_answer.sql` новые приглашения получают полную инструкцию в видимом тексте пятого задания и одно многострочное поле ответа. В шаблоне `editorFormatting.content.plain` должен совпадать с `content`. Штатное поле сохраняет ответ в снимке урока. Для проверки откройте проведённое занятие в календаре ученика и сравните текст и переносы строк в режиме просмотра. Ранее выданные уроки и снимки не обновляются.
+
+
+### PP150 — Lesson Cover UI review
+
+In the ordinary Builder, Lesson Cover is the fixed first row of Material Structure, outside the sortable exercise/section list, and opens the existing cover editor. Its old Settings entry is hidden only in the ordinary Builder. Builder Preview displays slide 0 using the existing previous/next arrows, without an extra cover button or exercise number. The live Classroom, homework, plan schema, timing, exercise grouping and existing lesson cover storage are unchanged. The shared cover presentation shows the lesson title, optional introductory question, optional image and goals, without the CEFR or duration label; those metadata remain available elsewhere and unchanged in storage. Owner approved the visual design on 27 December 2026; release verification is recorded separately.

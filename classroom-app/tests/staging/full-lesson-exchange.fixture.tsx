@@ -253,7 +253,7 @@ try{
   assert(document.querySelector<HTMLInputElement>('.mb-crumb-material-title')?.value==='Original','Cancel must preserve the open draft');
   for(const title of ['First correction','Final correction']){
    await openReplace();
-   await fill({...example,plan:{...example.plan,title,blocks:example.plan.blocks.map((block,i)=>i===1?{...block,reserveForLesson:true}:block)}});
+   await fill({...example,plan:{...example.plan,title,lessonCover:{intro:title},blocks:example.plan.blocks.map((block,i)=>i===1?{...block,reserveForLesson:true}:block)}});
    button("I'll choose later")!.click();await delay();
    button('Import')!.click();await delay();
    assert(document.querySelector('.pp-app-dialog')?.textContent?.includes('Review the imported lesson'),'Review reminder missing');
@@ -262,6 +262,7 @@ try{
   }
   document.querySelector<HTMLButtonElement>('.mb-manual-save')!.click();await delay();
   assert(writes.length===1&&writes[0].title==='Final correction'&&writes[0].blocks.length===example.plan.blocks.length,'Save must persist only the latest full lesson');
+  assert(writes[0].lessonCover?.intro==='Final correction','Replacement must persist the last cover');
   assert(writes[0].blocks[1].reserveForLesson&&writes[0].stages.some(s=>s.homework),'Reserve and homework must survive');
   root.render(null);await delay();
  }
@@ -305,6 +306,28 @@ try{
  for(let i=0;i<60&&!button('Close');i++)await delay();
  assert(uploaded.length===2&&uploaded.every(path=>path.startsWith('classroom-images/teacher-test/')),'Expected both uploads in the current teacher scope');
  assert(button('Close'),'Expected completed packaged import');
+ button('Close')!.click();await delay();
+ {
+  const cover={intro:'Plan your day.',image:{id:'sky',name:'sky.gif',alt:'Clouds'}};
+  let draft:Plan|undefined;
+  root.render(<ImportDialog kind="lesson" onClose={()=>root.render(null)} onImport={async exchange=>{
+   if(exchange.kind==='lesson')draft=importedPlan(exchange.plan);
+  }}/>);
+  await delay();
+  await fill({...example,plan:{...example.plan,blocks:[example.plan.blocks[0]],lessonCover:cover}});
+  const preview=document.querySelector<HTMLDetailsElement>('.pp-exchange-cover')!;
+  preview.open=true;
+  assert(preview.querySelector('[data-lesson-slide="0"]')?.textContent?.includes(cover.intro),'Validate must preview the student cover');
+  const coverPicker=document.querySelector<HTMLInputElement>('input[aria-label="sky.gif"]')!;
+  assert(coverPicker&&button('Import')?.disabled,'Cover image must require a file or explicit deferral');
+  coverPicker.files=selection.files;
+  coverPicker.dispatchEvent(new Event('change',{bubbles:true}));await delay();
+  button('Import')!.click();
+  for(let i=0;i<60&&!button('Close');i++)await delay();
+  assert(draft?.lessonCover?.image?.id==='sky'&&draft.lessonCoverAsset?.id==='sky'
+   &&draft.lessonCoverAsset.storagePath?.startsWith('teacher-test/'),'Cover upload must use the current teacher scope');
+  button('Close')!.click();await delay();
+ }
  const request={id:crypto.randomUUID(),kind:'image' as const,target:'inline' as const,name:'Page illustration',source:{textbook:'Sample course',unit:'3',page:'12'}};
  const file=new File([await (await fetch(image)).blob()],'unit3.gif',{type:'image/gif'});
  const batch=new ImportUploads();
