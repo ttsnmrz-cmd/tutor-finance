@@ -798,7 +798,7 @@ test('all offered exercise types use shared locale labels, including screenshot 
  for(const label of offered)assert.ok(mapping[label],'missing '+label);
  for(const [label,id] of Object.entries(mapping)){
   // Internal media recommendation key is retained for compatibility; the visible label includes audio.
-  assert.equal(catalogs.en[id],({'exerciseType.video':'Audio / Video','exerciseType.imageGap':'Label the picture','exerciseType.imageLabeling':'Drag onto the picture'})[id]??label);
+  assert.equal(catalogs.en[id],({'exerciseType.video':'Audio / Video','exerciseType.imageGap':'Image Labeling — Type','exerciseType.imageLabeling':'Image Labeling — Drag'})[id]??label);
   for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
  }
  assert.equal(catalogs.ru['exerciseType.gapFill'],'Перетащить в пропуски');

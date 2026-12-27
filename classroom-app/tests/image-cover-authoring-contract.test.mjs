@@ -27,3 +27,15 @@ test('Exchange v1 accepts cover image without alt; preserves explicit alt and re
  fixture.plan.lessonCover.image.private='not allowed';
  assert.throws(()=>parseExchange(JSON.stringify(fixture)),/only id, name and alt/);
 });
+
+test('picture type explanations use compact tooltip rows, not multiline copy',()=>{
+ const source=read('BuilderDropdown.tsx');
+ assert.match(source,/title=\{o\.description\} aria-description=\{o\.description\}/);
+ assert.doesNotMatch(source,/mb-picker-option-copy|<small>\{o\.description\}/);
+});
+test('cover editor overrides embedded legacy dialog defaults while keeping a narrow layout',()=>{
+ const css=read('lesson-cover.css');
+ assert.match(css,/dialog\.mb-dialog\.pp-cover-dialog\[open\]\{width:min\(1120px,calc\(100vw - 32px\)\)!important/);
+ assert.match(css,/dialog\.mb-dialog\.pp-cover-dialog>form\{display:flex!important/);
+ assert.match(css,/@media\(max-width:820px\)/);
+});
