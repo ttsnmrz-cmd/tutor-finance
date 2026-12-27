@@ -104,7 +104,7 @@ test('compact student tools, stacked desktop brand, green join and themed left-f
  assert.match(panel,/function VideoTooltipButton/);
  assert.match(panel,/data-pp-control-tooltip=\{label\}/);
  const hints=read('../src/ui/classroomTooltips.ts');
- assert.match(hints,/rect.left-width-8/);
+ assert.match(hints,/rect.left-width-gap/);
  assert.match(hints,/setAttribute\('role','tooltip'\)/);
  assert.match(hints,/removeAttribute\('title'\)/);
  assert.doesNotMatch(panel,/title=\{/);

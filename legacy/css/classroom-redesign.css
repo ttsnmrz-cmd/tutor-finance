@@ -1164,7 +1164,7 @@ html[data-theme="dark"] #teacher-app #tab-students button.native-student-edit{co
 html[data-theme="dark"] #teacher-app #tab-students button.native-student-edit:hover{background:rgba(160,139,192,.28)!important}
 
 /* Transparent brand mark: invert black to white and lift purple on dark surfaces. */
-html[data-theme="dark"] img[src*="ProfoProfit_logo"]{content:url("/legacy/ProfiProfit-logo-dark.svg");filter:none;}
+html[data-theme="dark"] img[src*="ProfoProfit_logo"]{content:url("../ProfiProfit-logo-dark.svg");filter:none;}
 
 /* Shared shell sizing; keep exercise answer controls and calendar cells independent. */
 :root{--pp-control-size:36px;--pp-primary-size:40px;--pp-control-radius:8px;--pp-panel-radius:12px}

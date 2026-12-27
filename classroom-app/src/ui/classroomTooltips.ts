@@ -5,6 +5,15 @@ import './classroom-tooltips.css';
 // the original accessible name and localized label remain the source of truth.
 const scope='#teacher-header[data-pp-unified-classroom],#teacher-header:has(.pp-material-mode),.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]),#student-live-material[data-compact-student-live]:not([data-mode="homework"]),.pp149-panel,.mb-selection-popup';
 const control='button,[role="button"],label.mb-teacher-hints-toggle';
+type TooltipRect={left:number;right:number;top:number;bottom:number;height:number};
+export function classroomTooltipPosition(rect:TooltipRect,width:number,height:number,viewportWidth:number,viewportHeight:number,video:boolean){
+ const gap=8,edge=8;
+ const centerX=(rect.left+rect.right-width)/2,centerY=rect.top+(rect.height-height)/2;
+ const side=video&&rect.left>=width+gap+edge?'left':rect.top>=height+gap+edge?'above':'below';
+ const left=side==='left'?rect.left-width-gap:centerX;
+ const top=side==='left'?centerY:side==='above'?rect.top-height-gap:rect.bottom+gap;
+ return {side,left:Math.max(edge,Math.min(viewportWidth-width-edge,left)),top:Math.max(edge,Math.min(viewportHeight-height-edge,top))};
+}
 export function installClassroomTooltips(){
  let observer:MutationObserver|null=null;
  let active:HTMLElement|null=null, title:string|null=null, temporaryLabel=false, tip:HTMLDivElement|null=null, dismissed=false;
@@ -34,11 +43,13 @@ export function installClassroomTooltips(){
   tip.textContent=label;document.body.append(tip);
   observer=new MutationObserver(()=>{if(!active?.isConnected||!active.closest(scope))restore();});
   observer.observe(document.body,{childList:true,subtree:true});
-  const rect=button.getBoundingClientRect(),width=tip.offsetWidth,height=tip.offsetHeight;
-  const left=rect.left>=width+16?rect.left-width-8:rect.right+width+16<=innerWidth?rect.right+8:Math.max(8,Math.min(innerWidth-width-8,rect.right-width));
-  const top=(rect.left>=width+16||rect.right+width+16<=innerWidth)?rect.top+(rect.height-height)/2:rect.bottom+height+16<=innerHeight?rect.bottom+8:rect.top-height-8;
-  tip.style.left=Math.max(8,Math.min(innerWidth-width-8,left))+'px';
-  tip.style.top=Math.max(8,Math.min(innerHeight-height-8,top))+'px';
+  const rect=button.getBoundingClientRect(),video=!!button.closest('.pp149-panel');
+  // Reserve the entire video control column: wrap inside the space to
+  // its left rather than switching sides or covering an adjacent icon.
+  if(video&&rect.left>=56)tip.style.maxWidth=Math.min(220,rect.left-16)+'px';
+  const position=classroomTooltipPosition(rect,tip.offsetWidth,tip.offsetHeight,innerWidth,innerHeight,video);
+  tip.dataset.side=position.side;
+  tip.style.left=position.left+'px';tip.style.top=position.top+'px';
  };
  const enter=(e:Event)=>{const button=find(e.target);if(button)show(button);};
  const leave=(e:Event)=>{const event=e as FocusEvent|PointerEvent;if(active&&find(event.target)===active&&find(event.relatedTarget)!==active)restore();};
