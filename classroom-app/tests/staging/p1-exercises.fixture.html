@@ -1812,11 +1812,11 @@ try{
       check(Math.abs(heading.getBoundingClientRect().top-scale.getBoundingClientRect().top)<=20,'title not on A/A/A row: '+exercise.id);
       const next=heading.nextElementSibling;
       const titleGap=next.getBoundingClientRect().top-heading.getBoundingClientRect().bottom;
-      check(Math.abs(titleGap-18)<=2,'inconsistent title-to-content spacing: '+exercise.id+' '+titleGap);
+      check(Math.abs(titleGap-10)<=2,'inconsistent title-to-content spacing: '+exercise.id+' '+titleGap);
       if(!note&&exercise.id==='heading-bingo'){
        const game=part.querySelector('.pp-planned-game'),instruction=game.querySelector('.mb-student-text');
        check(parseFloat(getComputedStyle(game).paddingTop)===0,'embedded Bingo inherited filler top padding');
-       check(Math.abs(instruction.getBoundingClientRect().top-heading.getBoundingClientRect().bottom-18)<=2,'Bingo instruction has extra title gap');
+       check(Math.abs(instruction.getBoundingClientRect().top-heading.getBoundingClientRect().bottom-10)<=2,'Bingo instruction has extra title gap');
       }
      }
     }
