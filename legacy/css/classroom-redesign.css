@@ -1164,7 +1164,7 @@ html[data-theme="dark"] #teacher-app #tab-students button.native-student-edit{co
 html[data-theme="dark"] #teacher-app #tab-students button.native-student-edit:hover{background:rgba(160,139,192,.28)!important}
 
 /* Transparent brand mark: invert black to white and lift purple on dark surfaces. */
-html[data-theme="dark"] img[src*="ProfoProfit_logo"]{content:url("/legacy/ProfiProfit-logo-dark.svg");filter:none;}
+html[data-theme="dark"] img[src*="ProfoProfit_logo"]{content:url("../ProfiProfit-logo-dark.svg");filter:none;}
 
 /* Shared shell sizing; keep exercise answer controls and calendar cells independent. */
 :root{--pp-control-size:36px;--pp-primary-size:40px;--pp-control-radius:8px;--pp-panel-radius:12px}
@@ -2026,6 +2026,29 @@ html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[d
 #student-live-material[data-compact-student-live] .pp-student-live-notes{
  position:relative!important;top:auto!important;align-self:stretch!important;height:auto!important;max-height:none!important;
  min-height:0!important;
+}
+.pp149-student-rail{
+ display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--pp-lesson-inset,8px);
+ min-width:0;min-height:0;
+}
+.pp149-student-rail:has(>.pp149-student-call[hidden]){grid-template-rows:minmax(0,1fr);}
+.pp149-student-call[hidden]{display:none;}
+.pp149-wait-content{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,28%);
+ align-items:start;gap:12px;margin-block-start:12px;
+}
+.pp149-wait-notes{
+ color:var(--pp-muted,var(--text-color));background:var(--pp-classroom-surface,var(--card-bg));
+ border:1px solid var(--pp-shell-border,var(--border-color));border-radius:var(--pp-panel-radius,12px);
+ padding:12px;
+}
+@media(max-width:620px){
+ .pp149-wait-content{grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:780px){
+ #student-live-material[data-compact-student-live] .pp149-student-rail:has(>.pp149-student-call:not([hidden])){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ }
 }
 html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-preview-footer{
  display:flex!important;justify-content:flex-end!important;min-height:0!important;padding:10px 16px!important;
@@ -3183,3 +3206,30 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
  #student-live-material .pp-lesson-meta, #student-live-material .pp-lesson-meta [data-pp-live-timer] {column-gap:2px}
  #student-live-material .pp-lesson-meta .mb-shared-sync {font-size:12px;gap:2px}
 }
+
+/* Approved desktop student Classroom: header over the exercise only, video
+   starts at the same top edge. The existing resizable rail drives alignment. */
+@media(min-width:1000px){
+ #student-live-material[data-compact-student-live]:not([data-mode="homework"]):has(.pp149-student-call:not([hidden])) > .pp-student-live-header{
+  width:var(--pp-live-main-width,72%);box-sizing:border-box;flex-wrap:nowrap;align-self:flex-start;
+ }
+ #student-live-material[data-compact-student-live]:not([data-mode="homework"]):has(.pp149-student-call:not([hidden])) :is(.pp-student-live-layout,.pp-student-live-main,.pp-student-live-content){
+  overflow:visible!important;
+ }
+ #student-live-material[data-compact-student-live] .pp149-student-rail:has(>.pp149-student-call:not([hidden])){
+  margin-block-start:calc(-1 * var(--pp-live-header-offset,0px));
+ }
+ #student-live-material[data-compact-student-live] .pp-lesson-heading .pp-lesson-topic h1{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ }
+ #student-live-material[data-compact-student-live] .pp-lesson-heading [data-pp-live-actions]{flex:none;flex-wrap:nowrap;justify-content:flex-end}
+}
+
+/* Compact student Classroom tools; homework and notebook status remain unchanged. */
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;
+ flex:0 0 36px!important;padding:0!important;gap:0!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>span{display:none!important;}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>svg{width:22px!important;height:22px!important;flex:0 0 22px!important;}

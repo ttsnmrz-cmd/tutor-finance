@@ -11,6 +11,8 @@ import type {Plan} from './planning/model';
 import {isReserveOnlyStudentUpdate} from './planning/reserveStudentUpdate';
 import {StudentTests} from './diagnostics/StudentTests';
 import {TeacherProgress} from './diagnostics/TeacherProgress';
+import {installClassroomTooltips} from './ui/classroomTooltips';
+installClassroomTooltips();
 type StudentLessonCleanup=(()=>void)&{updateReservePlan?:(next:Plan)=>boolean};
 declare global {interface Window {mountProfiProfitMaterials?: (target:HTMLElement,userId:string,client:SupabaseClient)=>()=>void}}
 window.mountProfiProfitMaterials=(target,userId,client)=>{
@@ -23,6 +25,53 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
  root.render(<React.StrictMode><InstructionTeacher.Provider key={userId} value={userId}><MaterialsLibraryPreview user={userId} onOld={()=>{}}/></InstructionTeacher.Provider></React.StrictMode>);
  return ()=>{window.removeEventListener('profiprofit:language',syncLanguage);root.unmount();target.removeAttribute('data-classroom-root');};
 };
+
+import {LessonVideoPanel,LessonVideoPlaceholder} from './live/video/LessonVideoPanel';
+
+if (import.meta.env.VITE_PP149_VIDEO_ENABLED === 'true') {
+ const videoWindow = window as Window & {
+  mountProfiProfitStudentVideo?: (target: HTMLElement, client: SupabaseClient, options: {
+   lessonId: number; accessToken: string; startsAt: number; active: boolean;
+  }) => () => void;
+  mountProfiProfitTeacherDeviceCheck?: (target: HTMLElement, startsAt: number) => () => void;
+ };
+ function mountVideo(target: HTMLElement, startsAt: number, panel: React.ComponentProps<typeof LessonVideoPanel>) {
+  setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
+  const root = createRoot(target);
+  const opensAt = startsAt - 5 * 60_000;
+  let timer: number | undefined;
+  function render() {
+   const remaining = opensAt - Date.now();
+   target.hidden = remaining > 0 && panel.role !== 'student';
+   if (remaining > 0) {
+    if(panel.role === 'student')root.render(<LessonVideoPlaceholder/>);
+    timer = window.setTimeout(render, Math.min(remaining, 2147483647));
+    return;
+   }
+   root.render(<LessonVideoPanel {...panel}/>);
+  }
+  render();
+  return () => {
+   clearTimeout(timer);
+   root.unmount();
+   target.hidden = true;
+  };
+ }
+ videoWindow.mountProfiProfitStudentVideo = (target, client, {lessonId, accessToken, startsAt, active}) => {
+  const admit = active ? async () => {
+   const {data, error} = await client.functions.invoke('classroom-video', {
+    body: {action: 'join', lessonId, accessToken},
+   });
+   if (error || typeof data?.url !== 'string' || typeof data?.token !== 'string') {
+    throw new Error('Video call unavailable');
+   }
+   return {url: data.url, token: data.token};
+  } : undefined;
+  return mountVideo(target, startsAt, {role: 'student', ownName: 'Student', peerName: '', admit});
+ };
+ videoWindow.mountProfiProfitTeacherDeviceCheck = (target, startsAt) =>
+  mountVideo(target, startsAt, {role: 'teacher', ownName: 'Teacher', peerName: ''});
+}
 
 // Reuse the same interactive exercise renderer for the public student cabinet.
 // Student data is provided by the scoped public RPC, never by teacher repository access.

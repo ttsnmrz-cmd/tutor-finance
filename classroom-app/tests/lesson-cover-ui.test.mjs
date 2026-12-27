@@ -17,3 +17,10 @@ test('Cover stays outside the sortable lesson structure', () => {
  assert.ok(row >= 0 && row < structure.indexOf('className="mb-structure-list"', row));
  assert.match(structure, /<CoverButton[^>]*structureRow\/>/);
 });
+test('live and preview cover share the ordinary previous and next arrows',()=>{
+ const source=read('ExercisePreview.tsx'), css=read('lesson-cover.css');
+ assert.doesNotMatch(source,/className="pp-cover-button"|showCover&&!builderPreview|builderPreview&&showCover/);
+ assert.equal((source.match(/if\(showCover\)\{setShowCover\(false\);goIndex\(0\);return;\}/g)||[]).length,2);
+ assert.equal(source.split("showCover?0:safeIndex+1").length-1,2);
+ assert.match(css,/#activity\[data-cover-open\]>\.mb-student-body\{display:none!important\}/);
+});

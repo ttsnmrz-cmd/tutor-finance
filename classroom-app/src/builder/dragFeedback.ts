@@ -35,7 +35,7 @@ function freezePointerText(source:HTMLElement,ghost:HTMLElement,rect:DOMRect){
  if(!painted)return;
  // No remaining live text node, even if a browser tries text autosizing.
  ghost.replaceChildren(canvas);
- Object.assign(ghost.style,{display:'block',padding:'0',border:'0',overflow:'hidden',boxShadow:'0 0 0 1px #9277b5, 0 4px 12px #0004'});
+ Object.assign(ghost.style,{display:'block',padding:'0',border:'0',overflow:'hidden',boxShadow:'inset 0 0 0 1px #9277b5'});
 }
 // Purely local visual feedback: never changes payloads, answers or hit testing.
 export function useDragFeedback(extraClass=""){
@@ -47,7 +47,7 @@ export function useDragFeedback(extraClass=""){
   clear();const el=document.createElement('span'),s=getComputedStyle(source),rect=source.getBoundingClientRect();
   el.className=['mb-exercise-drag-feedback',extraClass].filter(Boolean).join(' ');el.setAttribute('aria-hidden','true');el.textContent=text;
   // The ghost lives under document.body. Mobile browsers may inflate its text independently of the source tile.
-  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',boxSizing:'border-box',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,fontStretch:s.fontStretch,lineHeight:s.lineHeight,letterSpacing:s.letterSpacing,wordSpacing:s.wordSpacing,textTransform:s.textTransform,textSizeAdjust:'none',webkitTextSizeAdjust:'none',background:document.documentElement.dataset.theme==='dark'?'#514160':'#fff',color:document.documentElement.dataset.theme==='dark'?'#f7f0fc':'#292333',border:'2px solid #9277b5',borderRadius:s.borderRadius,padding:s.padding,borderWidth:s.borderWidth,boxShadow:'0 4px 12px #0004',whiteSpace:s.whiteSpace,overflowWrap:s.overflowWrap,wordBreak:s.wordBreak,width:rect.width+'px',height:rect.height+'px',maxWidth:'none'});
+  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',boxSizing:'border-box',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,fontStretch:s.fontStretch,lineHeight:s.lineHeight,letterSpacing:s.letterSpacing,wordSpacing:s.wordSpacing,textTransform:s.textTransform,textSizeAdjust:'none',webkitTextSizeAdjust:'none',background:document.documentElement.dataset.theme==='dark'?'#514160':'#EEE6F8',color:document.documentElement.dataset.theme==='dark'?'#f7f0fc':'#292333',border:'1px solid #9277b5',borderRadius:s.borderRadius,padding:s.padding,boxShadow:'none',whiteSpace:s.whiteSpace,overflowWrap:s.overflowWrap,wordBreak:s.wordBreak,width:rect.width+'px',height:rect.height+'px',maxWidth:'none'});
   // Ordering drags represent a full row, not a centered word tile.
   // Align the prompt with the original content column without copying teacher hints.
   if(source.matches('.mb-order-row')){
