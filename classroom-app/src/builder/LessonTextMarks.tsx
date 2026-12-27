@@ -44,8 +44,8 @@ export function LessonTextMarks({marker,session,snapshot,participant,token,stude
  },[marker,session,snapshot,participant,student,readOnly,token]);
  useEffect(()=>{marker.current?.setActivity(activity);},[marker,activity,filler,session,snapshot,participant,student,readOnly,token]);
  if(status==='idle')return null;
- if(status==='saving')return <span role="status" data-snapshot-unsaved="true" style={{position:'absolute',clipPath:'inset(50%)'}}>{t('live.marksSaving')}</span>;
- return <div className="mb-snapshot-toolbar" role="status" data-snapshot-unsaved={status==='load-error'?undefined:'true'}>
+ if(status==='saving')return <span role="status" data-snapshot-unsaved="true" style={{position:'fixed',width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>{t('live.marksSaving')}</span>;
+ return <div className="mb-mark-sync-notice" role="status" data-snapshot-unsaved={status==='load-error'?undefined:'true'}>
    {status==='load-error'?t('live.marksLoadError'):t('live.marksSaveError')}
    <button type="button" onClick={()=>retry.current()}>{t('common.retry')}</button>
  </div>;

@@ -30,22 +30,17 @@ dialog.mb-dialog.pp-cover-dialog>form{display:flex!important;flex-direction:colu
 .pp-cover-goals ol{list-style:decimal;padding-inline-start:24px}
 .pp-cover-goals li::marker,.pp-cover-hero strong{color:var(--purple)}
 .pp-cover-button{flex:none}
-@media(max-width:520px){.pp-cover-hero{flex-direction:column;align-items:start}.pp-cover-hero img{max-width:100%}.mb-preview-footer .pp-cover-button{padding:4px;max-width:24vw;white-space:normal}}
-.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity.mb-student-card>.mb-lesson-navigation:has(>.pp-cover-button){
- grid-template-columns:36px minmax(0,1fr) 36px auto!important
-}
-.mb-lesson-navigation>.pp-cover-button{grid-row:1;grid-column:4}
+@media(max-width:520px){.pp-cover-hero{flex-direction:column;align-items:start}.pp-cover-hero img{max-width:100%}}
 dialog.pp-cover-wait{margin:auto;padding:20px;box-sizing:border-box;width:min(760px,94vw);max-height:90dvh;overflow:auto}
 .pp-cover-wait::backdrop{background:#17132288}
 .pp-cover-wait>div:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pp-cover-wait strong{margin-inline-end:auto}
-:is(html[data-theme],html) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-builder-surface="preview"]) #activity.mb-student-card[data-cover-open] > :not(.pp-cover-page){display:none!important}
 .pp-cover-page{padding:12px;min-height:0;overflow:auto}
 
 .mb-structure>.pp-cover-structure-row{flex:none;margin:0 12px 8px;min-height:38px}
 .pp-cover-structure-row .pp-cover-structure-button{padding:7px 8px!important;cursor:pointer}
-.mb-builder[data-builder-surface="preview"] #activity[data-cover-open]>.mb-student-body{display:none!important}
-.mb-builder[data-builder-surface="preview"] #activity[data-cover-open]>.pp-cover-page{flex:1 1 auto}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity[data-cover-open]>.mb-student-body{display:none!important}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity[data-cover-open]>.pp-cover-page{flex:1 1 auto}
 /* Goal fields use the same controls as the other cover inputs. */
 .pp-cover-dialog fieldset textarea{font:inherit;font-weight:400;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--page);line-height:1.4}
 .pp-cover-dialog fieldset textarea:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}

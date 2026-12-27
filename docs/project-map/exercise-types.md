@@ -46,6 +46,8 @@
 
 Общий порядок в Preview/Classroom: заголовок упражнения (на одной строке с A/A/A для первого упражнения группы), затем Teacher Note только преподавателю, затем Add Text и содержимое упражнения. Vocabulary List не дублирует заголовок. Если заголовок отсутствует, новый не создаётся. (#519)
 
+- Word-bank gap buttons do not display drag/return tooltips that cover the exercise text. Their accessible answer-space labels and drag/click behavior remain unchanged.
+
 - Free answer markers in Text / Reading use the existing floating SelectionPopup with three size icons near the field. Resizing preserves stable field IDs and sanitized HTML; selection state is editor-only.
 
 - Candidate #526: deterministic category-aware shuffle repairs runs above two (or the feasible bound for uneven categories), retaining stable IDs. Free Sorting and protected homework/review retain key-independent order.

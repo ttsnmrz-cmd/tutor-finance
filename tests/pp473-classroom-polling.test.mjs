@@ -87,6 +87,7 @@ test('stop both overlay readers without rearming in-flight requests',async()=>{
 test('late material and notes responses cannot change the finished student overlay',async()=>{
  const start=app.indexOf('function showPublicLessonMaterial(');
  const end=app.indexOf('function ppPollConnected(',start);
+ const videoOptions=app.slice(app.indexOf('function ppStudentVideoOptions('),app.indexOf('function ppWaitForLesson('));
  const requests=new Map(),pollers=[];
  const nodes=[];
  function node(){
@@ -106,14 +107,14 @@ test('late material and notes responses cannot change the finished student overl
   document:{getElementById:()=>null,querySelector:()=>null,createElement:node,createTextNode:v=>v,body:node()},
   createStudentLessonHeader:()=>({querySelector:()=>heading}),
   ppLessonNotesIcon:node,homeworkText:en=>en,bindStudentLiveNotesViewport:()=>()=>{},
-  ppNotesCopyButton:node,publicStudentLessons:[],publicStudentLiveStatuses:new Map(),
+  location:{search:''},ppNotesCopyButton:node,publicStudentLessons:[],publicStudentLiveStatuses:new Map(),
   renderPublicStudentCalendar(){calendarUpdates++;},updatePublicJoinButton(){joinUpdates++;},
   supabaseClient:{},ppStudentRpc:name=>new Promise(resolve=>requests.set(name,resolve)),
   ppPollConnected:(_element,refresh)=>{const poller={refresh,stopped:false};pollers.push(poller);return()=>{poller.stopped=true;};},
   renderSharedLessonNotes(){noteWrites++;},
   window:{dispatchEvent(){terminalEvents++;},mountProfiProfitStudentLesson(...args){mounts++;finish=args.at(-1);return()=>{};}},
  };
- const run=new Function(...Object.keys(globals),app.slice(start,end)+'\nreturn showPublicLessonMaterial;')(...Object.values(globals));
+ const run=new Function(...Object.keys(globals),videoOptions+app.slice(start,end)+'\nreturn showPublicLessonMaterial;')(...Object.values(globals));
  run({session_id:'active',snapshot_id:'snapshot',status:'active',plan:{title:'Original'}},'student',1);
  const reads=pollers.map(poller=>poller.refresh());
  finish();

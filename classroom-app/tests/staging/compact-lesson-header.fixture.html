@@ -72,14 +72,22 @@ try{
  const initial=geometry();
  preview.click();
  const panel=await until(()=>document.querySelector('[data-compact-lesson-header]'));const title=panel.querySelector('h1'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
+ const shell=document.querySelector('#teacher-header'),unified=shell.hasAttribute('data-pp-unified-classroom');
+ check(unified===(innerWidth>=1000),'wrong header layout for test viewport');
+ if(unified){
+  check(shell.contains(panel)&&shell.contains(builder),'desktop controls outside unified header');
+  check(builder.getBoundingClientRect().right<=shell.getBoundingClientRect().right,'Builder outside desktop header');
+ }else{
  check(geometry()===initial,'lesson header moved or path changed in preview');
  check(rect(builder)===slot,'Builder switch moved');
- check(radius(tools.querySelector('.mb-teacher-prompts-button'))==='12px','Preview text button radius');
+ }
+ check(radius(tools.querySelector('.mb-teacher-prompts-button'))===(unified?'8px':'12px'),'Preview text button radius');
  check(radius(tools.querySelector('.mb-fillers-toggle'))==='8px','Compact icon radius changed');
  check(!title.querySelector('button')&&getComputedStyle(title).cursor!=='pointer','title should be static');
  const header=document.querySelector('#teacher-header').getBoundingClientRect();
  const lesson=panel.getBoundingClientRect(),exercise=document.querySelector('#activity').getBoundingClientRect();
- check(Math.abs((lesson.top-header.bottom)-(exercise.top-lesson.bottom))<1,'unequal lesson gaps');
+ if(unified)check(exercise.top>=header.bottom&&exercise.top-header.bottom<=24,'desktop exercise overlaps or drifts from header');
+ else check(Math.abs((lesson.top-header.bottom)-(exercise.top-lesson.bottom))<1,'unequal lesson gaps');
  const path=panel.querySelector('.pp-lesson-breadcrumb');
  const folder=path.querySelector('button');
  check(path.getBoundingClientRect().top>=title.getBoundingClientRect().bottom-1,'path must stay on second line');
@@ -97,11 +105,13 @@ try{
  await until(()=>document.querySelector('#activity .pp-cover[data-lesson-slide="0"]'));
  document.querySelectorAll('#activity .mb-navigation-arrow')[1].click();
  await until(()=>!document.querySelector('#activity .pp-cover'));
- const bounds=()=>{const r=panel.getBoundingClientRect();for(const el of panel.querySelectorAll('button,h1,.mb-preview-timer')){if(!el.getClientRects().length)continue;const b=el.getBoundingClientRect();check(b.left>=r.left-2&&b.right<=r.right+2,'horizontal overflow: '+el.className)}};
+ const bounds=()=>{const r=(unified?shell:panel).getBoundingClientRect();for(const el of panel.querySelectorAll('button,h1,.mb-preview-timer')){if(!el.getClientRects().length)continue;const b=el.getBoundingClientRect();check(b.left>=r.left-2&&b.right<=r.right+2,'horizontal overflow: '+el.className)}};
  await document.fonts.ready;
  const heading=panel.querySelector('.pp-lesson-heading').getBoundingClientRect();
  const toolsRect=tools.getBoundingClientRect();
- if(panel.clientWidth>=1000){
+ if(unified){
+  check(toolsRect.top>=heading.bottom&&toolsRect.bottom<=header.bottom&&header.height<=112,'expected compact two-row desktop header');
+ }else if(panel.clientWidth>=1000){
   check(Math.abs(heading.top-toolsRect.top)<5,'desktop tools below title');
   check(panel.offsetHeight<=60,'desktop header too tall');
  }else if(innerWidth<=700){

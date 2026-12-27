@@ -2247,6 +2247,13 @@ function switchPublicStudentTab(tab){
  document.querySelectorAll('[data-student-tab]').forEach(b=>b.classList.toggle('is-active',b.dataset.studentTab===tab));
  ['dashboard','lessons','finances'].forEach(t=>document.getElementById('student-portal-'+t)?.classList.toggle('hidden',t!==tab));
 }
+function ppStudentVideoOptions(lessonId,active){
+ const accessToken=new URLSearchParams(location.search).get('token');
+ const lesson=publicStudentLessons.find(row=>String(row.id)===String(lessonId));
+ if(typeof window.mountProfiProfitStudentVideo!=='function'||!accessToken||!lesson||lesson.group_id)return null;
+ const startsAt=lessonTimestamp(lesson);
+ return Number.isFinite(startsAt)?{lessonId:Number(lessonId),accessToken,startsAt,active}:null;
+}
 // The cabinet already refreshes live statuses. A change invalidates this view;
 // neither a clock nor an unverified event can grant access to the lesson.
 function ppWaitForLesson(studentId,lessonId){
@@ -2261,12 +2268,26 @@ function ppWaitForLesson(studentId,lessonId){
  exit.type='button';exit.textContent=window.ppSharedMessage('cover.close');
  bar.append(heading);
  if(ppCanOpenNotebook())bar.append(ppVocabularyButton(),ppNotebookButton());
- bar.append(exit);dialog.append(bar,host);document.body.append(dialog);
+ const video=ppStudentVideoOptions(lessonId,false);
+ const videoHost=document.createElement('div'),contents=document.createElement('div');
+ if(video){
+  const rail=document.createElement('aside'),notes=document.createElement('div');
+  rail.className='pp149-student-rail';
+  notes.className='pp149-wait-notes';
+  notes.textContent=window.ppSharedMessage('video.emptyNotes');
+  notes.setAttribute('aria-label',window.ppSharedMessage('live.sharedNotes'));
+  contents.className='pp149-wait-content';
+  videoHost.className='pp149-student-call';
+  videoHost.hidden=true;
+  rail.append(videoHost,notes);contents.append(host,rail);
+ }
+ bar.append(exit);dialog.append(bar,video?contents:host);document.body.append(dialog);
  let cleanup,revision=0,last;
+ let cleanupVideo;
  const key=String(lessonId);
  function close(){
   if(ppWaitingLesson?.close!==close)return;
-  ppWaitingLesson=null;revision++;cleanup?.();dialog.close();dialog.remove();
+  ppWaitingLesson=null;revision++;cleanup?.();cleanupVideo?.();dialog.close();dialog.remove();
   sessionStorage.removeItem('pp-student-live-lesson');
  }
  async function refresh(force=false){
@@ -2282,6 +2303,7 @@ function ppWaitForLesson(studentId,lessonId){
    if(current!==revision)return;
    if(error)throw error;
    if(!data||data.status==='closed'){close();return;}
+   if(video&&!cleanupVideo)cleanupVideo=window.mountProfiProfitStudentVideo(videoHost,supabaseClient,video);
    if(data.status==='active'&&ppIsCurrentActiveLesson(lessonId)){
     const full=await ppLoadStudentLiveMaterial({p_student_id:studentId,p_calendar_lesson_id:lessonId});
     if(current!==revision)return;
@@ -3000,15 +3022,24 @@ function bindStudentLiveNotesViewport(overlay,columns){
   const box=overlay.getBoundingClientRect(),top=Math.max(box.top+12,columns.getBoundingClientRect().top);
   const height=Math.max(0,Math.floor(Math.min(box.bottom,innerHeight)-top-12));
   overlay.style.setProperty('--pp-live-notes-height',height+'px');
+  const header=overlay.querySelector('.pp-student-live-header');
+  const main=columns.querySelector('.pp-student-pointer');
+  const rail=columns.querySelector('.pp149-student-rail');
+  if(header&&main&&rail){
+   overlay.style.setProperty('--pp-live-main-width',main.getBoundingClientRect().width+'px');
+   overlay.style.setProperty('--pp-live-header-offset',Math.max(0,columns.getBoundingClientRect().top-header.getBoundingClientRect().top)+'px');
+  }
+
  };
  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
  const observer=new ResizeObserver(schedule);
  observer.observe(overlay);
  const header=overlay.querySelector('.pp-student-live-header');if(header)observer.observe(header);
+ const liveMain=columns.querySelector('.pp-student-pointer');if(liveMain)observer.observe(liveMain);
  overlay.addEventListener('scroll',schedule,{passive:true});
  window.addEventListener('resize',schedule,{passive:true});
  update();schedule();
- return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
+ return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');overlay.style.removeProperty('--pp-live-main-width');overlay.style.removeProperty('--pp-live-header-offset');};
 }
 function createStudentLessonHeader(title,onBack){
  const header=document.createElement('header');
@@ -3023,6 +3054,7 @@ function createStudentLessonHeader(title,onBack){
    <div data-pp-live-pointer></div>
    <div data-pp-live-actions></div>`;
  header.querySelector('h1').textContent=title;
+ header.querySelector('h1').title=title;
  for(const button of header.querySelectorAll('button')){
    button.title=window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет');
    button.setAttribute('aria-label',button.title);
@@ -3052,13 +3084,24 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const host=document.createElement('div');drawWrap.append(host);
  const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Notes','Заметки')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
- columns.append(drawWrap,notes);main.append(columns);layout.append(main);overlay.append(layout);
+ const video=data.status==='active'&&data.session_id&&data.snapshot_id?ppStudentVideoOptions(lessonId,true):null;
+ let videoCleanup;
+ if(video){
+   const rail=document.createElement('div'),videoHost=document.createElement('div');
+   rail.className='pp149-student-rail';videoHost.className='pp149-student-call';
+   rail.append(videoHost,notes);notesTitle.remove();
+   columns.append(drawWrap,rail);
+   videoCleanup=window.mountProfiProfitStudentVideo(videoHost,supabaseClient,video);
+ }else columns.append(drawWrap,notes);
+ const closeVideo=()=>{videoCleanup?.();videoCleanup=null;};
+ main.append(columns);layout.append(main);overlay.append(layout);
  overlay._notesViewportCleanup=bindStudentLiveNotesViewport(overlay,columns);
  const richNotes=document.createElement('div');
  richNotes.className='pp-student-notes-content';
  richNotes.style.cssText='background:var(--accent-soft);color:var(--text-color);border-radius:10px;padding:12px';
  richNotes.tabIndex=0;richNotes.setAttribute('role','region');richNotes.setAttribute('aria-label',homeworkText('Live Notes content','Содержание заметок урока'));
- richNotes.textContent=noteArea.placeholder;
+ const notesHint=video?window.ppSharedMessage('video.emptyNotes'):noteArea.placeholder;
+ richNotes.textContent=notesHint;
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));
  let previousNotes=null,notesPulseTimer;
@@ -3067,6 +3110,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const stopLiveReads=()=>{readsStopped=true;stopResources();};
  let reportedTerminalStatus;
  function reportTerminalStatus(sessionId,status){
+   closeVideo();
    const key=JSON.stringify([sessionId,status]);
    if(reportedTerminalStatus===key)return;
    reportedTerminalStatus=key;
@@ -3087,7 +3131,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const changed=previousNotes!==null;
    previousNotes=next;
    const scroll=richNotes.scrollTop;
-   renderSharedLessonNotes(richNotes,value);
+   if(video&&!String(value?.html||value?.plain||'').trim())richNotes.textContent=notesHint;
+   else renderSharedLessonNotes(richNotes,value);
    richNotes.scrollTop=scroll;
    if(changed){
      clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
@@ -3140,7 +3185,16 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const refresh=ppStudentLiveResourcesReader(studentId,lessonId,readMaterial,acceptMaterial,readNotes,acceptNotes);
    stopResources=ppPollConnected(host,refresh,0);
  }
- overlay._liveReadCleanup=stopLiveReads;
+ const closeOnTerminal=event=>{
+   const status=event.detail;
+   if(terminalStatus(status?.status)&&(String(status?.calendarLessonId)===String(lessonId)||status?.sessionId===data.session_id))closeVideo();
+ };
+ if(video)window.addEventListener('classroom:lesson-timer-status',closeOnTerminal);
+ overlay._liveReadCleanup=()=>{
+   if(video)window.removeEventListener('classroom:lesson-timer-status',closeOnTerminal);
+   closeVideo();
+   stopLiveReads();
+ };
 }
 
 const ppLiveMaterialVersions=new WeakMap();

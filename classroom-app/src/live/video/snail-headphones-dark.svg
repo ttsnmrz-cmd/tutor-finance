@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" role="img" aria-labelledby="snail-title" fill="none">
+  <title id="snail-title">Snail with headphones and a cup of tea</title>
+  <g stroke="#C5A9F2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M174 103C151 76 117 68 87 79 46 94 27 134 34 172 40 207 67 229 99 229 135 229 159 205 159 173 159 145 142 122 115 119 92 116 71 133 71 154 71 171 83 182 97 182 109 182 118 174 116 163 115 156 108 154 103 158"/>
+    <path d="M173 176C173 150 161 139 161 112 161 80 185 60 214 61 246 62 267 84 268 113 269 133 258 145 260 161 263 176 275 189 269 208 263 231 248 240 220 240H54C60 233 70 229 84 226"/>
+    <path d="M190 61 179 36m48 24 10-24"/>
+    <circle cx="177" cy="30" r="7"/><circle cx="239" cy="30" r="7"/>
+    <path d="M157 109V89C157 49 181 15 215 15 249 15 276 49 276 89v20"/>
+    <rect x="143" y="91" width="26" height="58" rx="13" fill="#55456D" transform="rotate(7 156 120)"/>
+    <rect x="263" y="91" width="26" height="58" rx="13" fill="#55456D" transform="rotate(-7 276 120)"/>
+    <path d="M185 115q10-15 20 0m24 0q10-15 20 0m-41 10q8 11 17 0"/>
+    <path d="M180 190q14-12 30-7m-24 13q13 13 27 7m35-8q10-5 17 2"/>
+    <path d="M209 178h39l-2 17c-2 14-9 24-18 24s-16-9-18-23z" fill="#6D588A"/><path d="M248 182h8a9 9 0 0 1 0 18h-10m-21-46q-9-8 1-17m9 17q9-8 0-17" stroke-width="4.5"/>
+    <path d="M24 240h276"/>
+  </g>
+  <g stroke="#A88ACD" stroke-width="4" stroke-linecap="round"><path d="m183 130-4 5m10-3-4 5m61-7-4 5m10-3-4 5"/></g>
+</svg>
