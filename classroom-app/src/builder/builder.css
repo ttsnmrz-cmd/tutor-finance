@@ -803,5 +803,3 @@ html[data-theme="dark"] dialog.mb-image-upload.mb-image-picker .mb-image-dropzon
 .mb-exercise-type-menu button.has-selection{background:var(--soft,#eee8fa)!important}
 .mb-exercise-type-menu button b,.pp-exercise-choice-list button[data-type=group] b{margin-left:auto;font-size:1.25em}
 
-.mb-picker-option-copy{display:grid;gap:3px;flex:1}
-.mb-picker-option-copy small{font-size:12px;line-height:1.35;font-weight:400;opacity:.82}
