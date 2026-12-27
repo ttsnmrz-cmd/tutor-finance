@@ -12,7 +12,7 @@ function Fixture(){
  const [lang,setLang]=useState<'ru'|'en'|'pl'>('ru'),[dark,setDark]=useState(false),[student,setStudent]=useState(false),[height,setHeight]=useState(112),[step,setStep]=useState(0),[finished,setFinished]=useState(false),[notes,setNotes]=useState(''),[layoutLive,setLive]=useState(false),[session,chooseSession]=useState<{url:string;token?:string}|null>(null);
  const l={ru,en,pl}[lang],live=loopback&&layoutLive;
  const name=student?'Alex':'Taylor',peer=student?'Taylor':'Alex';
- const panel=<LessonVideoPanel key={(live?'live':'mock')+(student?'student':'teacher')} lang={lang} ownName={name} peerName={peer} room={live?session?.url:undefined} token={live?session?.token:undefined} demo={!live} finished={finished} initialSelfHidden={student}/>;
+ const panel=<LessonVideoPanel key={(live?'live':'mock')+(student?'student':'teacher')} lang={lang} ownName={name} peerName={peer} room={live?session?.url:undefined} token={live?session?.token:undefined} demo={!live} finished={finished} role={student?'student':'teacher'}/>;
  const notesEmpty={ru:'Здесь появятся заметки преподавателя.',en:'Teacher notes will appear here.',pl:'Tu pojawią się notatki nauczyciela.'}[lang];
  const cabinet={ru:['Мой словарь','Мой блокнот'],en:['My Vocabulary','My Notebook'],pl:['Mój słownik','Mój notatnik']}[lang];
  return <div className="lab149" data-role={student?'student':'teacher'} data-theme={dark?'dark':'light'} data-video-mode={live?'live':'mock'} style={{'--pp149-fixture-h':height+'px'} as CSSProperties} lang={lang}>

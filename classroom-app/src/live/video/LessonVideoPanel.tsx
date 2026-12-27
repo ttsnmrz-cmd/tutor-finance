@@ -29,10 +29,10 @@ function Track({track,video}:{track?:MediaStreamTrack;video?:boolean}){
  return video?<video ref={el=>{ref.current=el}} autoPlay muted playsInline hidden={!track}/>:<audio ref={el=>{ref.current=el}} autoPlay/>;
 }
 const empty={mic:false,camera:false,connected:false};
-export function LessonVideoPanel({room,token,ownName,peerName,lang='ru',finished=false,demo=false,initialSelfHidden=false}:{room?:string;token?:string;ownName:string;peerName:string;lang?:Lang;finished?:boolean;demo?:boolean;initialSelfHidden?:boolean}){
+export function LessonVideoPanel({room,token,ownName,peerName,lang='ru',finished=false,demo=false,role}:{room?:string;token?:string;ownName:string;peerName:string;lang?:Lang;finished?:boolean;demo?:boolean;role:'teacher'|'student'}){
  const l=labels[lang],client=useRef<VideoClient|null>(null),generation=useRef(0);
  const [snapshot,snapshotTo]=useState<VideoSnapshot>(empty),[busy,busyTo]=useState(false),[error,errorTo]=useState<'failed'|'device'|null>(null);
- const [selfHidden,hideSelf]=useState(initialSelfHidden),[folded,fold]=useState(false);
+ const [selfHidden,hideSelf]=useState(false),[folded,fold]=useState(false);
  const canConnect=Boolean(room);
  function close(current:VideoClient){void current.destroy().catch(()=>{});}
  function disconnect(){
@@ -79,12 +79,12 @@ export function LessonVideoPanel({room,token,ownName,peerName,lang='ru',finished
   {!active?<button type="button" className="pp149-join" disabled={busy} onClick={()=>void connect()}>{busy?l.joining:l.join}</button>:
    collapsed?<button type="button" className="pp149-join" aria-expanded="false" onClick={()=>fold(false)}><Icon kind="size"/>{l.unfold}</button>:
    <><div className="pp149-tiles">
-    {!selfHidden&&<div className="pp149-tile"><Track track={mediaTrack(snapshot.self,'video')} video/><span>{(ownName||l.self).slice(0,1)}</span><small>{ownName||l.self}</small></div>}
+    {role==='teacher'&&!selfHidden&&<div className="pp149-tile"><Track track={mediaTrack(snapshot.self,'video')} video/><span>{(ownName||l.self).slice(0,1)}</span><small>{ownName||l.self}</small></div>}
     <div className="pp149-tile"><Track track={mediaTrack(snapshot.remote,'video')} video/><span>{participantName.slice(0,1)}</span><small>{participantName}</small></div>
    </div><div className="pp149-tools">
     <button type="button" aria-label={l.mic} title={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></button>
     <button type="button" aria-label={l.cam} title={l.cam} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></button>
-    <button type="button" aria-label={selfHidden?l.show:l.hide} title={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></button>
+    {role==='teacher'&&<button type="button" aria-label={selfHidden?l.show:l.hide} title={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></button>}
     <button type="button" aria-label={l.fold} title={l.fold} aria-expanded="true" onClick={()=>fold(true)}><Icon kind="size"/></button>
     {!demo&&<button type="button" className="pp149-leave" aria-label={l.leave} title={l.leave} onClick={disconnect}><Icon kind="leave"/></button>}
    </div></>}
