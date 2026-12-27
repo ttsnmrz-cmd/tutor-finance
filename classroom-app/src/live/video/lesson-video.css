@@ -12,3 +12,6 @@
 .pp149-error{position:absolute;z-index:2;max-width:100%;top:100%;margin-top:4px;padding:4px 8px;border-radius:6px;background:var(--card,#fff);box-shadow:0 2px 6px #0002;color:var(--ink,#252235);font-size:.8rem;}
 @media(max-width:900px){.pp149-tile{width:min(15vw,calc(var(--pp149-h)*1.4));}.pp149-tools{grid-template-columns:repeat(2,38px);grid-auto-rows:38px;}}
 @media(max-width:650px){.pp149-tools{grid-template-columns:repeat(3,44px);grid-auto-rows:44px;}.pp149-tile small{font-size:.7rem;}}
+.pp149-check{display:grid;gap:4px;min-width:0;}
+.pp149-check .pp149-join{font-size:.875rem;line-height:1.15;}
+.pp149-tile meter{display:block;width:60px;}
