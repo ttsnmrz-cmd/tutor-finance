@@ -327,6 +327,13 @@
         "scope": "lesson",
         "minutes": 3
       }
-    ]
+    ],
+    "lessonCover": {
+      "intro": "Your team needs a short progress update. What has changed since your last meeting?",
+      "goals": [
+        "Explain what you have finished.",
+        "Describe a delay and agree on the next step."
+      ]
+    }
   }
 }

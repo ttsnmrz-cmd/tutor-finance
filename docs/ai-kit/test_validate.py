@@ -75,3 +75,12 @@ for i,anchor in enumerate([regular[0],regular[0],other]):
     b.update(id=f'reserve-placement-{i}',scope='reserve',hiddenFromStudent=True,reserveForLesson=True)
     plan['blocks'].insert(plan['blocks'].index(anchor)+1,b)
 e,_=check(reserve_lesson,'lesson');assert not e,e;print('PASS multiple reserve blocks across sections')
+
+rejected('cover includes answer',lesson,lambda d:d['plan']['lessonCover'].update(expected='hidden'))
+rejected('cover is empty',lesson,lambda d:d['plan'].update(lessonCover={}))
+rejected('cover on exercise',examples,lambda d:d['blocks'][0].update(lessonCover={'intro':'Hi'}))
+rejected('cover path',lesson,lambda d:d['plan']['lessonCover'].update(image={'id':'sky','name':'../sky.png','alt':'Sky'}))
+with_image=copy.deepcopy(lesson)
+with_image['plan']['lessonCover']['image']={'id':'sky','name':'sky.png','alt':'Sky'}
+e,p=check(with_image,'lesson')
+assert not e and 'plan.lessonCover: attach sky.png' in p

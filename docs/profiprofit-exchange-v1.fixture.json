@@ -539,6 +539,13 @@
           }
         ]
       }
-    ]
+    ],
+    "lessonCover": {
+      "intro": "What do you do before you leave home?",
+      "goals": [
+        "Talk about your morning routine.",
+        "Say when you do things."
+      ]
+    }
   }
 }
