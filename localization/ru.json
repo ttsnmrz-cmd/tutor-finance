@@ -860,8 +860,6 @@
   "vocabulary.groups.name": "Название группы",
   "vocabulary.groups.delete": "Удалить группу",
   "vocabulary.groups.confirm": "Удалить группу? Все слова останутся в словаре.",
-  "vocabulary.groups.up": "Переместить выше",
-  "vocabulary.groups.down": "Переместить ниже",
   "vocabulary.groups.drag": "Перетащите для изменения порядка",
   "vocabulary.groups.local": "Изменения групп сохраняются только в этом браузере.",
   "vocabulary.groups.failed": "Не удалось сохранить изменения групп в этом браузере.",

@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode,type PointerEvent} from 'react';
 import {t} from '../i18n';
+import {useDragFeedback} from './dragFeedback';
 import {emptyLayout,readLayout,updateSection,removeSection,type Section,type Layout} from './personalGroupLayout';
 import type {PersonalPracticeGroup} from './vocabularyMeaningPractice';
 
@@ -66,8 +67,9 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
 }){
  const menu=useRef<HTMLDivElement>(null);
  const title=useRef<HTMLButtonElement>(null);
+ const feedback=useDragFeedback('pp-group-ghost');
  const suppressClick=useRef(false);
- const drag=useRef<{start:number;since:number;list:HTMLElement;target?:HTMLElement;frame:number;y:number}|undefined>(undefined);
+ const drag=useRef<{start:number;since:number;list:HTMLElement;source:HTMLElement;to:number;target?:HTMLElement;frame:number;y:number}|undefined>(undefined);
  const ids=all.map(g=>g.id),index=ids.indexOf(section.id);
  function move(to:number){
   if(to<0||to>=ids.length||index===to)return;
@@ -76,7 +78,11 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
  }
  function clear(){
   const d=drag.current;if(!d)return;
-  cancelAnimationFrame(d.frame);d.target?.removeAttribute('data-drop');drag.current=undefined;
+  cancelAnimationFrame(d.frame);
+  d.target?.removeAttribute('data-drop');
+  d.source.removeAttribute('data-dragging');
+  feedback.clear();
+  drag.current=undefined;
  }
  useEffect(()=>{
   const el=title.current!;
@@ -97,9 +103,15 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
   if(d.y>box.bottom-32)d.list.scrollTop+=12;
   const items=Array.from(d.list.querySelectorAll<HTMLElement>('[data-section]'));
   const target=items.find(el=>el.getBoundingClientRect().bottom>d.y)??items.at(-1);
-  if(target!==d.target){
-   d.target?.removeAttribute('data-drop');d.target=target;
-   if(target&&target.dataset.section!==section.id)target.dataset.drop=ids.indexOf(target.dataset.section!)<index?'before':'after';
+  if(target!==d.target)d.target?.removeAttribute('data-drop');
+  d.target=target;
+  if(target){
+   const rect=target.getBoundingClientRect();
+   const after=d.y>rect.top+rect.height/2;
+   target.dataset.drop=after?'after':'before';
+   // Convert the insertion boundary to an index after removing the dragged row.
+   const slot=items.indexOf(target)+Number(after);
+   d.to=slot-Number(slot>index);
   }
   d.frame=requestAnimationFrame(track);
  }
@@ -108,7 +120,7 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
   if(!canMove||e.button!==0||!e.isPrimary)return;
   const list=e.currentTarget.closest<HTMLElement>('.pp-vocabulary-v2-rows')!;
   e.currentTarget.setPointerCapture(e.pointerId);
-  drag.current={since:performance.now(),start:e.clientY,y:e.clientY,list,frame:0};
+  drag.current={source:e.currentTarget,to:index,since:performance.now(),start:e.clientY,y:e.clientY,list,frame:0};
  }
  const label=t('vocabulary.groups.actions')+' · '+section.name;
  const canMove=!disabled&&!filtered&&ids.length>1;
@@ -121,17 +133,21 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
     const d=drag.current;if(!d)return;
     d.y=e.clientY;
     if(e.pointerType==='touch'&&performance.now()-d.since<250)return;
-    if(!d.frame&&Math.abs(d.y-d.start)>5){suppressClick.current=true;track();}
+    if(!d.frame&&Math.abs(d.y-d.start)>5){
+     suppressClick.current=true;
+     d.source.dataset.dragging='true';
+     track();
+    }
+    if(d.frame)feedback.move(d.source,section.name,e.clientX,e.clientY,d.source.closest('dialog')??undefined);
    }}
    onPointerUp={e=>{
     const d=drag.current;
     if(d?.frame){cancelAnimationFrame(d.frame);d.y=e.clientY;track();}
-    const target=d?.target?.dataset.section;
-    clear();if(target&&canMove)move(ids.indexOf(target));
+    clear();if(d?.target&&canMove)move(d.to);
    }}
    onKeyDown={e=>{
     if(canMove&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();move(index+(e.key==='ArrowUp'?-1:1));}
-    if(e.key==='Escape')clear();
+    if(e.key==='Escape'&&drag.current){e.preventDefault();clear();}
    }}>
    <span className="pp-vocabulary-v2-source-title">{section.name}</span>
   </button>
@@ -147,8 +163,6 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
   <div popover="auto" ref={menu} className="pp-group-menu app-card" onClick={e=>{if((e.target as Element).closest('button'))menu.current?.hidePopover();}}>
    <button type="button" onClick={()=>edit(null)}>{t('vocabulary.groups.new')}</button>
    <button type="button" onClick={()=>edit(section)}>{t(section.id==='other'?'vocabulary.groups.rename':'vocabulary.groups.edit')}</button>
-   <button type="button" disabled={!canMove||index===0} onClick={()=>move(index-1)}>{t('vocabulary.groups.up')}</button>
-   <button type="button" disabled={!canMove||index===ids.length-1} onClick={()=>move(index+1)}>{t('vocabulary.groups.down')}</button>
    {section.id!=='other'&&<button type="button" className="pp-group-delete" onClick={()=>{if(confirm(t('vocabulary.groups.confirm')))save(removeSection(layout,section.id));}}>{t('vocabulary.groups.delete')}</button>}
   </div>
  </>;

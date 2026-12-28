@@ -860,8 +860,6 @@
   "vocabulary.groups.name": "Group name",
   "vocabulary.groups.delete": "Delete group",
   "vocabulary.groups.confirm": "Delete this group? All words will stay in your dictionary.",
-  "vocabulary.groups.up": "Move up",
-  "vocabulary.groups.down": "Move down",
   "vocabulary.groups.drag": "Drag to reorder",
   "vocabulary.groups.local": "Group changes are saved in this browser only.",
   "vocabulary.groups.failed": "Could not save group changes in this browser.",

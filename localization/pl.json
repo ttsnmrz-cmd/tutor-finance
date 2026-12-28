@@ -860,8 +860,6 @@
   "vocabulary.groups.name": "Nazwa grupy",
   "vocabulary.groups.delete": "Usuń grupę",
   "vocabulary.groups.confirm": "Usunąć grupę? Wszystkie słowa pozostaną w słowniku.",
-  "vocabulary.groups.up": "Przenieś wyżej",
-  "vocabulary.groups.down": "Przenieś niżej",
   "vocabulary.groups.drag": "Przeciągnij, aby zmienić kolejność",
   "vocabulary.groups.local": "Zmiany grup są zapisywane tylko w tej przeglądarce.",
   "vocabulary.groups.failed": "Nie udało się zapisać zmian grup w tej przeglądarce.",

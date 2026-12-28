@@ -61,7 +61,7 @@ with sync_playwright() as pw:
             session=page.context.new_cdp_session(page)
             for i in range(13):
                 session.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',
-                    touchPoints=[dict(x=a['x']+a['width']/2,y=a['y']+12+(b['y']-a['y'])*i/12)]))
+                    touchPoints=[dict(x=a['x']+a['width']/2,y=a['y']+24+(b['y']-a['y'])*i/12)]))
                 if not i:
                     page.wait_for_timeout(320)
             session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
@@ -119,10 +119,17 @@ with sync_playwright() as pw:
             def drag(i,j):
                 a,b=[titles.nth(idx).bounding_box() for idx in (i,j)]
                 page.mouse.move(a['x']+8,a['y']+12)
+                assert titles.nth(i).evaluate('el=>getComputedStyle(el).textDecorationLine')=='none'
                 page.mouse.down()
-                page.mouse.move(b['x']+8,b['y']+12,steps=8)
+                page.mouse.move(b['x']+8,b['y']+(b['height']-4 if j>i else 4),steps=8)
                 page.wait_for_timeout(70)
+                assert titles.nth(i).get_attribute('data-dragging')=='true'
+                assert page.locator('dialog .pp-group-ghost').evaluate('e=>getComputedStyle(e).opacity')=='0.45'
+                marker=page.locator('[data-section][data-drop]')
+                assert marker.get_attribute('data-drop')==('after' if j>i else 'before')
+                assert marker.evaluate("e=>getComputedStyle(e,'::after').height")=='3px'
                 page.mouse.up()
+                assert not page.locator('.pp-group-ghost,[data-drop],[data-dragging]').count()
                 assert rows.count()==0
             drag(0,1)
             assert titles.nth(1).inner_text()==original[0]
@@ -133,6 +140,7 @@ with sync_playwright() as pw:
             editor=page.locator('.pp-group-editor')
             def edit(idx,action,name):
                 page.locator('.pp-group-more').nth(idx).click()
+                assert menu.locator('button').count()==(2 if idx==-1 else 3)
                 menu.locator('button').nth(action).click()
                 editor.locator('label input').first.fill(name)
                 if action==0:
