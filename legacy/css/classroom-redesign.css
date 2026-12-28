@@ -2834,6 +2834,28 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
  font-size:var(--pp-ui-caption);
  color:var(--text-secondary);
 }
+#native-student-detail .pp-homework-interval[role] {
+ display:flex!important;
+ align-items:center;
+ justify-content:flex-end;
+ flex-wrap:wrap;
+ column-gap:.2em;
+ line-height:1;
+ padding-block:2px;
+ margin-block:-2px;
+}
+#native-student-detail .pp-homework-interval bdi {
+ display:inline-flex;
+ align-items:center;
+ gap:2px;
+ white-space:nowrap;
+}
+#native-student-detail .pp-homework-interval svg {width:1em;height:1em}
+/* Use title space beside the 1rem placeholder without moving the date or status. */
+@container pp-homework-list-row (width > 28rem){
+ #native-student-detail .pp-homework-title:has(+ .pp-homework-interval[role]) {margin-inline-end:4rem}
+ #native-student-detail .pp-homework-interval[role] {margin-inline-start:-4rem}
+}
 #teacher-app #native-student-detail .pp-homework-row>.pp-homework-date {
  grid-area:date;
  display:block!important;
