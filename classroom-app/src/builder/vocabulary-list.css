@@ -599,3 +599,8 @@ html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-
  #pp-vocabulary-dialog .pp-vocabulary-group-head .pp-vocabulary-group-practice{grid-column:2/4;grid-row:2;justify-self:start;}
  #pp-vocabulary-dialog .pp-vocabulary-group-head .pp-group-more{grid-column:3;grid-row:1;}
 }
+
+#pp-vocabulary-dialog .pp-vocabulary-v2-source-title .pp-group-word-count {
+ font-size:.875em;font-weight:600;color:var(--text-secondary,inherit);
+ white-space:nowrap;font-variant-numeric:tabular-nums;
+}

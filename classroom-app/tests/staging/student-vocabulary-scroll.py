@@ -175,18 +175,18 @@ with sync_playwright() as pw:
                     editor.locator('input[type=checkbox]').last.check()
                 editor.locator('button[type=submit]').click()
             edit(-1,0,'New group')
-            idx=titles.all_text_contents().index('New group')
+            idx=titles.all_text_contents().index('New group (1)')
             edit(idx,1,'Renamed')
-            assert titles.nth(idx).inner_text()=='Renamed'
+            assert titles.nth(idx).inner_text()=='Renamed (1)'
             page.evaluate("document.querySelector('#pp-vocabulary-dialog').close()")
             page.wait_for_timeout(120)
             page.evaluate('ppOpenVocabulary()')
             titles.first.wait_for()
-            assert titles.first.inner_text()==original[1] and titles.nth(idx).inner_text()=='Renamed'
+            assert titles.first.inner_text()==original[1] and titles.nth(idx).inner_text()=='Renamed (1)'
             page.locator('.pp-group-more').nth(idx).click()
             page.once('dialog',lambda d:d.accept())
             menu.locator('.pp-group-delete').click()
-            assert 'Renamed' not in titles.all_text_contents() and rows.count()==139
+            assert 'Renamed (1)' not in titles.all_text_contents() and rows.count()==139
             print(width,'group actions and persistence passed',flush=True)
             page.locator('.pp-group-more').first.click()
             page.locator('.pp-group-menu:popover-open button').first.click()

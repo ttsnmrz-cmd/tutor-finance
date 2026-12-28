@@ -151,7 +151,7 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
     if(canMove&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();move(index+(e.key==='ArrowUp'?-1:1));}
     if(e.key==='Escape'&&drag.current){e.preventDefault();clear();}
    }}>
-   <span className="pp-vocabulary-v2-source-title">{section.name}</span>
+   <span className="pp-vocabulary-v2-source-title">{section.name} <span className="pp-group-word-count">({section.words.length})</span></span>
   </button>
   {children}
   <button type="button" className="pp-group-more" disabled={disabled} aria-label={label} title={label} aria-haspopup="true"

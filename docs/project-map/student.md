@@ -150,6 +150,8 @@ Active and saved student lessons share `createStudentLessonHeader` in `legacy/js
 
 ### Personal vocabulary group controls (#710)
 
+Group headings include the total number of distinct words before search or practice selection. Multiple meanings of one word count once in each group.
+
 Open the ellipsis to create or edit a group, select words or delete with confirmation. Save a group with no words selected to start empty. Use Add word below any expanded group or in its menu. Enter saves and continues, the checkmark saves and exits, and Esc or × cancels the draft. Existing words can be assigned through Edit group. The top-level Add word still opens the full editor. Membership is updated only after the save RPC confirms success. Deleting a group preserves all words and any other memberships. Other words collects unassigned words automatically and supports rename and reorder only. Drag the group title (hold briefly on touch screens) or use arrow keys to reorder. Personal names, membership overrides and order are stored locally per Student Link (hashed storage key). They do not sync across browsers or change lesson titles, server metadata or practice records. Clearing site data removes these preferences.
 
 Release #710 together with Builder emoji #711 after combined staging review. Regenerate shared localization assets from both sets of messages when integrating.
