@@ -1,3 +1,4 @@
+import {spotBank} from '../builder/spotDifferences.ts';
 import {unmatchedChoiceGaps} from '../builder/inlineChoiceMarkers.ts';
 import {sharedMessages} from '../i18n/shared-messages.generated.ts';
 type ExchangeLocale=keyof typeof sharedMessages;
@@ -64,6 +65,14 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
   for(const key of ['hiddenFromStudent','reserveForLesson','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
+  if(block.spotDifferences!==undefined&&typeof block.spotDifferences!=='boolean')throw Error(path+': invalid spotDifferences');
+  if(block.spotDifferences===true){
+   if(block.choiceMode!=='image_labeling'||(block.items as unknown[]).length)throw Error(path+': invalid Spot the difference mode');
+   const requests=block.mediaRequests;
+   if(!Array.isArray(requests)||requests.filter(r=>record(r)&&r.target==='label'&&r.kind==='image').length!==1)throw Error(path+': expected one A/B image');
+   // Restore placement slots once, including re-imports from the native editor.
+   block.labelDistractors=spotBank(spotBank(block.labelDistractors as string[]|undefined,false),true);
+  }
   if(block.matchingPictures!==undefined&&(type!=='matching'||typeof block.matchingPictures!=='boolean'))throw Error(path+': invalid matchingPictures');
   if(block.imageGapMode!==undefined&&(block.imageGapMode!=='type'&&block.imageGapMode!=='drag'))throw Error(path+': invalid image gap mode');
   for(const field of ['role','scope'] as const){
@@ -406,9 +415,15 @@ export function portableExchange(content:{kind:'lesson';plan:Plan}|{kind:'exerci
   delete exchange.plan.lessonCoverAsset;
   if(exchange.plan.lessonCover!==undefined)exchange.plan.lessonCover=lessonCover(exchange.plan.lessonCover,exchange.plan.blocks);
  }
- for(const block of exchange.kind==='lesson'?exchange.plan.blocks:exchange.blocks)if(isGame(block)&&block.game.sources){
-  block.game=gameConfig(block);
-  delete block.game.sources;
+ for(const block of exchange.kind==='lesson'?exchange.plan.blocks:exchange.blocks){
+  if(isGame(block)&&block.game.sources){
+   block.game=gameConfig(block);
+   delete block.game.sources;
+  }
+  if(builderType(block)==='spot'){
+   const image=block as Block&{labelDistractors?:string[]};
+   image.labelDistractors=spotBank(image.labelDistractors,false);
+  }
  }
  checkPrivateData(exchange);
  return exchange;

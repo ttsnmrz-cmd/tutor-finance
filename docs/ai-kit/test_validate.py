@@ -3,14 +3,20 @@ from validate import check
 root=pathlib.Path(__file__).parent
 def read(n):return json.loads((root/n).read_text(encoding='utf-8'))
 lesson=read('lesson.example.json'); examples=read('exercise-types.example.json'); reserve=read('exercises.example.json'); hw=read('homework.example.json')
+spot=read('spot-differences.example.json')
 puzzles=read('word-puzzle.example.json')
-for name,data,mode in [('puzzles',puzzles,'lesson'),('lesson',lesson,'lesson'),('types',examples,'exercises'),('reserve',reserve,'reserve'),('homework',hw,'homework')]:
+for name,data,mode in [('spot',spot,'exercises'),('puzzles',puzzles,'lesson'),('lesson',lesson,'lesson'),('types',examples,'exercises'),('reserve',reserve,'reserve'),('homework',hw,'homework')]:
     e,p=check(data,mode);assert not e,(name,e);print('PASS',name)
 def rejected(name,data,mutate):
     z=copy.deepcopy(data);mutate(z);e,_=check(z);assert e,name;print('REJECT',name)
 def block(data,mode):return next(b for b in data['blocks'] if b.get('choiceMode')==mode)
 rejected('puzzle key mismatch',puzzles,lambda d:d['plan']['blocks'][0]['items'][0].update(expected='robot'))
 rejected('puzzle mask mismatch',puzzles,lambda d:d['plan']['blocks'][0]['puzzle']['cards'][0].update(mask='robot'))
+rejected('spot as gallery',spot,lambda d:d['blocks'][0].update(choiceMode='gallery'))
+rejected('spot without picture',spot,lambda d:d['blocks'][0].pop('mediaRequests'))
+rejected('spot with two pictures',spot,lambda d:d['blocks'][0]['mediaRequests'].append(dict(d['blocks'][0]['mediaRequests'][0],id='second')))
+rejected('spot with zones',spot,lambda d:d['blocks'][0].update(labelPendingAnswers=['bed']))
+rejected('ordinary labels still need answers',spot,lambda d:d['blocks'][0].pop('spotDifferences'))
 rejected('extra root metadata',examples,lambda d:d.update(title='bad'))
 rejected('legacy Speaking',examples,lambda d:block(d,'single').pop('choiceMode'))
 rejected('unknown mode',examples,lambda d:block(d,'single').update(choiceMode='quiz'))

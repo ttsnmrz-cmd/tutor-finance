@@ -1,7 +1,6 @@
-# Закрытый технический справочник — 18 типов / 20 вариантов
+# 19 типов / 21 вариант
 
-«Найди отличия» с картинкой A/B добавляйте через «Игры» в конструкторе. В схему JSON этот режим не входит.
-Каждая строка — один допустимый вариант. Прочерк означает, что поле choiceMode нужно опустить. Для устной и письменной практики применяй Text / Reading.
+Всегда используй нативный тип. Не имитируй его другим. Прочерк — пропусти choiceMode. Для устной и письменной практики бери Text / Reading.
 
 | Тип | type | choiceMode | Данные |
 |---|---|---|---|
@@ -15,12 +14,13 @@
 | Ordering | ranking | — | items: prompt в правильном порядке |
 | Free Ordering | ranking | — | freeOrdering=true; items: prompt, без ключа |
 | Build a Sentence | ranking | sentence | items: sentenceId, prompt, expected, options, sentenceTiles[] |
-| Build a Word | ranking | letters | items: letterWordId, prompt (необязательная по смыслу подсказка, пустая строка допустима), expected |
+| Build a Word | ranking | letters | items: letterWordId, prompt (можно ""), expected |
 | Sort into Columns | text | columns | columns [{id,title}], items [{columnWordId,prompt,expected: ID колонки}] |
 | Free Sorting | text | free_columns | columns [{id,title}], items [{columnWordId,prompt}], без expected |
 | Image / Gallery | text | gallery | items=[], mediaRequests: image/gallery |
 | Image Labeling | text | image_labeling | items=[], image/label, labelZones или labelPendingAnswers |
 | Image Gap Fill | text | image_gap | то же; imageGapMode="type" |
+| Spot the difference | text | image_labeling | «Найди отличия»: spotDifferences=true, items=[], один запрос image/label на общую картинку A/B, без зон и ответов |
 | Media / YouTube | video | — | items=[], mediaRequests audio/video target media или реальный mediaLinks/externalMedia |
 | Vocabulary List | text | vocabulary_list | items=[], vocabularyWords [{word,ipa,translation}] |
 | Word Puzzle | gaps | typed | content="", puzzle.cards и items по порядку |
@@ -39,7 +39,7 @@ Reserve — флаг блока, не секция: три поля обязат
 - Word Puzzle. 1–50 карточек {"word":"robot","mask":"r_b_t","image":"🤖","rebus":false,"left":"","right":""}, на каждую item {"prompt":"","expected":"oo"}. Слово до 32 букв a–z. Ребус: rebus=true, left и/или right до 5 букв, expected — всё слово.
 - Bingo. В game задай kind="bingo", size=3, mode="words", goal="line", listenOnly=true. pairs — от 9 до 100 пар вида ["coffee",""] с уникальными словами. Для size 4 или 5 нужно минимум size² слов. Допустимы goal="full", mode="pictures" с заполненными вторыми значениями.
 ## Медиа
-- Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
+- Не выдумывай ссылки и координаты. Пример: "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для зон target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 ## Дополнительные параметры медиа
 - Inline изображение: совпадающий UUID mediaRequests.id и data-mec-image в HTML. Не используй img, raw HTML в Markdown, GIPHY/временные ссылки без реального источника.

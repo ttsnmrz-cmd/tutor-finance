@@ -818,6 +818,9 @@
               "type": "boolean"
             }
           }
+        },
+        "spotDifferences": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -1176,6 +1179,63 @@
             "properties": {
               "reserveForLesson": {
                 "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "spotDifferences"
+            ],
+            "properties": {
+              "spotDifferences": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode",
+              "mediaRequests"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "choiceMode": {
+                "const": "image_labeling"
+              },
+              "items": {
+                "maxItems": 0
+              },
+              "mediaRequests": {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "target"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "image"
+                    },
+                    "target": {
+                      "const": "label"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              "labelZones": {
+                "maxItems": 0
+              },
+              "labelPendingAnswers": {
+                "maxItems": 0
+              },
+              "labelDistractors": {
+                "maxItems": 0
               }
             }
           }
