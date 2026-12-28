@@ -1460,8 +1460,15 @@ html[data-theme] dialog.pp-lesson-feedback{box-sizing:border-box;width:min(620px
 .pp-feedback-header .pp-feedback-help{display:grid;place-items:center;min-width:36px;min-height:36px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--pp-violet-state-fg,currentColor);font-size:20px;cursor:pointer;}
 .pp-feedback-help:is(:hover,[aria-expanded=true]){background:var(--pp-violet-hover-bg);}
 .pp-feedback-tip{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pp-modal-input);font-size:14px;line-height:1.5;}
-.pp-feedback-student{font-size:15px;}
-.pp-feedback-date-line{font-size:12px;margin:3px 0 6px;}
+.pp-lesson-feedback .pp-feedback-meta{display:flex;flex-wrap:wrap;gap:4px 24px;line-height:1.5;}
+.pp-feedback-meta span{display:block;opacity:.76;}
+.pp-feedback-meta strong{font-weight:600;font-size:15px;}
+.pp-feedback-meta .pp-feedback-topic{flex:1 1 270px;}
+.pp-feedback-reference .pp-context-preview{margin-top:10px;border-top:1px solid var(--pp-shell-border);padding-top:10px;}
+.pp-context-preview summary{cursor:pointer;color:var(--pp-violet-state-fg,currentColor);font-size:14px;font-weight:600;}
+.pp-context-preview .pp-context-hint{margin:6px 0;font-size:12px;line-height:1.4;}
+.pp-lesson-feedback .pp-context-preview textarea{display:block;width:100%;box-sizing:border-box;height:clamp(110px,17dvh,180px);resize:none;font-size:13px;line-height:1.45;}
+.pp-lesson-feedback .pp-feedback-reference:has(details[open]) .pp-feedback-notes{min-height:110px;}
 .pp-lesson-feedback .mb-dialog-actions.pp-feedback-actions{display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);align-items:start;}
 .pp-feedback-actions button{white-space:normal;overflow-wrap:anywhere;justify-self:end;max-width:100%;}
 .pp-feedback-actions button:first-child{justify-self:start;}
@@ -1484,7 +1491,7 @@ html[data-theme=dark] .pp-lesson-feedback select[aria-invalid=true]{border-color
 .pp-lesson-feedback .mb-dialog-actions button:not(.primary):hover:not(:disabled){background:var(--pp-violet-hover-bg)!important;box-shadow:none!important;}
 .pp-lesson-feedback .mb-dialog-actions button:not(.primary):active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:none!important;}
 .pp-lesson-feedback button:disabled{opacity:.5;cursor:not-allowed;}
-html[data-theme] dialog.pp-lesson-feedback[open]:not(.pp-context-preview){
+html[data-theme] dialog.pp-lesson-feedback[open]{
  width:min(960px,calc(100vw - 32px))!important;max-height:calc(100dvh - 24px)!important;
 }
 .pp-lesson-feedback .pp-feedback-header h2{margin:0!important;}
