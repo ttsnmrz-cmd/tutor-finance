@@ -192,7 +192,7 @@ with sync_playwright() as pw:
             page.locator('.pp-group-menu:popover-open button').first.click()
             page.locator('.pp-group-editor label input').first.fill('Journey')
             page.locator('.pp-group-editor button[type=submit]').click()
-            group=page.locator('[data-section]').filter(has=page.get_by_text('Journey',exact=True))
+            group=page.locator('[data-section]').filter(has=page.locator('.pp-vocabulary-group-name').filter(has_text=re.compile(r'^Journey(?: \(\d+\))?$')))
             add=group.locator('.pp-group-add')
             add.click()
             entry=group.locator('.pp-group-entry')
@@ -214,6 +214,19 @@ with sync_playwright() as pw:
                     entry.locator('button[type=submit]').click()
                 group.get_by_text(word,exact=True).wait_for()
                 assert group.locator('.pp-vocabulary-v2-table-word').count()==i+1
+                assert not entry.count(), 'Saving a word must close the entry and unlock vocabulary controls'
+                for practise in (group.locator('.pp-vocabulary-group-practice'),
+                                 page.locator('.pp-vocabulary-v2-toolbar button.primary')):
+                    practise.click()
+                    trainer=page.locator('.pp-vocabulary-training-scroll')
+                    trainer.wait_for()
+                    trainer.locator('xpath=preceding-sibling::button[1]').click()
+                    trainer.wait_for(state='detached')
+                page.locator('.pp-vocabulary-v2-search').fill(word)
+                assert group.get_by_text(word,exact=True).is_visible()
+                page.locator('.pp-vocabulary-v2-search').fill('')
+                if not i:
+                    add.click()
             add.click()
             term.fill('BUS STOP')
             assert entry.locator('button[type=submit]').is_disabled()

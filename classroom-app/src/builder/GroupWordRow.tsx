@@ -8,7 +8,7 @@ type Props={
  lookup?:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>;
  exists:(key:string)=>boolean;
  cancel:()=>void;
- save:(word:string,ipa:string,translation:string,selected:boolean,again:boolean)=>Promise<void>;
+ save:(word:string,ipa:string,translation:string,selected:boolean)=>Promise<void>;
 };
 
 export function GroupWordRow({busy,study,lookup,exists,cancel,save}:Props){
@@ -35,18 +35,18 @@ export function GroupWordRow({busy,study,lookup,exists,cancel,save}:Props){
   }catch{setError(t('common.notFound'));}
   finally{clearTimeout(timeout);request.current=null;setFinding(false);}
  }
- async function submit(again:boolean){
+ async function submit(){
   if(busy||finding||duplicate||!form.current?.reportValidity())return;
   if(!word.trim()||!translation.trim()){setError(t('vocabulary.groups.required'));return;}
   setError('');
-  try{await save(word.trim(),ipa.trim(),translation.trim(),selected,again);}
+  try{await save(word.trim(),ipa.trim(),translation.trim(),selected);}
   catch{setError(t('vocabulary.saveUnconfirmed'));}
  }
- return <form ref={form} className="pp-group-entry" onSubmit={e=>{e.preventDefault();void submit(false);}}
+ return <form ref={form} className="pp-group-entry" onSubmit={e=>{e.preventDefault();void submit();}}
   onKeyDown={e=>{
    if(e.nativeEvent.isComposing)return;
    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!busy)cancel();}
-   if(e.key==='Enter'&&e.target instanceof HTMLInputElement){e.preventDefault();void submit(true);}
+   if(e.key==='Enter'&&e.target instanceof HTMLInputElement){e.preventDefault();void submit();}
   }}>
   <div className="pp-vocabulary-v2-table-row">
    <input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.practice')} checked={selected} disabled={busy} onChange={e=>setSelected(e.target.checked)}/>
@@ -64,6 +64,6 @@ export function GroupWordRow({busy,study,lookup,exists,cancel,save}:Props){
    </div>
   </div>
   {(duplicate||error)&&<small role="alert">{duplicate?t('vocabulary.groups.exists'):error}</small>}
-  <div className="pp-group-keys"><span><kbd>Enter</kbd> {t('vocabulary.groups.again')}</span><span><kbd>Esc</kbd> {t('common.cancel')}</span></div>
+  <div className="pp-group-keys"><span><kbd>Enter</kbd> {t('settings.save')}</span><span><kbd>Esc</kbd> {t('common.cancel')}</span></div>
  </form>;
 }
