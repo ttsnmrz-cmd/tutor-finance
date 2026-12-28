@@ -253,3 +253,11 @@ Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow
 ### Настройки видео в Classroom
 
 Настройки камеры открываются по шестерёнке. В боковой панели преподавателя кадр собеседника сохраняет пропорции 16:9 при изменении ширины заметок. Высота кадра ограничена 170 CSS-пикселями. В карточке занятия проверка устройств открывается в отдельном диалоге. Предпросмотр фона показывает изображение или подписанный пример размытия до подтверждения. После успешного применения панель настроек закрывается, фокус возвращается на шестерёнку. При ошибке панель остаётся открытой. Отмена сохраняет предыдущий выбор. Подпись участника использует фон панели и цвет текста текущей темы.
+
+### Прокрутка личного словаря
+
+В «Моём словаре» прокручивается область со словами и группами. Поиск, кнопки и заголовки столбцов остаются видимыми. На границе списка прокрутка не передаётся странице под диалогом. В режиме групп двойные стрелки справа от сортировки сворачивают или разворачивают все группы, сохраняя выбор слов.
+
+### Personal vocabulary groups
+
+Use flat homework-style rows with a thin separator, a bold 17px borderless title that toggles the section, a draggable title area, practice action and trailing ellipsis. Keep the practice label on one line. Use a single divider between sections and a subtle tint on even word rows. Word labels become editable on activation, with a visible focus outline. Keep keyboard focus visible. The title accepts Up/Down. Use Ordering drag feedback with a text-only color change at the source, translucent title and insertion line. No hover underline or movement commands in the menu. Place a borderless Add word action after the last word of each expanded group. Replace the action with an aligned entry row and Enter and Esc hints during input. Stack the fields on narrow screens. Disable reordering during search. The scroll area contains the groups only.

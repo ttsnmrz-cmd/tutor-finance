@@ -1,0 +1,29 @@
+/* Noto Color Emoji subset, SIL OFL 1.1. See legacy/licenses/noto-color-emoji-OFL.txt. */
+@supports (font-tech(color-COLRv1)) or (font-tech(color-SVG)) {
+ @font-face {
+  font-family:"PP Lesson Emoji";src:url("./fonts/pp-lesson-emoji.woff2") format("woff2");
+  font-style:normal;font-weight:400;font-display:swap;
+  unicode-range:U+23F1,U+26A0,U+2705,U+270F,U+274C,U+2753,U+2764,U+2B50,U+FE0F,U+1F389,U+1F3A7,U+1F3AF,U+1F44D,U+1F44F,U+1F4A1,U+1F4AC,U+1F4CC,U+1F4DA,U+1F4DD,U+1F602,U+1F60A,U+1F60D,U+1F622,U+1F62E,U+1F914;
+ }
+}
+.mb-text-emoji-glyph,.mb-text-emoji-popover > button {
+ font-family:"PP Lesson Emoji","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+/* Compact version of the Builder emoji picker; keep the toolbar's theme tokens. */
+.mb-text-emoji-popover {
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;z-index:10000;
+ width:min(278px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow-y:auto;
+ padding:6px;border:1px solid var(--border-color,#d9dce3);border-radius:10px;
+ background:var(--pp-modal-surface,#f4f5f7);color:var(--text-color,#1f242d);box-shadow:0 8px 28px #0003;
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:2px;
+}
+:root[data-theme="dark"] .mb-text-emoji-popover {
+ background:var(--pp-modal-surface,#292435);color:var(--pp-dark-text,#f4eefa);border-color:var(--pp-dark-border,#51475f);
+}
+.mb-text-emoji-popover:not(:popover-open) { display:none }
+.mb-text-emoji-popover > button {
+ border:0;background:transparent;color:inherit;border-radius:6px;min-height:42px;padding:0;
+ font-size:21px;cursor:pointer;
+}
+.mb-text-emoji-popover > button:hover { background:var(--soft,#ded6e8) }
+.mb-text-emoji-popover > button:focus-visible { outline:2px solid currentColor;outline-offset:-2px }

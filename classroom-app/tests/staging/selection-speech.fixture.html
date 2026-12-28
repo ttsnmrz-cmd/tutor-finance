@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Classroom selection pronunciation</title>
+<div id="popup"></div>
+<div class="mb-student-body">
+ <p>Ma to <strong id="pl">symbolizować</strong> otwartość.</p>
+ <p>To jest <strong id="context">hotel</strong> dla nich.</p>
+ <p><strong id="en">Open the window.</strong> To jest instrukcja dla uczniów.</p>
+</div>
+<script type="module">
+import React from 'react';
+import {flushSync} from 'react-dom';
+import {createRoot} from 'react-dom/client';
+import {PreviewSelectionActions} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import '../../src/builder/builder.css';
+
+window.calls=[];
+Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+ getVoices:()=>[{lang:'en-GB'},{lang:'pl'}],
+ cancel(){},
+ speak(utterance){window.calls.push({text:utterance.text,lang:utterance.lang,voice:utterance.voice?.lang});}
+}});
+Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{
+ constructor(text){this.text=text;}
+}});
+const studentMode=new URLSearchParams(location.search).has('student');
+const root=createRoot(document.querySelector('#popup'));
+flushSync(()=>root.render(React.createElement(PreviewSelectionActions,{studentMode})));
+document.body.dataset.ready='true';
+</script></html>

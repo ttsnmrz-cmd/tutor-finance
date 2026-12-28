@@ -43,7 +43,7 @@ export function useDragFeedback(extraClass=""){
  const gesture=useRef<{source:HTMLButtonElement;pointer:number;x:number;y:number;moving:boolean;previous:boolean}|null>(null),skip=useRef<HTMLButtonElement|null>(null);
  function clear(){ghost.current?.remove();ghost.current=null;}
  useEffect(()=>()=>{ghost.current?.remove();ghost.current=null;if(gesture.current)gesture.current.source.draggable=gesture.current.previous;gesture.current=null;},[]);
- function create(source:HTMLElement,text:string){
+ function create(source:HTMLElement,text:string,host:HTMLElement=document.body){
   clear();const el=document.createElement('span'),s=getComputedStyle(source),rect=source.getBoundingClientRect();
   el.className=['mb-exercise-drag-feedback',extraClass].filter(Boolean).join(' ');el.setAttribute('aria-hidden','true');el.textContent=text;
   // The ghost lives under document.body. Mobile browsers may inflate its text independently of the source tile.
@@ -60,11 +60,14 @@ export function useDragFeedback(extraClass=""){
    el.style.paddingLeft=Math.max(0,offset-(parseFloat(s.borderLeftWidth)||0))+'px';
   }
   freezePointerText(source,el,rect);
-  document.body.append(el);ghost.current=el;return el;
+  host.append(el);ghost.current=el;return el;
  }
  function position(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x-el.offsetWidth/2,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y-el.offsetHeight/2,window.innerHeight-el.offsetHeight-4))+'px';}
  function native(e:DragEvent,text:string){const el=create(e.currentTarget as HTMLElement,text);position(el,e.clientX,e.clientY);e.dataTransfer.setDragImage(el,Math.round(el.offsetWidth/2),Math.round(el.offsetHeight/2));requestAnimationFrame(()=>{if(ghost.current===el)clear();});}
- function move(source:HTMLElement,text:string,x:number,y:number){position(ghost.current||create(source,text),x,y);}
+ function move(source:HTMLElement,text:string,x:number,y:number,host?:HTMLElement){
+  // A modal lives above document.body, so its pointer feedback must live inside it.
+  position(ghost.current||create(source,text,host),x,y);
+ }
  function touchHandlers(text:string,onDrop:(source:HTMLButtonElement,x:number,y:number)=>void){
   function finish(e:PointerEvent<HTMLButtonElement>){
    const active=gesture.current;
