@@ -255,3 +255,7 @@ Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow
 ### Прокрутка личного словаря
 
 В «Моём словаре» прокручивается область со словами и группами. Поиск, кнопки и заголовки столбцов остаются видимыми. На границе списка прокрутка не передаётся странице под диалогом. В режиме групп двойные стрелки справа от сортировки сворачивают или разворачивают все группы, сохраняя выбор слов.
+
+### Personal vocabulary groups
+
+Use flat homework-style rows with a thin separator, a semibold borderless title that toggles the section, a separate drag grip, practice action and trailing ellipsis. Keep keyboard focus visible. The grip accepts Up/Down, and the menu offers the same moves. Disable reordering during search. The scroll area contains the groups only.

@@ -1,8 +1,10 @@
+import {useGroupLayout,GroupActions,GroupEditor} from './PersonalGroupControls';
+import {sections,type Section} from './personalGroupLayout';
 import {useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {t,useLanguage} from '../i18n';
 import {VocabularyTrainer} from './VocabularyListExercise';
-import {parseVocabularyGrouping,groupPreviewRows,sortPreviewRows,previewGroupLabels,type PreviewGrouping,type PreviewSort} from './vocabularyGroups';
+import {parseVocabularyGrouping,sortPreviewRows,previewGroupLabels,type PreviewGrouping,type PreviewSort} from './vocabularyGroups';
 import {displayVocabularyIpa,plainTranslation,readMeaningDocument,deleteMeaningGroup,mergeLegacyBulk,saveLegacyBulk,initialMeanings,saveMeaningGroup,meaningKey,type Meaning,type MeaningDocument,type ReferenceRow} from './vocabularyMeaningModel';
 import {parseVocabularyBulk} from './StudentVocabulary';
 import {personalPracticeGroups,selectedPracticeCards,type PersonalPracticeCard,type PersonalPracticeGroup} from './vocabularyMeaningPractice';
@@ -48,9 +50,12 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
  const groups=snapshot?personalPracticeGroups(snapshot.doc):[];
  const searchKey=search.trim().toLowerCase();
  const visible=groups.filter(g=>!searchKey||g.cards.some(c=>[c.word,c.ipa,c.translation,c.definition,c.example,c.pos].join(' ').toLowerCase().includes(searchKey)));
- const rows=snapshot?sortPreviewRows(visible.map((g,i)=>({i,w:{word:g.word,ipa:g.cards[0]?.ipa||'',translation:g.cards[0]?.translation||'',group:g}})),snapshot.metadata,sort):[];
- const sources=snapshot&&grouped?groupPreviewRows(rows,snapshot.metadata,sort):[];
- const allSources=snapshot&&grouped&&searchKey?groupPreviewRows(snapshot.doc.words.map((w,i)=>({w,i})),snapshot.metadata,sort):sources;
+ const personal=useGroupLayout(token);
+ const [editor,setEditor]=useState<Section|null|undefined>();
+ const ordered=snapshot?sortPreviewRows(groups.map((g,i)=>({i,w:{word:g.word,ipa:g.cards[0]?.ipa||'',translation:g.cards[0]?.translation||'',group:g}})),snapshot.metadata,sort).map(r=>r.w.group):[];
+ const matches=new Set(visible);
+ const allSources=snapshot&&grouped?sections(ordered,snapshot.metadata,sort,personal.layout,labels.other):[];
+ const sources=searchKey?allSources.map(s=>({...s,words:s.words.filter(w=>matches.has(w))})).filter(s=>s.words.length):allSources;
  const allCollapsed=allSources.length>0&&allSources.every(source=>collapsed.has(source.id));
  const toggleLabel=allCollapsed?labels.expandAll:labels.collapseAll;
  const selected=new Set(groups.flatMap(g=>g.cards.map(c=>c.id)).filter(id=>!excluded.has(id)));
@@ -131,8 +136,22 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
 
   {dirty&&<div className="pp-vocabulary-v2-inline-save"><button type="button" disabled={busy||ipaPending!==null} onClick={()=>{setEdits(Object.create(null));setWriteError('');}}>{t('common.cancel')}</button><button type="button" className="primary" data-v2-save-inline disabled={busy||ipaPending!==null} onClick={()=>void saveInline()}>{t('settings.save')}</button></div>}
   {!!visible.length&&<div className="pp-vocabulary-v2-table-row pp-vocabulary-v2-table-head"><input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.selectVisible')} checked={ids(visible).every(id=>selected.has(id))} ref={el=>{if(el)el.indeterminate=ids(visible).some(id=>selected.has(id))&&!ids(visible).every(id=>selected.has(id));}} onChange={e=>choose(ids(visible),e.target.checked)}/><strong>{t('vocabulary.word')}</strong><strong>{t('vocabulary.pronunciation')}</strong><strong>{t('vocabulary.translation')}</strong><span/></div>}
+  {personal.failed&&<small role="alert">{t('vocabulary.groups.failed')}</small>}
+  {editor!==undefined&&<GroupEditor section={editor} words={ordered} all={allSources} layout={personal.layout} onSave={personal.save} onClose={()=>setEditor(undefined)}/>}
+  {grouped&&!allSources.length&&<button type="button" disabled={!personal.ready||busy} onClick={()=>setEditor(null)}>{t('vocabulary.groups.new')}</button>}
   <div className="pp-vocabulary-v2-rows" key={grouped?'groups':'list'}>
-  {!groups.length?<p>{t('vocabulary.empty')}</p>:!visible.length?<p>{labels.noResults}</p>:grouped?sources.map(source=>{const gs=source.rows.map(r=>r.w.group),values=ids(gs),all=values.every(id=>selected.has(id)),some=values.some(id=>selected.has(id)),isClosed=collapsed.has(source.id);return <div className="pp-vocabulary-group" key={source.id}><div className="pp-vocabulary-group-head"><input type="checkbox" aria-label={labels.select+' '+(source.source?.title||labels.other)} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={()=>choose(values,!all)}/><button type="button" className="pp-vocabulary-group-name" aria-expanded={!isClosed} onClick={()=>setCollapsed(old=>{const next=new Set(old);if(next.has(source.id))next.delete(source.id);else next.add(source.id);return next;})}><span className="pp-vocabulary-v2-source-title">{source.source?.title||labels.other}</span></button><button type="button" className="pp-vocabulary-group-practice" disabled={busy||ipaPending!==null||dirty||!selectedPracticeCards(gs,selected).length} onClick={()=>launch(gs)}>{labels.practice}</button></div>{!isClosed&&gs.map(renderGroup)}</div>;}):rows.map(r=>renderGroup(r.w.group))}
+  {!groups.length&&!sources.length?<p>{t('vocabulary.empty')}</p>:!visible.length&&searchKey?<p>{labels.noResults}</p>:grouped?sources.map(source=>{
+   const gs=source.words,values=ids(gs),all=values.length>0&&values.every(id=>selected.has(id)),some=values.some(id=>selected.has(id)),isClosed=collapsed.has(source.id);
+   return <div key={source.id} data-section={source.id} className="pp-vocabulary-group">
+    <div className="pp-vocabulary-group-head">
+     <input type="checkbox" disabled={!values.length} aria-label={labels.select+' '+source.name} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={()=>choose(values,!all)}/>
+     <button type="button" className="pp-vocabulary-group-name" aria-expanded={!isClosed} onClick={()=>setCollapsed(old=>{const next=new Set(old);if(!next.delete(source.id))next.add(source.id);return next;})}><span className="pp-vocabulary-v2-source-title">{source.name}</span></button>
+     <button type="button" className="pp-vocabulary-group-practice" disabled={busy||ipaPending!==null||dirty||!selectedPracticeCards(gs,selected).length} onClick={()=>launch(gs)}>{labels.practice}</button>
+     <GroupActions section={allSources.find(s=>s.id===source.id)!} all={allSources} layout={personal.layout} save={personal.save} edit={setEditor} disabled={!personal.ready||busy||dirty} filtered={!!searchKey}/>
+    </div>
+    {!isClosed&&gs.map(renderGroup)}
+   </div>;
+  }):ordered.filter(g=>matches.has(g)).map(renderGroup)}
   </div>
  </>}
  </section>;

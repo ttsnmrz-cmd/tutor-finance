@@ -92,5 +92,47 @@ with sync_playwright() as pw:
             print(width,mode,'last word visible',flush=True)
             if mode=='grouped':
                 page.locator('.pp-vocabulary-v2-toolbar button').first.click()
+        if not touch:
+            page.locator('.pp-vocabulary-v2-toolbar button').first.click()
+            toggle.click()
+            titles=page.locator('.pp-vocabulary-group-name')
+            assert titles.first.evaluate('el=>getComputedStyle(el).borderTopWidth')=='0px'
+            grips=page.locator('.pp-group-grip')
+            original=titles.all_text_contents()
+            def drag(i,j):
+                a,b=[grips.nth(idx).bounding_box() for idx in (i,j)]
+                page.mouse.move(a['x']+8,a['y']+12)
+                page.mouse.down()
+                page.mouse.move(b['x']+8,b['y']+12,steps=8)
+                page.wait_for_timeout(70)
+                page.mouse.up()
+            drag(0,1)
+            assert titles.nth(1).inner_text()==original[0]
+            grips.nth(1).press('ArrowUp')
+            assert titles.all_text_contents()==original
+            drag(1,0)
+            menu=page.locator('.pp-group-menu:popover-open')
+            editor=page.locator('.pp-group-editor')
+            def edit(idx,action,name):
+                page.locator('.pp-group-more').nth(idx).click()
+                menu.locator('button').nth(action).click()
+                editor.locator('label input').first.fill(name)
+                if action==0:
+                    editor.locator('input[type=checkbox]').last.check()
+                editor.locator('button[type=submit]').click()
+            edit(-1,0,'New group')
+            idx=titles.all_text_contents().index('New group')
+            edit(idx,1,'Renamed')
+            assert titles.nth(idx).inner_text()=='Renamed'
+            page.evaluate("document.querySelector('#pp-vocabulary-dialog').close()")
+            page.wait_for_timeout(120)
+            page.evaluate('ppOpenVocabulary()')
+            titles.first.wait_for()
+            assert titles.first.inner_text()==original[1] and titles.nth(idx).inner_text()=='Renamed'
+            page.locator('.pp-group-more').nth(idx).click()
+            page.once('dialog',lambda d:d.accept())
+            menu.locator('.pp-group-delete').click()
+            assert 'Renamed' not in titles.all_text_contents() and rows.count()==139
+            print(width,'group actions and persistence passed',flush=True)
         page.close()
     browser.close()
