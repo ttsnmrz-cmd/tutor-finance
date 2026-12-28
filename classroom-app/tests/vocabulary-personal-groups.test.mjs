@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {sections,emptyLayout,updateSection,removeSection} from '../src/builder/personalGroupLayout.ts';
+import {renameLayoutWord,sections,emptyLayout,updateSection,removeSection} from '../src/builder/personalGroupLayout.ts';
 const words=['a','b','c'].map(key=>({key,word:key}));
 const source={title:'Airport',id:'1'};
 const metadata={a:{sources:[source]},b:{sources:[source,{id:'2',title:'People'}]}};
@@ -22,4 +22,12 @@ test('reordering and deleting personal groups never drops words',()=>{
  const end=removeSection(rename,'custom:1');
  assert.deepEqual(view(end).find(g=>g.id==='other').words,[words[2]]);
  assert.equal(removeSection(end,'other'),end);
+});
+test('rename carries explicit inclusions and exclusions across all groups',()=>{
+ let layout=updateSection(emptyLayout,'source:1','Travel',['a','b'],new Set(['a']));
+ layout=updateSection(layout,'custom:2','Extras',[],new Set(['b','c']));
+ const next=renameLayoutWord(layout,'b','ticket');
+ assert.deepEqual(next.changes[0].removed,['ticket']);
+ assert.deepEqual(next.changes[1].added,['ticket','c']);
+ assert.equal(renameLayoutWord(next,'ticket','ticket'),next);
 });

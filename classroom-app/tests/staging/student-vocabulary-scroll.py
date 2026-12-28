@@ -35,6 +35,20 @@ with sync_playwright() as pw:
           const metadata=Object.fromEntries(words.slice(0,3).map(({word},i)=>[word,{addedAt:null,sources:[{id:'lesson:'+i,title:'Lesson '+i}]}]));
           let revision=1;const meaningGroups=Object.create(null);
           const client={supabaseUrl:'https://dmasuczggcxzrxasgoov.supabase.co',async rpc(name,args){
+            if(name==='rename_secure_student_vocabulary_word'){
+             const from=args.p_old_word.trim().toLowerCase(),to=args.p_new_word.trim().toLowerCase();
+             const found=words.find(w=>w.word.toLowerCase()===from);
+             if(!found||args.p_expected_revision!==revision||words.some(w=>w!==found&&w.word.toLowerCase()===to))
+              return {error:{message:'Rename conflict'}};
+             for(const map of [metadata,meaningGroups]){
+              if(from!==to&&Object.hasOwn(map,from)){
+               Object.defineProperty(map,to,{value:map[from],writable:true,configurable:true,enumerable:true});
+               delete map[from];
+              }
+             }
+             found.word=args.p_new_word;
+             return {data:++revision};
+            }
             if(name==='save_secure_student_vocabulary_meanings'){
              if(args.p_expected_revision!==revision)return {error:{message:'Revision mismatch'}};
              const key=args.p_word.trim().toLowerCase();
@@ -204,5 +218,23 @@ with sync_playwright() as pw:
             term.press('Escape')
             assert group.locator('.pp-vocabulary-v2-table-word').count()==2
             print('PASS inline group entry, Enter, checkmark, duplicate and cancel',flush=True)
+            label=group.get_by_text('bus stop',exact=True)
+            label.click()
+            field=group.locator('.pp-word-rename')
+            field.fill('TRAM STOP')
+            field.press('Enter')
+            assert group.locator('[role=alert]').count()==1
+            field.press('Escape')
+            label.click()
+            field.fill('train station')
+            field.press('Enter')
+            group.get_by_text('train station',exact=True).wait_for()
+            page.evaluate("document.querySelector('#pp-vocabulary-dialog').close()")
+            page.wait_for_timeout(120)
+            page.evaluate('ppOpenVocabulary()')
+            group.get_by_text('train station',exact=True).wait_for()
+            assert group.locator('.pp-vocabulary-v2-table-word').count()==2
+            assert group.locator('.pp-vocabulary-v2-inline-translation').first.input_value()=='остановка'
+            print('PASS rename and reopen personal group',flush=True)
         page.close()
     browser.close()

@@ -61,3 +61,10 @@ export function removeSection(layout:Layout,id:string):Layout{
  return {changes:layout.changes.filter(c=>c.id!==id),order:layout.order.filter(k=>k!==id),
   hidden:id.startsWith('source:')?[...layout.hidden,id]:layout.hidden};
 }
+
+// A word can be selected in several groups and explicitly excluded from others.
+export function renameLayoutWord(layout:Layout,from:string,to:string):Layout{
+ if(from===to)return layout;
+ const move=(keys:string[])=>keys.filter(key=>key!==to).map(key=>key===from?to:key);
+ return {...layout,changes:layout.changes.map(c=>({...c,added:move(c.added),removed:move(c.removed)}))};
+}
