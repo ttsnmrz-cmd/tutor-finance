@@ -2,7 +2,7 @@
 
 Диагностические тесты используют отдельный [Diagnostic Exchange v1](profiprofit-diagnostic-v1.md). Уроки и домашние задания для повторения импортируются через ProfiProfit Exchange v1.
 
-Для генерации используйте [инструкцию](profiprofit-exchange-v1-chatgpt.md), [урок](ai-kit/lesson.example.json) и [20 вариантов](ai-kit/exercise-types.example.json). [Схема обмена](profiprofit-exchange-v1.schema.json) также описывает совместимость. Файлы full-lesson.example.json (внутренний Plan), teaching.example, fixture и formatting-qa служат только для регрессии. Старые Speaking / Discussion и Writing остаются доступны при чтении прежних уроков.
+Для генерации используйте [инструкцию](profiprofit-exchange-v1-chatgpt.md), [урок](ai-kit/lesson.example.json) и [21 вариант](ai-kit/exercise-types.example.json). [Схема обмена](profiprofit-exchange-v1.schema.json) также описывает совместимость. Файлы full-lesson.example.json (внутренний Plan), teaching.example, fixture и formatting-qa служат только для регрессии. Старые Speaking / Discussion и Writing остаются доступны при чтении прежних уроков.
 
 ## Общие поля
 
@@ -28,6 +28,7 @@
 | Вид | `type` / `choiceMode` | Данные |
 | --- | --- | --- |
 | Text / Reading | `text` | `content` с текстом. |
+| [Spot the difference](ai-kit/spot-differences.example.json) | `text` / `image_labeling` | `spotDifferences=true`, одна картинка A/B с target=label. Зоны не нужны. |
 | [Word Puzzle](ai-kit/word-puzzle.example.json) | `gaps` / `typed` с `puzzle.cards` | Карточки хранятся в уроке. В `items` по порядку укажите пустой `prompt` и `expected` с пропущенными буквами или полным словом для ребуса. |
 | Game | `text` / `game` | Конфигурация Bingo в game. |
 | Ordering (свободный) | `ranking` | freeOrdering = true. |

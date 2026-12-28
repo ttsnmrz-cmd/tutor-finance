@@ -109,15 +109,15 @@ try{
  flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:noteScope,open:true,onClose:()=>{}})));
  paste(host.querySelector('.mb-rich-input'),'','**Lesson notes** ==important== ||hint||');
  const note=JSON.parse(localStorage.getItem(noteScope+':notes'));
- check(note.html.includes('<strong>Lesson notes</strong>')&&note.html.includes('data-spoiler="true"'),'Live Notes Markdown not saved');
+ check(note.plain==='**Lesson notes** ==important== ||hint||'&&!note.html.includes('data-spoiler')&&!note.html.includes('<strong>'),'Live Notes parsed pasted Markdown');
  flushSync(()=>root.render(null));
  flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:noteScope,open:true,onClose:()=>{}})));
- check(host.querySelector('.mb-rich-input strong')?.textContent==='Lesson notes','Live Notes reopen lost formatting');
+ check(host.querySelector('.mb-rich-input').textContent===note.plain,'Live Notes reopen changed literal text');
  localStorage.removeItem(noteScope+':notes');
  // Exercise the actual legacy renderer shared by live student notes, history and teacher feedback.
  const renderSharedNotes=new Function('homeworkText',legacyAppSource.slice(legacyAppSource.indexOf('function renderSharedLessonNotes('),legacyAppSource.indexOf('function historyDateLabel('))+'\nreturn renderSharedLessonNotes;')((en,ru)=>en);
  const history=document.createElement('div');document.body.append(history);
- renderSharedNotes(history,{html:note.html+'<h2>Vocabulary</h2><table data-table-width="85" data-table-borders="hidden" data-column-widths="40,60"><thead><tr><th>Word</th><th>Meaning</th></tr></thead><tbody><tr><td>seat</td><td>место</td></tr></tbody></table><span style="color:rgb(78,42,132)" onclick="window.bad=true">Safe violet</span><span style="background-color:#F3DFAB">Safe gold</span><span data-spoiler="true">Second secret</span><script>window.bad=true<\/script><img src="bad"><a href="javascript:alert(1)">Unsafe link</a><a href="https://example.com">Safe link</a><span data-answer-field="12345678-1234-1234-1234-123456789012"></span><span data-mec-image="12345678-1234-1234-1234-123456789012" data-alt="Image alternative"></span>'});
+ renderSharedNotes(history,{html:'<strong>Lesson notes</strong><span data-spoiler="true">hint</span><h2>Vocabulary</h2><table data-table-width="85" data-table-borders="hidden" data-column-widths="40,60"><thead><tr><th>Word</th><th>Meaning</th></tr></thead><tbody><tr><td>seat</td><td>место</td></tr></tbody></table><span style="color:rgb(78,42,132)" onclick="window.bad=true">Safe violet</span><span style="background-color:#F3DFAB">Safe gold</span><span data-spoiler="true">Second secret</span><script>window.bad=true<\/script><img src="bad"><a href="javascript:alert(1)">Unsafe link</a><a href="https://example.com">Safe link</a><span data-answer-field="12345678-1234-1234-1234-123456789012"></span><span data-mec-image="12345678-1234-1234-1234-123456789012" data-alt="Image alternative"></span>'});
  check(history.querySelector('h2')?.textContent==='Vocabulary'&&history.querySelectorAll('table tr').length===2,'history heading or table lost');
  const table=history.querySelector('table');check(table.style.width==='85%'&&table.dataset.tableBorders==='hidden'&&table.querySelector('td').style.width==='40%','history table layout lost');
  const violet=[...history.querySelectorAll('span')].find(x=>x.textContent==='Safe violet'),gold=[...history.querySelectorAll('span')].find(x=>x.textContent==='Safe gold');

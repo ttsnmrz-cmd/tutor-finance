@@ -14,6 +14,19 @@ const copy={
 const en={preview:'Design preview · no call',teacher:'Teacher',student:'Student',notes:'Notes',finish:'Finish (fixture)',step:'Exercise',next:'Next',back:'Previous',theme:'Theme',name:'Your professional introduction',first:'Match the people and companies to the situations.',second:'Introduce a colleague in two sentences.'};
 const ru={preview:'Макет · без звонка',teacher:'Преподаватель',student:'Ученик',notes:'Заметки',finish:'Завершить (макет)',step:'Упражнение',next:'Дальше',back:'Назад',theme:'Тема',name:'Your professional introduction',first:'Match the people and companies to the situations.',second:'Introduce a colleague in two sentences.'};
 const pl={preview:'Makieta · bez połączenia',teacher:'Nauczyciel',student:'Uczeń',notes:'Notatki',finish:'Zakończ (makieta)',step:'Ćwiczenie',next:'Dalej',back:'Wstecz',theme:'Motyw',name:'Your professional introduction',first:'Match the people and companies to the situations.',second:'Introduce a colleague in two sentences.'};
+function TimeLeft({expires,now}:{expires:number;now:number}){
+ const [seconds,setSeconds]=useState(0);
+ useEffect(()=>{
+  if(!expires)return;
+  const deadline=performance.now()+expires-now;
+  const update=()=>setSeconds(Math.max(0,Math.ceil((deadline-performance.now())/1000)));
+  update();
+  const timer=setInterval(update,1000);
+  return()=>clearInterval(timer);
+ },[expires,now]);
+ if(!expires)return null;
+ return <time>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</time>;
+}
 function Fixture(){
  const [lang,setLang]=useState<'ru'|'en'|'pl'>('ru'),[dark,setDark]=useState(false),[mockStudent,setStudent]=useState(false),[height,setHeight]=useState(112),[step,setStep]=useState(0),[mockFinished,setFinished]=useState(false),[notes,setNotes]=useState('');
  const {session,open}=useSession();
@@ -48,7 +61,7 @@ function Fixture(){
   </div>
   <LessonHeader className="lab149-header" heading={{title:l.name,titleControl:l.name,breadcrumb:<span>ProfiProfit · </span>,section:'Warm-up / Lead-in',cefr:'A2',duration:0,extra:<div className="lab149-head-right">
    {!student&&panel}
-   <div className="lab149-actions"><time>24:35</time>{student?<>{cabinet.map(text=><span className="lab149-shell-label" key={text}>{text}</span>)}</>:<button type="button" disabled={finished&&!retry} onClick={()=>void confirmAction()}>{live?(finished&&retry?c[5]:c[started||finished?2:1]):l.finish}</button>}</div>
+   <div className="lab149-actions">{session&&!finished&&<TimeLeft expires={session.expires} now={session.now}/>}{student?<>{cabinet.map(text=><span className="lab149-shell-label" key={text}>{text}</span>)}</>:<button type="button" disabled={finished&&!retry} onClick={()=>void confirmAction()}>{live?(finished&&retry?c[5]:c[started||finished?2:1]):l.finish}</button>}</div>
   </div>}}/>
   {retry&&<p role="alert">{c[6]}</p>}
   <div className="lab149-work">

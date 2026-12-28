@@ -1,7 +1,8 @@
-.mb-dialog.pp-cover-dialog{width:min(1120px,94vw);max-width:94vw;margin:auto;box-sizing:border-box;overflow:hidden;max-height:90dvh}
+/* The embedded app's legacy dialog defaults use !important; scope the wide shell to the cover editor. */
+dialog.mb-dialog.pp-cover-dialog[open]{width:min(1120px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;margin:auto;box-sizing:border-box;overflow:hidden!important;height:min(780px,90dvh);max-height:90dvh!important}
 .pp-cover-dialog[open]{display:flex;flex-direction:column}
-.pp-cover-dialog>form{display:flex;flex-direction:column;min-height:0;flex:1}
-.pp-cover-editor-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;min-height:0;overflow:hidden}
+dialog.mb-dialog.pp-cover-dialog>form{display:flex!important;flex-direction:column;min-height:0;flex:1 1 auto;gap:12px!important}
+.pp-cover-editor-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;min-height:0;overflow:hidden;flex:1 1 auto}
 .pp-cover-editor-fields,.pp-cover-editor-preview{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 6px 6px 0}
 .pp-cover-editor-fields>p{margin-top:0;color:var(--muted)}
 .pp-cover-editor-fields textarea{resize:vertical;min-height:46px}
@@ -10,11 +11,11 @@
 .pp-cover-editor-preview>h3{margin:0;font-size:15px}
 .pp-cover-editor-preview .pp-cover{margin:10px 0 0}
 .pp-cover-editor-preview .pp-cover-hero,.pp-cover-editor-preview .pp-cover-goals{padding:clamp(16px,5cqw,30px)}
-.pp-cover-editor-preview .pp-cover-hero h2{font-size:clamp(21px,5.5cqw,34px)}
+.pp-cover-editor-preview .pp-cover .pp-cover-hero h2{font-size:clamp(21px,5.5cqw,32px);overflow-wrap:break-word;word-break:normal;hyphens:none}
 .pp-cover-editor-preview .pp-cover-hero p,.pp-cover-editor-preview .pp-cover-goals li{font-size:clamp(14px,3.2cqw,17px)}
 .pp-cover-dialog .mb-dialog-actions{flex:none;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .pp-cover-image-select{white-space:normal;text-align:start}
-@media(max-width:720px){.mb-dialog.pp-cover-dialog{overflow:auto}.pp-cover-editor-layout{grid-template-columns:minmax(0,1fr);overflow:visible}.pp-cover-editor-fields,.pp-cover-editor-preview{overflow:visible;padding:0}.pp-cover-editor-preview{border-inline-start:0;border-top:1px solid var(--line);padding-top:12px}.pp-cover-dialog .mb-dialog-actions{position:sticky;bottom:-22px;background:var(--card);padding-bottom:8px}}
+@media(max-width:820px){dialog.mb-dialog.pp-cover-dialog[open]{overflow:auto!important;height:auto;padding:16px!important}.pp-cover-editor-layout{grid-template-columns:minmax(0,1fr);overflow:visible}.pp-cover-editor-fields,.pp-cover-editor-preview{overflow:visible;padding:0}.pp-cover-editor-preview{border-inline-start:0;border-top:1px solid var(--line);padding-top:12px}.pp-cover-dialog .mb-dialog-actions{position:sticky;bottom:-16px;background:var(--pp-modal-surface,var(--card));padding-bottom:8px}}
 
 .pp-cover-dialog fieldset{display:grid;gap:6px;border:0;padding:10px 0;min-width:0}
 .pp-cover-dialog input,.pp-cover-dialog textarea{width:100%;max-width:100%;box-sizing:border-box}
@@ -29,22 +30,17 @@
 .pp-cover-goals ol{list-style:decimal;padding-inline-start:24px}
 .pp-cover-goals li::marker,.pp-cover-hero strong{color:var(--purple)}
 .pp-cover-button{flex:none}
-@media(max-width:520px){.pp-cover-hero{flex-direction:column;align-items:start}.pp-cover-hero img{max-width:100%}.mb-preview-footer .pp-cover-button{padding:4px;max-width:24vw;white-space:normal}}
-.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity.mb-student-card>.mb-lesson-navigation:has(>.pp-cover-button){
- grid-template-columns:36px minmax(0,1fr) 36px auto!important
-}
-.mb-lesson-navigation>.pp-cover-button{grid-row:1;grid-column:4}
+@media(max-width:520px){.pp-cover-hero{flex-direction:column;align-items:start}.pp-cover-hero img{max-width:100%}}
 dialog.pp-cover-wait{margin:auto;padding:20px;box-sizing:border-box;width:min(760px,94vw);max-height:90dvh;overflow:auto}
 .pp-cover-wait::backdrop{background:#17132288}
 .pp-cover-wait>div:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pp-cover-wait strong{margin-inline-end:auto}
-:is(html[data-theme],html) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-builder-surface="preview"]) #activity.mb-student-card[data-cover-open] > :not(.pp-cover-page){display:none!important}
 .pp-cover-page{padding:12px;min-height:0;overflow:auto}
 
 .mb-structure>.pp-cover-structure-row{flex:none;margin:0 12px 8px;min-height:38px}
 .pp-cover-structure-row .pp-cover-structure-button{padding:7px 8px!important;cursor:pointer}
-.mb-builder[data-builder-surface="preview"] #activity[data-cover-open]>.mb-student-body{display:none!important}
-.mb-builder[data-builder-surface="preview"] #activity[data-cover-open]>.pp-cover-page{flex:1 1 auto}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity[data-cover-open]>.mb-student-body{display:none!important}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] #activity[data-cover-open]>.pp-cover-page{flex:1 1 auto}
 /* Goal fields use the same controls as the other cover inputs. */
 .pp-cover-dialog fieldset textarea{font:inherit;font-weight:400;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--page);line-height:1.4}
 .pp-cover-dialog fieldset textarea:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}

@@ -855,6 +855,9 @@
               }
             }
           }
+        },
+        "spotDifferences": {
+          "type": "boolean"
         }
       },
       "additionalProperties": true,
@@ -1159,6 +1162,54 @@
             "required": [
               "game"
             ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "spotDifferences"
+            ],
+            "properties": {
+              "spotDifferences": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode",
+              "mediaRequests"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "choiceMode": {
+                "const": "image_labeling"
+              },
+              "items": {
+                "maxItems": 0
+              },
+              "mediaRequests": {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "target"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "image"
+                    },
+                    "target": {
+                      "const": "label"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
           }
         }
       ],

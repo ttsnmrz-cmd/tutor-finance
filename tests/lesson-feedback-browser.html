@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light"><meta charset="utf-8"><title>Lesson feedback browser regression</title>
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css">
 <link rel="stylesheet" href="../legacy/css/design-system.css">
 <style>body{font:14px Arial,sans-serif;margin:12px}dialog{--pp-modal-surface:#fff;--pp-modal-input:#f4f5f7;--text-color:#1f242d;--pp-shell-border:#dadce0}html[data-theme=dark] dialog{--pp-modal-surface:#2d2637;--pp-modal-input:#393245;--text-color:#f0edf5;--pp-shell-border:#51475f}</style>
 <div id="teacher-app"><div id="history"></div></div><output id="result">PENDING</output>
@@ -64,12 +65,23 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   summaryDialog().querySelector('button[aria-label="Close"]').click();await wait(()=>!summaryDialog());
   first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('.pp-feedback-notes strong')?.textContent===notesPlain,'formatted notes');
+  const pane=dialog().querySelector('.pp-feedback-notes'),label=pane.querySelector('strong');
+  const fields=dialog().querySelector('.pp-feedback-fields'),reference=dialog().querySelector('.pp-feedback-reference');
+  label.textContent=(notesPlain+'\n').repeat(120);
+  if(innerWidth>=1000)check(dialog().clientWidth>=900,'global dialog width overrides feedback');
+  const a=fields.getBoundingClientRect(),b=reference.getBoundingClientRect();
+  check(innerWidth>=720?a.right<=b.left&&Math.abs(a.width-b.width)<1&&a.top===b.top:a.bottom<=b.top,'feedback column layout');
+  const y=fields.getBoundingClientRect().top;pane.scrollTop=100;
+  check(pane.scrollTop>0&&fields.getBoundingClientRect().top===y,'notes scroll independently');
+  check(dialog().scrollWidth<=dialog().clientWidth,'horizontal overflow');
+  if(innerWidth>=720&&innerHeight>=700)check(dialog().scrollHeight<=dialog().clientHeight,'long notes push actions below viewport');
+  label.textContent=notesPlain;
   check(dialog().textContent.includes('Historical title'),'historical title');
   edit('','Слова\n[pænθə]');
   click('Save');
   check(writes===0&&dialog().open&&dialog().querySelector('select').getAttribute('aria-invalid')==='true'&&document.activeElement===dialog().querySelector('select'),'invalid save must explain and focus missing outcome without writes');
   check(dialog().querySelector('.pp-feedback-status').textContent==='Select a lesson outcome first.'&&dialog().querySelector('#pp-feedback-text').value==='Слова\n[pænθə]','validation message or draft missing');
-  click('Copy context for the next lesson');check(copied===''&&writes===0,'invalid copy must not copy or save');
+  click('Copy context');check(copied===''&&writes===0,'invalid copy must not copy or save');
   edit('partially_completed','Слова\n[pænθə]');
   check(!dialog().querySelector('select').hasAttribute('aria-invalid')&&!dialog().querySelector('.pp-feedback-status').textContent,'correcting outcome must clear error');
   click('Cancel');check(dialog().open&&dialog().textContent.includes('Unsaved changes'),'discard guard');
@@ -84,33 +96,40 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   help.click();check(!dialog().querySelector('.pp-feedback-tip').hidden,'help did not open');
   help.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   check(help.getAttribute('aria-expanded')==='false'&&dialog().open,'Escape should dismiss only help');
-  check(dialog().querySelector('.pp-feedback-student').textContent==='Student: Synthetic'&&dialog().querySelector('.pp-feedback-date-line').textContent==='Lesson date: 2026-12-01 · 12:00','feedback header');
+  check(dialog().querySelector('.pp-feedback-student').textContent==='StudentSynthetic'&&dialog().querySelector('.pp-feedback-date-line').textContent==='Lesson date2026-12-01 · 12:00','feedback header');
   check(!dialog().textContent.includes('Copy feedback'),'old copy button');
   check(contextReads===0,'background context read');
-  click('Copy context for the next lesson');
-  const preview=()=>document.querySelector('.pp-context-preview[open]');
-  await wait(()=>preview());
-  const draft=preview().querySelector('textarea');
-  check(!copied&&draft.value.includes('Partially completed')&&draft.value.includes('Past tense')&&draft.value.includes('Timeline')&&draft.value.indexOf('Past tense')>draft.value.indexOf(saved.teacher_feedback)&&draft.value.includes(notesPlain)&&draft.value.includes(saved.teacher_feedback),'preview contents');
-  check(!/Synthetic|student|teacher@|https:|uuid|unopened/i.test(draft.value),'private metadata copied');
-  draft.value+='Review verbs';preview().querySelector('button.primary').click();
-  await wait(()=>copied.endsWith('Review verbs')&&!preview());
-  check(dialog().textContent.includes('Context copied.'),'copy confirmation missing');
-  check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback&&!saved.teacher_feedback.includes('Review verbs')&&writes===2,'preview modified feedback');
-  contextData=null;click('Copy context for the next lesson');await wait(()=>preview());
-  check(!preview().querySelector('textarea').value.includes('```json')&&preview().textContent.includes('No saved lesson snapshot')&&copied.endsWith('Review verbs'),'manual fallback');
+  const preview=dialog().querySelector('.pp-feedback-reference details');
+  const draft=preview.querySelector('textarea');
+  check(!preview.open,'preview must start collapsed');
+  click('Copy context');
+  await wait(()=>copied&&dialog().textContent.includes('Context copied.'));
+  check(!preview.open&&document.querySelectorAll('dialog[open]').length===1&&draft.hidden&&!draft.value,'copy opened another UI');
+  check(copied.includes('Partially completed')&&copied.includes('Past tense')&&copied.includes('Timeline')&&copied.indexOf('Past tense')>copied.indexOf(saved.teacher_feedback)&&copied.includes(notesPlain)&&copied.includes(saved.teacher_feedback),'preview contents');
+  check(!/Synthetic|student|teacher@|https:|uuid|unopened/i.test(copied),'private metadata copied');
+  preview.open=true;
+  edit('completed_as_planned','New comment');
+  check(preview.textContent.includes('New comment')&&preview.textContent.includes('Completed as planned')&&preview.textContent.includes('Past tense')&&!preview.textContent.includes('Timeline')&&draft.hidden,'stale or raw context');
+  click('Copy context');await wait(()=>copied.includes('New comment')&&!dialog().querySelector('select').disabled);
+  check(copied.includes('Timeline')&&writes===2&&contextReads===1,'copy lost plan or changed feedback');
+  edit(saved.outcome,saved.teacher_feedback);
+  click('Cancel');await wait(()=>!dialog()?.open);
+  contextData=null;first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
+  const inline=dialog().querySelector('.pp-feedback-reference details');inline.open=true;
+  const manual=inline.querySelector('textarea');
+  await wait(()=>inline.textContent.includes('No saved lesson snapshot'));
+  check(!manual.value.includes('```json')&&inline.textContent.includes('No saved lesson snapshot')&&copied.includes('New comment'),'manual fallback');
+  inline.open=false;
   navigator.clipboard.writeText=async()=>{throw Error('Denied');};
-  preview().querySelector('button.primary').click();
-  await wait(()=>preview()?.textContent.includes('Select and copy the text manually.'));
-  const manual=preview().querySelector('textarea');
-  check(manual.selectionStart===0&&manual.selectionEnd===manual.value.length,'manual copy not selected');
-  preview().querySelector('button').click();await wait(()=>!preview());
+  click('Copy context');
+  await wait(()=>inline.open&&dialog().textContent.includes('Select and copy the text manually.'));
+  check(!manual.hidden&&manual.value.includes(saved.teacher_feedback)&&manual.selectionStart===0&&manual.selectionEnd===manual.value.length,'manual copy not selected');
   check(richWrites===0,'rich clipboard path used');
   edit('changed_lesson_plan','unsaved');dialog().dispatchEvent(new Event('cancel',{cancelable:true}));check(dialog().open,'Escape discards silently');
   click('Discard changes');await wait(()=>!dialog()?.open);check(saved.outcome==='partially_completed','discard mutated data');
   window.renderWeek=window.renderDay=()=>{};window.setLanguage('ru');document.documentElement.lang='ru';document.documentElement.dataset.theme='dark';notesFailure=true;
   first.click();await wait(()=>dialog()?.textContent.includes('Не удалось загрузить заметки урока.'));
-  const previousCopy=copied;click('Скопировать контекст для следующего урока');check(copied===previousCopy&&dialog().querySelector('.pp-feedback-status').textContent.includes('Заметки урока недоступны'),'copy on notes failure must explain instead of silently disabling');
+  const previousCopy=copied;click('Скопировать контекст');check(copied===previousCopy&&dialog().querySelector('.pp-feedback-status').textContent.includes('Заметки урока недоступны'),'copy on notes failure must explain instead of silently disabling');
   edit('','Черновик');click('Сохранить');check(dialog().querySelector('.pp-feedback-status').textContent==='Выберите результат занятия.'&&writes===2,'RU validation must prevent write');
   edit('partially_completed',saved.teacher_feedback);
   notesFailure=false;notesPlain='';click('Повторить загрузку заметок');await wait(()=>dialog()?.textContent.includes('Нет заметок к уроку'));

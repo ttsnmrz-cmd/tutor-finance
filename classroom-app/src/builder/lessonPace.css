@@ -17,8 +17,8 @@
 .pp-pace-track-marker{pointer-events:auto;transform:translateX(-50%);color:#4e2a84;transition:left .2s ease-out}
 html[data-theme="dark"] .pp-pace-track-marker{color:#c8a9ee}
 .pp-pace-track-trophy{transform:translateX(-50%);color:#a66b00;opacity:1}
-/* When the last exercise is active, keep both icons on its centerline without overlap. */
-.pp-pace-track-marker.pp-pace-final-step{bottom:calc(100% + 21px)}
+/* Last step: keep both icons inside the height of the arrows. */
+.pp-pace-track-marker.pp-pace-final-step{transform:translateX(calc(-50% - 24px))}
 .pp-pace-track-trophy.earned{color:#a66b00;opacity:1;filter:drop-shadow(0 0 2px #d99b2666)}
 html[data-theme="dark"] .pp-pace-track-trophy{color:#e6bc62}
 html[data-theme="dark"] .pp-pace-track-trophy.earned{color:#ffd47d}

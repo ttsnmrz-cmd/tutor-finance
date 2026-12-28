@@ -52,8 +52,11 @@ export function LibraryTree({children,footer,visible,toggle,width,resize}:{
   if(!el||!anchor)return;
   el.showPopover();
   const r=anchor.getBoundingClientRect();
-  const horizontal=getComputedStyle(el.parentElement!).display==='flex';
-  const left=horizontal?r.left+(r.width-el.offsetWidth)/2:r.right;
+  const railStyle=getComputedStyle(el.parentElement!);
+  const horizontal=railStyle.display==='flex'&&railStyle.flexDirection.startsWith('row');
+  const toRight=r.right+8;
+  const left=horizontal?r.left+(r.width-el.offsetWidth)/2:
+   toRight+el.offsetWidth+8<=innerWidth?toRight:r.left-el.offsetWidth-8;
   const top=horizontal?(r.bottom+el.offsetHeight+8<=innerHeight?r.bottom:r.top-el.offsetHeight):r.top+(r.height-el.offsetHeight)/2;
   el.style.left=Math.max(8,Math.min(innerWidth-el.offsetWidth-8,left))+'px';
   el.style.top=Math.max(8,Math.min(innerHeight-el.offsetHeight-8,top))+'px';

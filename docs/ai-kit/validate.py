@@ -133,7 +133,9 @@ def check(data, purpose=None):
             if not unique(ids):err(path,'duplicate matching picture')
         if mode=='gallery' and not any(r['target']=='gallery' for r in requests):err(path,'gallery request required')
         if typ=='video' and not (any(r['target']=='media' for r in requests) or b.get('mediaLinks') or b.get('externalMedia')):err(path,'media source required')
-        if mode in ('image_labeling','image_gap'):
+        if b.get('spotDifferences'):
+            if sum(r['target']=='label' and r['kind']=='image' for r in requests)!=1:err(path,'one composite A/B picture required')
+        elif mode in ('image_labeling','image_gap'):
             zones=b.get('labelZones',[])
             if not any(r['target']=='label' for r in requests):err(path,'label image request required')
             if not zones and not b.get('labelPendingAnswers'):err(path,'missing zones or pending answers')

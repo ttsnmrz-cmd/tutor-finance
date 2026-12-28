@@ -87,7 +87,7 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
         join(s)
         for p in (t,s):
             buttons = p.locator(".pp149-tools button")
-            assert buttons.count() == 5
+            assert buttons.count() == 6
             assert not p.locator(".pp149-self").count()
             p.locator(".pp149-eye").click()
             p.locator(".pp149-self").wait_for()

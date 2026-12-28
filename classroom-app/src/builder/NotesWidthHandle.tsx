@@ -6,7 +6,7 @@ export function clampNotesWidth(width:number,workspace:number){const {min,max}=n
 export function NotesWidthHandle(){
  const ref=useRef<HTMLDivElement>(null),drag=useRef<{id:number;x:number;width:number}|null>(null);
  const [range,setRange]=useState({min:220,max:340,now:280});
- function nodes(){const handle=ref.current,workspace=handle?.parentElement,notes=workspace?.querySelector<HTMLElement>(':scope > .mb-preview-notes');return {handle,workspace,notes};}
+ function nodes(){const handle=ref.current,workspace=handle?.parentElement,notes=workspace?.querySelector<HTMLElement>(':scope > :is(.mb-preview-notes,.pp-teacher-video-rail)');return {handle,workspace,notes};}
  function sync(){
   const {workspace,notes}=nodes();if(!workspace||!notes)return;
   const enabled=window.innerWidth>700&&workspace.clientWidth>620;

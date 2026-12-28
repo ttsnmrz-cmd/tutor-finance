@@ -3022,15 +3022,24 @@ function bindStudentLiveNotesViewport(overlay,columns){
   const box=overlay.getBoundingClientRect(),top=Math.max(box.top+12,columns.getBoundingClientRect().top);
   const height=Math.max(0,Math.floor(Math.min(box.bottom,innerHeight)-top-12));
   overlay.style.setProperty('--pp-live-notes-height',height+'px');
+  const header=overlay.querySelector('.pp-student-live-header');
+  const main=columns.querySelector('.pp-student-pointer');
+  const rail=columns.querySelector('.pp149-student-rail');
+  if(header&&main&&rail){
+   overlay.style.setProperty('--pp-live-main-width',main.getBoundingClientRect().width+'px');
+   overlay.style.setProperty('--pp-live-header-offset',Math.max(0,columns.getBoundingClientRect().top-header.getBoundingClientRect().top)+'px');
+  }
+
  };
  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
  const observer=new ResizeObserver(schedule);
  observer.observe(overlay);
  const header=overlay.querySelector('.pp-student-live-header');if(header)observer.observe(header);
+ const liveMain=columns.querySelector('.pp-student-pointer');if(liveMain)observer.observe(liveMain);
  overlay.addEventListener('scroll',schedule,{passive:true});
  window.addEventListener('resize',schedule,{passive:true});
  update();schedule();
- return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
+ return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');overlay.style.removeProperty('--pp-live-main-width');overlay.style.removeProperty('--pp-live-header-offset');};
 }
 function createStudentLessonHeader(title,onBack){
  const header=document.createElement('header');
@@ -3045,6 +3054,7 @@ function createStudentLessonHeader(title,onBack){
    <div data-pp-live-pointer></div>
    <div data-pp-live-actions></div>`;
  header.querySelector('h1').textContent=title;
+ header.querySelector('h1').title=title;
  for(const button of header.querySelectorAll('button')){
    button.title=window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет');
    button.setAttribute('aria-label',button.title);

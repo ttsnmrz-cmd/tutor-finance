@@ -54,18 +54,24 @@ window.ppUpcomingLesson=function(materialId){
  // Skip distant dates before doing timezone conversions.
  const earliest=new Date(now-86400000).toISOString().slice(0,10);
  const latest=new Date(now+86400000).toISOString().slice(0,10);
- let next,start=Infinity;
+ // Prefer an in-progress scheduled lesson over an upcoming one. Keep the
+ // existing ten-minute lead, and stop showing the shortcut at scheduled end.
+ let current,currentStart=-Infinity,currentEnd=0,next,start=Infinity;
  for(const row of lessons){
   if(!scheduled(row)||row.date<earliest||row.date>latest)continue;
   const time=lessonTimestamp(row);
-  if(time>=now&&time<start){next=row;start=time;}
+  if(!Number.isFinite(time))continue;
+  const end=time+Math.max(1,Number(row.duration)||60)*60000;
+  if(time<=now&&now<end&&time>currentStart){current=row;currentStart=time;currentEnd=end;}
+  else if(time>now&&time<start){next=row;start=time;}
  }
+ if(current){next=current;start=currentStart;}
  const until=start-now-600000;
- if(until>0)return {delay:until};
+ if(!next||(!current&&until>0))return {delay:until};
  const name=next.group_id?groups.find(g=>String(g.id)===String(next.group_id))?.name:next.student;
  const label=(name||lessonTitle(next))+' · '+lessonDateTimeInTimezone(next,getTeacherTimezone()).time.slice(0,5);
  const shown={...next,start,label,materialId};
- return {delay:start-now+1,label:tr('Start lesson','Начать занятие')+' · '+label,
+ return {delay:Math.max(1,(current?currentEnd:start)-now+1),label:tr('Start lesson','Начать занятие')+' · '+label,
   open:()=>window.openCalendarLivePicker(null,shown)};
 };
 window.openCalendarLivePicker=async function(sessionId=null,shown=null){

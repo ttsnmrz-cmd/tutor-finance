@@ -117,3 +117,21 @@ test('Finish during room creation waits for the private room and deletes it befo
  assert.equal(closed.length,1);
  assert.match(closed[0],/^pp149-[a-f0-9]{32}$/);
 });
+
+test('local acceptance has a fixed ten-minute budget from first admission, even across rejoin',async()=>{
+ let time=100000;
+ const tickets=[];
+ const provider={ticket(role,name,exp,end){tickets.push({role,exp,end})},end(){}};
+ const session=lesson({start:0,now:()=>time,provider,roomLifetimeMs:600000});
+ await session.action('teacher','start');
+ assert.equal(session.state('student').expires,0);
+ await session.action('student','join');
+ time=699000;
+ await session.action('teacher','join');
+ assert.deepEqual(tickets,[{role:'student',exp:220,end:700},{role:'teacher',exp:700,end:700}]);
+ time=700000;
+ await assert.rejects(session.action('student','join'));
+ assert.equal(session.state('teacher').phase,'active');
+ await session.action('teacher','finish');
+ await assert.rejects(session.action('teacher','join'));
+});

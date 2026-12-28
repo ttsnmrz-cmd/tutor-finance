@@ -86,3 +86,15 @@ test('only successfully opened legacy student links warn after homework restorat
   }
  }
 });
+
+test('entry pages can start without the jsDelivr runtime scripts',()=>{
+ const fs=require('node:fs');
+ for(const entry of ['index.html','404.html','legacy/index.html','legacy/404.html']){
+  const html=fs.readFileSync(entry,'utf8');
+  assert.doesNotMatch(html,/cdn\.jsdelivr\.net\/npm\/@(?:tailwindcss|supabase)\//);
+  for(const name of ['tailwind-browser','supabase']){
+   const file=html.match(new RegExp('<script src="/(legacy/vendor/'+name+'-[0-9.]+[.]js)"'))?.[1];
+   assert.ok(file&&fs.statSync(file).size>0,entry+' '+name);
+  }
+ }
+});
