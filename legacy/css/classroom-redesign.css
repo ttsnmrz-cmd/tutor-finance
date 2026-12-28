@@ -2821,6 +2821,14 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
  color:var(--text-color);background:transparent;border:0;border-radius:8px;
 }
 #native-student-detail .native-history-more:is(:hover,:focus-visible){background:var(--accent-soft)}
+/* Count the separator inside the minimum height, including the homework wrapper. */
+#teacher-app #native-student-detail .native-history-scroll.native-divided-list > :is(.native-history-row,.pp-homework-list-row) {
+ box-sizing:border-box;
+ min-height:44px;
+}
+#teacher-app #native-student-detail .native-history-scroll.native-divided-list > .native-history-row {
+ padding-block:8px;
+}
 /* Keep the review and menu as separate keyboard targets. */
 .pp-homework-list-row {
  display:grid;
@@ -2838,8 +2846,8 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
  align-items:center;
  text-align:start;
  min-width:0;
- min-height:58px;
- padding:16px 12px 16px 16px;
+ align-self:stretch;
+ padding:8px 12px 8px 16px;
  box-sizing:border-box;
  font-variant-numeric:tabular-nums;
 }
@@ -2940,12 +2948,12 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-h
   grid-template-columns:max-content minmax(0,1fr) max-content!important;
   grid-template-areas:"title title title" "date interval state";
   gap:6px 12px!important;
-  padding:14px 0 14px 8px;
+  padding:8px 0 8px 8px;
  }
  #teacher-app #native-student-detail .pp-homework-row>.pp-homework-interval:not([role]) {display:none!important}
  #native-student-detail .pp-homework-list-row>.native-history-more {
   align-self:end;
-  margin-bottom:calc(14px + .8125rem - 18px);
+  margin-bottom:calc(8px + .8125rem - 18px);
  }
 }
 @container pp-homework-list-row (max-width: 18.5rem){
@@ -3375,9 +3383,6 @@ html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {margin
   font-weight:600;background:var(--card-bg);border-bottom:1px solid var(--border-color);
  }
  #native-student-detail .student-lesson-columns>span:last-child {text-align:right}
- #teacher-app #native-student-detail .native-lesson-toolbar+.native-history-scroll>[data-lesson-id] {
-  padding-block:8px;min-height:42px;
- }
 }
 #teacher-app #native-student-detail .native-lesson-filter-wrap {grid-column:3}
 @media(max-width:950px) {

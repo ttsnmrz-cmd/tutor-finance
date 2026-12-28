@@ -31,6 +31,7 @@ test('student card starts with Homework and exposes payment and latest conducted
       }
       await assertDividers(page.locator('#students-list'));
       await assertDividers(detail.locator('#native-homework-panel .native-divided-list'));
+      if(width===1280)assert.equal(await detail.locator('.pp-homework-list-row').first().evaluate(row=>row.offsetHeight),44);
       const more=detail.locator('[data-manage="demo-hw-1"]');
       const manageInside=await more.evaluate(b=>{
         const row=b.closest('.pp-homework-list-row').getBoundingClientRect(), br=b.getBoundingClientRect();
@@ -91,6 +92,7 @@ test('student card starts with Homework and exposes payment and latest conducted
       await detail.getByText('+15.5 BYN',{exact:true}).waitFor();
       await detail.getByText('+40 BYN',{exact:true}).waitFor();
       await assertDividers(detail.locator('.native-history-scroll'));
+      if(width===1280)assert.equal(await detail.locator('.native-history-scroll > .native-history-row').first().evaluate(row=>row.offsetHeight),44);
       assert.equal(await form.getByLabel('Amount').inputValue(),'');
       const [saved]=await page.evaluate(()=>window.previewPaymentCalls);
       assert.equal(saved.p_amount,15.5);
@@ -112,6 +114,7 @@ test('student card starts with Homework and exposes payment and latest conducted
       await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
       assert.match(await detail.locator('.native-history-scroll').innerText(),/2026-12-19/);
       await assertDividers(detail.locator('.native-history-scroll'));
+      if(width===1280)assert.equal(await detail.locator('.native-history-scroll > .native-history-row').first().evaluate(row=>row.offsetHeight),44);
       const filter=detail.locator('summary[aria-label="Lesson filters"]');
       const dateFilter=detail.getByRole('combobox',{name:'Filter lesson dates'});
       const statusFilter=detail.getByRole('combobox',{name:'Filter lesson status'});
@@ -244,8 +247,8 @@ test('student card keeps its header, navigation and homework columns stable', {s
             const aligned=Math.abs(date.y+date.height/2-box('.pp-homework-state').y-height/2)<1;
             const button=node.querySelector('.pp-homework-row'),style=getComputedStyle(button);
             const compact=style.gridTemplateAreas.includes('date interval state');
-            const spacing=style.paddingTop===(compact?'14px':'16px')&&style.paddingBottom===style.paddingTop&&
-              (compact||style.columnGap==='14px')&&button.offsetHeight>=58;
+            const spacing=style.paddingTop==='8px'&&style.paddingBottom===style.paddingTop&&
+              (compact||style.columnGap==='14px')&&node.offsetHeight>=44;
             const semibold=getComputedStyle(node.querySelector('.pp-homework-title')).fontWeight==='600';
             const label=document.createRange();label.selectNodeContents(badge);
             return {spacing,semibold,aligned:aligned&&label.getClientRects().length===1,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
