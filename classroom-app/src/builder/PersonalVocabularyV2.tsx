@@ -146,9 +146,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
   {personal.failed&&<small role="alert">{t('vocabulary.groups.failed')}</small>}
   {editor!==undefined&&<GroupEditor section={editor} words={ordered} all={allSources} layout={personal.layout} onSave={(layout,id)=>{
    personal.save(layout);
-   setSearch('');
-   setCollapsed(old=>{const next=new Set(old);next.delete(id);return next;});
-   setReveal(id);
+   if(!editor){setSearch('');setReveal(id);}
   }} onClose={()=>setEditor(undefined)}/>}
   {grouped&&!allSources.length&&<button type="button" disabled={!personal.ready||busy} onClick={()=>setEditor(null)}>{t('vocabulary.groups.new')}</button>}
   <div ref={list} className="pp-vocabulary-v2-rows" key={grouped?'groups':'list'}>
