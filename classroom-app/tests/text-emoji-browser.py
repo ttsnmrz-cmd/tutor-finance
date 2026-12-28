@@ -13,6 +13,17 @@ with sync_playwright() as p:
         editor = page.locator('.mb-rich-input:visible').last
         trigger = page.get_by_role('button', name=label, exact=True).last
         palette = page.locator('.mb-text-emoji-popover')
+        cdp=page.context.new_cdp_session(page)
+        cdp.send('DOM.enable')
+        cdp.send('CSS.enable')
+        def check_emoji_font(selector):
+            page.evaluate("document.fonts.load('20px PP Lesson Emoji', '😊🎯❤️')")
+            page.locator(selector).first.scroll_into_view_if_needed()
+            page.screenshot()
+            root=cdp.send('DOM.getDocument')['root']['nodeId']
+            node=cdp.send('DOM.querySelector',{'nodeId':root,'selector':selector})['nodeId']
+            uses=cdp.send('CSS.getPlatformFontsForNode',{'nodeId':node})['fonts']
+            assert any(f['isCustomFont'] and f['glyphCount'] and 'Noto Color Emoji' in f['familyName'] for f in uses), uses
         def choose(locator):
             locator.tap() if mobile else locator.click()
         def select(start, end):
@@ -26,10 +37,13 @@ with sync_playwright() as p:
         select(5, 5)
         choose(trigger)
         expect(palette).to_have_css('background-color', 'rgb(41, 36, 53)' if theme == 'dark' else 'rgb(244, 245, 247)')
+        check_emoji_font('.mb-text-emoji-popover button')
         bounds=palette.bounding_box()
         assert bounds and 0 <= bounds['x'] and bounds['x'] + bounds['width'] <= width
         choose(palette.get_by_role('button', name='😊', exact=True))
         expect(editor).to_have_text('Left 😊middle right')
+        editor.evaluate("(el)=>el.dataset.fontCheck='editor'")
+        check_emoji_font('[data-font-check=editor]')
         assert editor.evaluate('el=>el.querySelector("img,[data-mec-image]")===null')
         page.keyboard.press('Control+z')
         expect(editor).to_have_text('Left middle right')
@@ -57,5 +71,17 @@ with sync_playwright() as p:
         expect(editor).to_have_text('Left ❤️ right')
         page.locator('.mb-mode-switch:visible').first.click()
         expect(page.locator('#activity')).to_contain_text('Left ❤️ right')
+        if page.locator('#activity[data-cover-open]').count():
+            page.locator('.mb-student-next:visible:enabled').first.click()
+        preview=page.locator('#activity').get_by_text('Left ❤️ right', exact=True).last
+        preview.evaluate("(el)=>el.dataset.fontCheck='preview'")
+        check_emoji_font('[data-font-check=preview]')
+        page.goto(f'{URL}?theme={theme}&lang={lang}&role=student')
+        expect(page.locator('#activity')).to_contain_text('Left ❤️ right')
+        if page.locator('#activity[data-cover-open]').count():
+            page.locator('.mb-student-next:visible:enabled').first.click()
+        student=page.locator('#activity').get_by_text('Left ❤️ right', exact=True).last
+        student.evaluate("(el)=>el.dataset.fontCheck='student'")
+        check_emoji_font('[data-font-check=student]')
         print(f'PASS {width}px {theme} {lang}: caret, selection, undo, dismissal, save, Preview, exchange')
         page.close()

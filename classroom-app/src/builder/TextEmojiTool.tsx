@@ -76,7 +76,7 @@ export function TextEmojiTool({editor,rangeRef}:{editor:RefObject<HTMLDivElement
  return <>
   <button ref={trigger} type="button" aria-label={t('format.emoji')} title={t('format.emoji')}
    aria-expanded={open} aria-controls={open?id:undefined} onMouseDown={e=>e.preventDefault()}
-   onClick={()=>{if(!open)capture();setOpen(!open);}}><span aria-hidden="true">😊</span></button>
+   onClick={()=>{if(!open)capture();setOpen(!open);}}><span className="mb-text-emoji-glyph" aria-hidden="true">😊</span></button>
   {open&&<div id={id} ref={panel} popover="manual" className="mb-text-emoji-popover" role="group" aria-label={t('format.emoji')}>
    {symbols.map(symbol=><button key={symbol} type="button" onClick={()=>insert(symbol)}>{symbol}</button>)}
   </div>}

@@ -7,7 +7,9 @@
 <script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
+import '../../src/builder/builder.css';
 import {MaterialBuilder} from '../../src/builder/MaterialBuilder';
+import {ExercisePreview} from '../../src/builder/ExercisePreview';
 import {blankPlan} from '../../src/planning/model';
 import {portableExchange,parseExchange,importedPlan} from '../../src/exchange/model';
 import {setLanguage} from '../../src/i18n';
@@ -29,6 +31,12 @@ window.pp123Exchange=()=>{
  const json=JSON.stringify(portableExchange({kind:'lesson',plan:saved}));
  return importedPlan(parseExchange(json).plan);
 };
-createRoot(document.querySelector('#target')).render(React.createElement(MaterialBuilder,{row,repository,onBack:()=>{}}));
+const root=createRoot(document.querySelector('#target'));
+if(params.get('role')==='student'){
+ if(!sessionStorage.getItem('pp123-lesson'))plan.blocks[0].content='Left 😊 🎯 ❤️ right';
+ root.render(React.createElement(ExercisePreview,{plan:row.body,selected:'one',scopeKey:'pp123-student',studentMode:true,onBack:()=>{}}));
+}else{
+ root.render(React.createElement(MaterialBuilder,{row,repository,onBack:()=>{}}));
+}
 </script>
 </html>
