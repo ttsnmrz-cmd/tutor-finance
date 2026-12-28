@@ -132,7 +132,8 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #native-student-detail .native-payment-stats{grid-template-columns:repeat(2,minmax(0,200px));margin-bottom:12px}
 #native-student-detail .native-inline-payment{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #native-student-detail .native-inline-payment label{display:grid;gap:4px;flex:0 1 152px;min-width:120px;font-size:13px;font-weight:650}
-#native-student-detail .native-inline-payment input:not([type=hidden]){width:100%;min-height:38px;box-sizing:border-box;padding:6px 9px;border-radius:var(--pp-control-radius)}
+#native-student-detail .native-inline-payment input:not([type=hidden]){width:100%;min-height:38px;box-sizing:border-box;padding:6px 9px;border-radius:var(--pp-control-radius);border-width:1px;border-style:solid}
+#native-student-detail .native-inline-payment input:not([type=hidden]):focus{outline:2px solid var(--pp-control-focus-ring);outline-offset:2px}
 #native-student-detail .native-inline-payment button{min-height:38px}
 @media (max-width:480px){
  #native-student-detail .native-selected-heading{flex-wrap:wrap}
@@ -2789,6 +2790,30 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-li
  gap:2px;padding-inline-end:7px;box-sizing:border-box;background:transparent;
 }
 html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{background:transparent!important}
+/* Apply the shared hover to the whole homework row, including its menu gutter. */
+@media (hover:hover) {
+ html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row:hover,
+ #teacher-app #native-student-detail .native-divided-list>.pp-feedback-row:hover {
+  background:var(--card-bg);
+  filter:brightness(var(--pp-control-hover-brightness));
+ }
+ #teacher-app #native-student-detail .pp-homework-list-row>.pp-homework-row:hover:not(:active) {
+  filter:none!important;
+ }
+}
+/* Share the amount track across scheduled lessons and rows with feedback. */
+@media (min-width:769px) {
+ #teacher-app #tab-students #native-student-detail .native-lesson-toolbar + .native-history-scroll:has(>[data-lesson-id]) {
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(110px,.8fr) max-content;
+  column-gap:10px;
+ }
+ #native-student-detail .native-lesson-toolbar + .native-history-scroll>[data-lesson-id] {
+  grid-column:1/-1;
+  grid-template-columns:subgrid;
+ }
+ #native-student-detail .native-history-row[data-lesson-id]>span {overflow-wrap:anywhere}
+}
 html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row:focus-visible,
 html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-visible{outline-offset:-3px!important}
 #native-student-detail .native-history-more{
@@ -2833,6 +2858,28 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
  display:block!important;
  font-size:var(--pp-ui-caption);
  color:var(--text-secondary);
+}
+#native-student-detail .pp-homework-interval[role] {
+ display:flex!important;
+ align-items:center;
+ justify-content:flex-end;
+ flex-wrap:wrap;
+ column-gap:.2em;
+ line-height:1;
+ padding-block:2px;
+ margin-block:-2px;
+}
+#native-student-detail .pp-homework-interval bdi {
+ display:inline-flex;
+ align-items:center;
+ gap:2px;
+ white-space:nowrap;
+}
+#native-student-detail .pp-homework-interval svg {width:1em;height:1em}
+/* Use title space beside the 1rem placeholder without moving the date or status. */
+@container pp-homework-list-row (width > 28rem){
+ #native-student-detail .pp-homework-title:has(+ .pp-homework-interval[role]) {margin-inline-end:4rem}
+ #native-student-detail .pp-homework-interval[role] {margin-inline-start:-4rem}
 }
 #teacher-app #native-student-detail .pp-homework-row>.pp-homework-date {
  grid-area:date;
@@ -2918,16 +2965,61 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-h
  }
 }
 
+/* Management shares the teacher homework dialog and action styles. */
+dialog.pp-homework-manage[open] {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:var(--pp-ui-gap);
+ font-family:var(--pp-ui-font);
+ overflow-wrap:anywhere;
+}
+dialog.pp-homework-manage :where(header,footer,.pp-homework-manage-tools) {
+ display:flex;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+}
+dialog.pp-homework-manage header {flex-wrap:nowrap;justify-content:space-between}
+dialog.pp-homework-manage h3 {min-width:0;margin:0;font-size:1.125rem}
+dialog.pp-homework-manage :is(button,textarea) {max-width:100%;font:inherit}
+dialog.pp-homework-manage textarea {white-space:pre-wrap}
+dialog.pp-homework-manage button {box-sizing:border-box;white-space:normal;cursor:pointer}
+dialog.pp-homework-manage button:disabled {opacity:.55;cursor:not-allowed}
+dialog.pp-homework-manage textarea:focus-visible {outline:2px solid var(--pp-control-focus-ring);outline-offset:2px}
+dialog.pp-homework-manage footer {justify-content:flex-end}
+dialog.pp-homework-manage button[data-close] {
+ display:grid;
+ place-items:center;
+ flex:none;
+ width:var(--pp-control-size,36px);
+ padding:0;
+}
+dialog.pp-homework-manage [data-comment] {margin-inline-start:auto}
+dialog.pp-homework-manage [role=status] {margin:0;color:var(--red-text)}
+dialog.pp-homework-manage :is([data-blocks],[role=status]):empty {display:none}
+dialog.pp-homework-manage [data-blocks] {max-height:min(36vh,320px);overflow:auto;padding:4px}
+dialog.pp-homework-manage [data-blocks] label {display:flex;align-items:flex-start;gap:8px;padding-block:6px}
+dialog.pp-homework-manage input[type=checkbox] {
+ appearance:auto;
+ flex:none;
+ width:18px;
+ min-height:18px;
+ height:18px;
+ padding:0!important;
+ accent-color:var(--primary-color);
+}
+dialog.pp-homework-manage [data-blocks] button {margin-top:8px}
+
 /* Teacher review actions share the header; feedback uses a separate compact dialog. */
 .pp-homework-review .pp-homework-heading{flex-wrap:wrap}
 .pp-homework-review .pp-homework-heading>h2{flex:1 1 200px;overflow-wrap:anywhere}
 .pp-homework-review .pp-homework-review-actions{margin:0;flex:0 1 auto;min-width:0;align-items:center}
 .pp-homework-review .pp-homework-review-status{flex:1 0 100%;margin:0;overflow-wrap:anywhere}
 .pp-homework-review .pp-homework-review-status:empty,.pp-homework-return-dialog [role=status]:empty,.pp-homework-return-dialog button[hidden]{display:none!important}
-dialog.pp-homework-return-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:12px;background:var(--card-bg);color:var(--text-color);border:1px solid var(--pp-shell-border)}
+dialog:is(.pp-homework-return-dialog,.pp-homework-manage){box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:12px;background:var(--card-bg);color:var(--text-color);border:1px solid var(--pp-shell-border)}
 .pp-homework-return-dialog h3{margin:0 0 12px}
 .pp-homework-return-dialog label{display:grid;gap:6px}
-.pp-homework-return-dialog textarea{display:block;width:100%;min-height:100px;box-sizing:border-box;resize:vertical}
+:is(.pp-homework-return-dialog,.pp-homework-manage) textarea{display:block;width:100%;min-height:100px;box-sizing:border-box;resize:vertical}
 .pp-homework-return-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pp-homework-return-actions button{min-width:0;white-space:normal}
 @media(max-width:600px){.pp-homework-review .pp-homework-review-actions{flex:1 1 100%;justify-content:flex-end}}
@@ -2935,7 +3027,7 @@ dialog.pp-homework-return-dialog{box-sizing:border-box;width:min(560px,calc(100v
 /* Homework review: the inner body stretches inside its existing symmetric margins, not 100% plus margins. */
 html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{margin-inline:var(--pp-review-inset,16px)!important;max-width:none!important;}
 @media(max-width:700px){html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{margin-inline:10px!important;}}
-html[data-theme] dialog.pp-homework-review[open] .pp-homework-review-actions>button,html[data-theme] dialog.pp-homework-return-dialog[open] .pp-homework-return-actions>button{font-family:var(--pp-ui-font,inherit)!important;font-size:16px!important;font-weight:600!important;line-height:1.2!important;min-height:var(--pp-control-size,36px)!important;}
+html[data-theme] dialog.pp-homework-manage[open] button,html[data-theme] dialog.pp-homework-review[open] .pp-homework-review-actions>button,html[data-theme] dialog.pp-homework-return-dialog[open] .pp-homework-return-actions>button{font-family:var(--pp-ui-font,inherit)!important;font-size:16px!important;font-weight:600!important;line-height:1.2!important;min-height:var(--pp-control-size,36px)!important;}
 .pp-homework-celebration{display:grid;justify-items:center;gap:8px;padding:24px 12px 28px;text-align:center;color:inherit;}
 .pp-homework-celebration svg{width:128px;height:96px;max-width:100%;display:block;}
 .pp-homework-celebration strong{font-size:20px;line-height:1.3;}

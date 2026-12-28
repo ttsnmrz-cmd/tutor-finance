@@ -44,7 +44,27 @@ test('student card starts with Homework and exposes payment and latest conducted
       await page.locator('dialog.pp-homework-assign[open]').getByRole('heading',{name:'Assign homework'}).waitFor();
       await page.locator('dialog.pp-homework-assign[open] [data-cancel]').click();
       await detail.locator('[data-manage="demo-hw-2"]').click();
-      await page.locator('dialog.pp-homework-manage[open] [data-close]').click();
+      const manage=page.locator('dialog.pp-homework-manage[open]');
+      await manage.locator('[data-close]').waitFor();
+      for(const size of [320,width]){
+        await page.setViewportSize({width:size,height:800});
+        for(const theme of ['dark','light']){
+          await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+          const layout=await manage.evaluate(dialog=>{
+            const title=dialog.querySelector('h3').getBoundingClientRect();
+            const close=dialog.querySelector('[data-close]').getBoundingClientRect();
+            const buttons=[...dialog.querySelectorAll('button')];
+            return {
+              fits:dialog.scrollWidth<=dialog.clientWidth+1&&close.left>=title.right&&close.top<title.bottom,
+              shared:buttons.every(b=>b.matches('.pp-student-return,.native-add-button')&&
+                getComputedStyle(b).fontFamily.includes('Source Sans 3')&&getComputedStyle(b).fontSize==='16px'),
+              danger:!!dialog.querySelector('[data-unassign][data-variant="danger"]')
+            };
+          });
+          assert.deepEqual(layout,{fits:true,shared:true,danger:true},theme+' '+size);
+        }
+      }
+      await manage.locator('[data-close]').click();
       await detail.locator('[data-homework-id="demo-hw-1"]').click();
       await page.getByRole('dialog').getByRole('heading',{name:'Homework review'}).waitFor();
       await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
@@ -53,6 +73,18 @@ test('student card starts with Homework and exposes payment and latest conducted
       await tabs.getByRole('button',{name:'Payments'}).click();
       await detail.getByText('Payments received',{exact:true}).waitFor();
       const form=detail.locator('#inline-payment-form');
+      for(const field of ['Amount','Date']){
+        const input=form.getByLabel(field);
+        await input.scrollIntoViewIfNeeded();
+        const box=await input.boundingBox();
+        assert.deepEqual(await input.evaluate(el=>{
+          const style=getComputedStyle(el);
+          return [style.borderWidth,style.borderStyle];
+        }),['1px','solid']);
+        await input.focus();
+        assert.equal(await input.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+        assert.deepEqual(await input.boundingBox(),box);
+      }
       await form.getByLabel('Amount').fill('15.50');
       await form.getByLabel('Date').fill('2026-12-20');
       await form.getByRole('button',{name:'Add payment'}).click();
@@ -131,7 +163,10 @@ test('student card keeps its header, navigation and homework columns stable', {s
         document.documentElement.style.fontSize=scale+'px';
         window.setLanguage(lang);
         homeworkRows.splice(0,homeworkRows.length,...['assigned','returned','submitted','reviewed','in_progress'].map((status,i)=>({
-          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):i===2?'Разговор на стойке регистрации в гостинице '.repeat(3):'Demo',status,assigned_at:(new Date().getUTCFullYear()-(i===1?1:0))+'-12-22'
+          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):i===2?'Разговор на стойке регистрации в гостинице '.repeat(3):'Demo',status,
+          first_in_progress_at:i===0?null:'2026-03-01T23:55:00Z',
+          submitted_at:[null,'2026-03-04T00:00:00Z','2026-03-02T00:07:00Z','2026-03-01T23:55:59Z',null][i],
+          assigned_at:(new Date().getUTCFullYear()-(i===1?1:0))+'-12-22'
         })));
         openPreviewStudents();
       },{lang,scale});
@@ -146,10 +181,21 @@ test('student card keeps its header, navigation and homework columns stable', {s
         };
         for(let i=0;i<5;i++){
           await detail.locator('.native-detail-tabs button').nth(i).click();
-          if(i===0)homeworkBadge=await detail.locator('.pp-homework-state').first().evaluate(badgeStyle);
+          if(i===0){
+            homeworkBadge=await detail.locator('.pp-homework-state').first().evaluate(badgeStyle);
+            const row=detail.locator('.pp-homework-list-row').first();
+            await row.locator('.pp-homework-row').hover();
+            assert.equal(await row.evaluate(el=>getComputedStyle(el).filter),
+              theme==='light'?'brightness(0.92)':'brightness(1.16)');
+            await page.mouse.move(0,0);
+            assert.equal(await row.evaluate(el=>getComputedStyle(el).filter),'none');
+          }
           if(i===1){
             const badges=await detail.locator('.native-history-status').all();
             assert.ok(badges.length>=2);
+            const starts=await detail.locator('.native-history-status').evaluateAll(nodes=>
+              nodes.map(el=>el.getBoundingClientRect().left));
+            assert.equal(new Set(starts).size,1,JSON.stringify({lang,width,theme,starts}));
             for(const badge of badges)assert.deepEqual(await badge.evaluate(badgeStyle),homeworkBadge,lang+' '+theme+' '+width);
           }
           if(i===4)await detail.locator('.pp-diagnostic-history-row h4').waitFor();
@@ -172,7 +218,12 @@ test('student card keeps its header, navigation and homework columns stable', {s
           if(i)continue;
           await detail.locator('.pp-homework-state').first().waitFor();
           const intervals=detail.locator('.pp-homework-interval');
-          assert.deepEqual(await intervals.allTextContents(),Array(5).fill('—'));
+          const unit=lang==='ru'?'мин':'min';
+          assert.deepEqual(await intervals.allTextContents(),['—',{ru:'2 дн.',pl:'2 dni',en:'2 d'}[lang],'12 '+unit,'< 1 '+unit,'—']);
+          assert.equal(await intervals.locator('svg').count(),3);
+          const hint=require('../localization/'+lang+'.json')['homework.interval.hint'];
+          assert.equal(await intervals.nth(2).getAttribute('title'),hint);
+          assert.equal(await intervals.nth(2).getAttribute('aria-label'),'12 '+unit+' · '+hint);
           assert.equal(await intervals.first().isVisible(),width>500);
           const dates=await detail.locator('.pp-homework-date').allTextContents();
           const expected={ru:'22 дек',pl:'22 gru',en:'22 Dec'}[lang];
@@ -185,7 +236,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
             const date=box('.pp-homework-date');
             const aligned=Math.abs(date.y+date.height/2-box('.pp-homework-state').y-height/2)<1;
             const button=node.querySelector('.pp-homework-row'),style=getComputedStyle(button);
-            const compact=box('.pp-homework-interval').width===0;
+            const compact=style.gridTemplateAreas.includes('date interval state');
             const spacing=style.paddingTop===(compact?'14px':'16px')&&style.paddingBottom===style.paddingTop&&
               (compact||style.columnGap==='14px')&&button.offsetHeight>=58;
             const semibold=getComputedStyle(node.querySelector('.pp-homework-title')).fontWeight==='600';
@@ -217,4 +268,22 @@ test('student card keeps its header, navigation and homework columns stable', {s
       await page.close();
     }
   }finally{await browser.close();}
+});
+
+test('homework interval uses only saved timestamps and the latest submission',()=>{
+  const source=require('node:fs').readFileSync(path.resolve(__dirname,'../legacy/js/students.js'),'utf8');
+  const code=source.slice(source.indexOf('function homeworkInterval('),source.indexOf('async function renderNativeHomework('));
+  const messages=require('../localization/ru.json');
+  const interval=require('node:vm').runInNewContext(code+';homeworkInterval',{esc:String,window:{ppSharedMessage:key=>messages[key]}});
+  const first_in_progress_at='2026-01-31T23:55:00+01:00';
+  const submitted_at='2026-02-01T00:07:00+01:00';
+  for(const row of [{},{first_in_progress_at},{submitted_at},{first_in_progress_at:null,submitted_at},
+    {first_in_progress_at,submitted_at:'invalid'},{first_in_progress_at,submitted_at:'2026-01-31T22:54:59Z'}]){
+    assert.equal(interval({...row,assigned_at:'2026-01-01'}),'<span class="pp-homework-interval">—</span>');
+  }
+  const row={first_in_progress_at,submitted_at};
+  assert.match(interval(row),/aria-label="12 мин ·/);
+  assert.match(interval({...row,submitted_at:first_in_progress_at}),/aria-label="< 1 мин ·/);
+  assert.match(interval({...row,submitted_at:'2026-02-01T01:55:00Z'}),/aria-label="3 ч ·/);
+  assert.match(interval({...row,submitted_at:'2026-02-02T22:55:00Z'}),/aria-label="2 дн. ·/);
 });
