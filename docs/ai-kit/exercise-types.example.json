@@ -524,6 +524,28 @@
       "role": "practice",
       "scope": "lesson",
       "minutes": 2
+    },
+    {
+      "id": "spot",
+      "type": "text",
+      "title": "Spot the difference",
+      "instructions": "",
+      "content": "**Find ten differences. Click each one in picture B.**",
+      "items": [],
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 3,
+      "choiceMode": "image_labeling",
+      "mediaRequests": [
+        {
+          "id": "scene-ab",
+          "kind": "image",
+          "target": "label",
+          "name": "One A/B picture of a classroom with ten differences between the two halves"
+        }
+      ],
+      "spotDifferences": true
     }
   ]
 }

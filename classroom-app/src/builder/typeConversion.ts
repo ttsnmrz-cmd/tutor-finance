@@ -1,5 +1,7 @@
 import {choiceWithId} from './inlineChoiceMarkers.ts';
 import type {ExchangeBlock} from '../exchange/model';
+import type {GalleryImage} from './galleryStorage';
+import {youtubeId} from './mediaStorage';
 import {spotBank} from './spotDifferences';
 import {isLessonPuzzle,withPuzzleCards} from './lessonPuzzle';
 import {defaultGame,isGame} from './plannedGame';
@@ -100,8 +102,39 @@ function convertWithBackup(block:Block,type:BuilderExerciseType):Block{
  }
  }
  const converted=convertBlockType(block,type);
- // Never expose flattened answer keys as student-facing content.
- const next:ArchivedBlock={...converted,matchingPictures:undefined,freeOrdering:undefined,content:'',...formatPatch(converted,'content','',''),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
+ // Only copy authored content. The intermediate conversion can flatten keys into text.
+ const passage=(from==='inline_choice'||from==='typed_gap'||from==='gaps')&&(/_{2,}|⟦choice:/.test(block.content)||block.items.length>0);
+ const legacyVideo=from==='video'&&!(block as Block&{mediaContentIsText?:boolean}).mediaContentIsText&&youtubeId(block.content);
+ const keepText=!passage&&!legacyVideo;
+ const text=keepText?block.content:'';
+ const html=keepText?formatOf(block,'content',text):undefined;
+ const next:ArchivedBlock={...converted,matchingPictures:undefined,freeOrdering:undefined,content:text,...formatPatch(block,'content',text,html??escapeText(text)),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
+ // A literal blank in Add text must not create a new answer slot.
+ if(keepText&&['gaps','typed_gap','inline_choice'].includes(type)&&/_{2,}|⟦choice:|\|\||data-answer-field|data-spoiler/i.test(text+' '+(html||''))){
+  const prefix=block.instructions||'';
+  const instructions=[prefix,text].filter(Boolean).join('\n');
+  const body=[prefix&&(formatOf(block,'instructions',prefix)??escapeText(prefix)),html??escapeText(text)].filter(Boolean).join('<br>');
+  Object.assign(next,{content:'',instructions},formatPatch(block,'instructions',instructions,body));
+ }
+ // A single gallery picture can be reused as the composite A/B board.
+ if(from==='gallery'&&type==='spot'){
+  const image=next as ExchangeBlock&{galleryImages?:GalleryImage[];labelImage?:GalleryImage};
+  const requests=image.mediaRequests?.filter(r=>r.target==='gallery')||[];
+  if(image.galleryImages?.length===1&&!requests.length)image.labelImage=image.galleryImages[0];
+  if(!image.galleryImages?.length&&requests.length===1){
+   image.mediaRequests=image.mediaRequests?.map(r=>{
+    if(r.target!=='gallery')return r;
+    const {widthPercent,...request}=r;
+    return {...request,target:'label'};
+   });
+  }
+  delete image.galleryImages;
+ }
+ if(from==='spot'&&type!=='image_labeling'){
+  const image=next as ArchivedBlock&{spotDifferences?:boolean;labelDistractors?:string[]};
+  delete image.spotDifferences;
+  image.labelDistractors=spotBank(image.labelDistractors,false);
+ }
  if(type==='free_columns'&&builderType(block)!=='free_columns'&&block.items.length){next.items=block.items.filter(i=>i.prompt.trim()).map(i=>({...blankColumnWord(''),prompt:i.prompt}));}
  return next;
 }

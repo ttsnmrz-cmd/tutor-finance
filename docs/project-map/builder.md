@@ -8,6 +8,8 @@
 
 ## Точки входа и данные
 
+При смене типа сохраняйте исходный Add text с форматированием и Teacher notes. Не переносите в него ответы из пар и колонок. При переходе к пропускам и Inline Choice текст с буквальными маркерами хранится отдельно от интерактивного задания.
+
 [Смена типа упражнения](../../classroom-app/src/builder/typeConversion.ts) между Media и Text / Reading сохраняет текст, форматирование и заметку преподавателя. Требования к файлам прежнего типа снимаются, запросы на встроенные картинки остаются. Загруженные файлы доступны при возврате в Media и не включаются в экспорт Reading.
 
 [Дерево Materials](../../classroom-app/src/materials/LibraryTree.tsx) объединяет недавно изменённые уроки, Lessons, Vocabulary Sets, Fillers, Diagnostics и корзину. Узел LibraryNode используется и для разделов уроков, и для папок диагностики. Навигация хранит выбранный раздел, папку, раскрытые узлы, видимость и ширину в localStorage с ключом преподавателя. Явная ссылка на урок имеет приоритет. Разделитель можно перетаскивать или менять ширину стрелками. На узком экране панель можно открыть над списком.
@@ -121,7 +123,7 @@ The Materials tree and content share the shell surface, blur, border and corner 
 ### Games in Builder
 The exercise picker and Add exercise dialog group Bingo, Word Puzzle and Spot the difference under Games. The submenu only changes the editor choice. Switching between cards in a puzzle keeps the current exercise. The existing Bingo config and saved blocks remain valid.
 
-Spot the difference uses one composite A/B picture. The editor keeps existing zones and distractors while hiding authoring controls for graded labels. The numbered bank appended to labelDistractors supplies 100 placement slots for the existing Classroom protocol. Switching back to Image Labelling removes those slots. No zones are required in this game.
+Spot the difference uses one composite A/B picture. The editor keeps existing zones and distractors while hiding authoring controls for graded labels. The numbered bank appended to labelDistractors supplies 100 placement slots for the existing Classroom protocol. Switching back to Image Labelling removes those slots. No zones are required in this game. The [Exchange example](../ai-kit/spot-differences.example.json) uses text with image_labeling, spotDifferences=true and one label image request. Import restores the 100 placement slots once.
 
 Word Puzzle stores an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fillers deck or edits individual cards. The editor shows a live card preview and supports missing letters and rebus clues. SVG input uses the gallery validator and stores a WebP thumbnail. See [the Lesson Exchange example](../ai-kit/word-puzzle.example.json) for the item keys, masks and rebus clues.
 
