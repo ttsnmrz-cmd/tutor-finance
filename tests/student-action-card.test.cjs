@@ -44,7 +44,27 @@ test('student card starts with Homework and exposes payment and latest conducted
       await page.locator('dialog.pp-homework-assign[open]').getByRole('heading',{name:'Assign homework'}).waitFor();
       await page.locator('dialog.pp-homework-assign[open] [data-cancel]').click();
       await detail.locator('[data-manage="demo-hw-2"]').click();
-      await page.locator('dialog.pp-homework-manage[open] [data-close]').click();
+      const manage=page.locator('dialog.pp-homework-manage[open]');
+      await manage.locator('[data-close]').waitFor();
+      for(const size of [320,width]){
+        await page.setViewportSize({width:size,height:800});
+        for(const theme of ['dark','light']){
+          await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+          const layout=await manage.evaluate(dialog=>{
+            const title=dialog.querySelector('h3').getBoundingClientRect();
+            const close=dialog.querySelector('[data-close]').getBoundingClientRect();
+            const buttons=[...dialog.querySelectorAll('button')];
+            return {
+              fits:dialog.scrollWidth<=dialog.clientWidth+1&&close.left>=title.right&&close.top<title.bottom,
+              shared:buttons.every(b=>b.matches('.pp-student-return,.native-add-button')&&
+                getComputedStyle(b).fontFamily.includes('Source Sans 3')&&getComputedStyle(b).fontSize==='16px'),
+              danger:!!dialog.querySelector('[data-unassign][data-variant="danger"]')
+            };
+          });
+          assert.deepEqual(layout,{fits:true,shared:true,danger:true},theme+' '+size);
+        }
+      }
+      await manage.locator('[data-close]').click();
       await detail.locator('[data-homework-id="demo-hw-1"]').click();
       await page.getByRole('dialog').getByRole('heading',{name:'Homework review'}).waitFor();
       await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
