@@ -594,7 +594,7 @@ html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-
  #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-head{gap:3px;}
  #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-head button.pp-vocabulary-group-practice{font-size:12px!important;padding-inline:6px!important;}
 }
-@media(max-width:420px){
+@media(max-width:360px){
  #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-head{grid-template-columns:20px minmax(0,1fr) 32px!important;}
  #pp-vocabulary-dialog .pp-vocabulary-group-head .pp-vocabulary-group-practice{grid-column:2/4;grid-row:2;justify-self:start;}
  #pp-vocabulary-dialog .pp-vocabulary-group-head .pp-group-more{grid-column:3;grid-row:1;}

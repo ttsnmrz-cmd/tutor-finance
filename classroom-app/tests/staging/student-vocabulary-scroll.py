@@ -81,11 +81,14 @@ with sync_playwright() as pw:
         if touch:
             titles=page.locator('.pp-vocabulary-group-name')
             before=titles.all_text_contents()
-            a,b=[titles.nth(i).bounding_box() for i in (0,2)]
+            a=titles.first.bounding_box()
+            target=page.locator('[data-section]').nth(2).bounding_box()
+            start=a['y']+a['height']/2
+            end=target['y']+target['height']*.75
             session=page.context.new_cdp_session(page)
             for i in range(13):
                 session.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',
-                    touchPoints=[dict(x=a['x']+a['width']/2,y=a['y']+24+(b['y']-a['y'])*i/12)]))
+                    touchPoints=[dict(x=a['x']+a['width']/2,y=start+(end-start)*i/12)]))
                 if not i:
                     page.wait_for_timeout(320)
             session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
