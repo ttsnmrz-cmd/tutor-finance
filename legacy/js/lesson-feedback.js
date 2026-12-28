@@ -105,7 +105,7 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  const date=[lesson.date,displayTime(lesson.time||'').replace(/^(\d{1,2})\./,'$1:')].filter(Boolean).join(' · ');
  const metaField=(key,value,cls)=>{
   const row=el('div',undefined,cls);
-  row.append(el('span',contextText(key)+': '),el('strong',value));return row;
+  row.append(el('span',contextText(key)),el('strong',value));return row;
  };
  const titleLine=metaField('topic','','pp-feedback-topic');titleLine.hidden=true;
  meta.append(metaField(lesson.group_id?'group':'student',studentLabel,'pp-feedback-student'),
@@ -125,9 +125,10 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  const preview=el('details',undefined,'pp-context-preview');
  const heading=el('summary',contextText('preview'));heading.id='pp-context-heading';
  const hint=el('p','','pp-context-hint');hint.id='pp-context-hint';
- const draft=el('textarea');draft.rows=5;draft.disabled=true;
+ const items=el('dl',undefined,'pp-context-items');
+ const draft=el('textarea');draft.rows=5;draft.hidden=true;draft.readOnly=true;
  draft.setAttribute('aria-labelledby',heading.id);draft.setAttribute('aria-describedby',hint.id);
- preview.append(heading,hint,draft);
+ preview.append(heading,items,hint,draft);
  const columns=el('div',undefined,'pp-feedback-columns');
  const fields=el('div',undefined,'pp-feedback-fields'),reference=el('div',undefined,'pp-feedback-reference');
  notesHeading.id='pp-feedback-notes-heading';
@@ -198,12 +199,18 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
   }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''),true);}
   finally{busy=false;if(!closed)controls();}
  };
- // Load the snapshot only on demand. Keep preview edits separate from the lesson.
+ // The disclosure describes the copy. Generate the complete payload only on copy.
  let snapshot,ready=false,pending;
  function syncPreview(){
+  draft.hidden=true;draft.value='';
   if(!ready)return;
-  draft.value=lessonContextMarkdown(snapshot,outcome.value,notePlain,input.value.trim());
-  draft.scrollTop=0;
+  items.replaceChildren();
+  const add=(key,value)=>items.append(el('dt',contextText(key)),el('dd',value));
+  add('status',outcome.value?outcome.selectedOptions[0].textContent:contextText('waiting'));
+  if(notePlain)add('lines',String(notePlain.split(/\r?\n/).filter(line=>line.trim()).length));
+  const comment=input.value.trim();
+  if(comment)add('comment',comment);
+  if(Array.isArray(snapshot?.blocks))add('hint',snapshot.title||titleLine.lastElementChild.textContent||contextText('topic'));
  }
  function preparePreview(){
   if(!loaded||notesBusy||!notesOk){
@@ -211,18 +218,17 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
    return;
   }
   if(ready||pending)return pending;
-  hint.textContent=feedbackTr('Loading…','Загрузка…');
+  hint.textContent=contextText('loading');
   pending=supabaseClient.rpc('get_lesson_feedback_context',{p_lesson_id:lessonId}).then(({data,error})=>{
    if(closed||!d.open)return;
    if(error)throw error;
    snapshot=data;ready=true;
-   hint.textContent=(Array.isArray(data?.blocks)?'':contextText('missing')+' ')+contextText('hint');
-   syncPreview();draft.disabled=false;
+   hint.textContent=Array.isArray(data?.blocks)?'':contextText('missing');
+   syncPreview();
   }).catch(()=>{hint.textContent=contextText('error');}).finally(()=>{pending=null;});
   return pending;
  }
  preview.ontoggle=()=>{if(preview.open)void preparePreview();};
- draft.oninput=()=>{message('');controls();};
  context.onclick=async()=>{
   if(!loaded||busy||notesBusy||!validateOutcome())return;
   if(!notesOk){message(window.ppSharedMessage('feedback.notesRequiredForCopy'),true);return;}
@@ -231,14 +237,16 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
    if(!ready)await preparePreview();
    if(closed||!d.open)return;
    if(!ready){message(contextText('error'),true);return;}
-   if(!draft.value.trim()){preview.open=true;draft.focus();return;}
-   draft.readOnly=true;
-   await navigator.clipboard.writeText(draft.value);
+   const payload=lessonContextMarkdown(snapshot,outcome.value,notePlain,input.value.trim());
+   try{await navigator.clipboard.writeText(payload);}
+   catch{
+    preview.open=true;draft.value=payload;draft.hidden=false;
+    message(contextText('fallback'),true);draft.focus();draft.select();return;
+   }
+   draft.hidden=true;draft.value='';
    message(contextText('success'));
-  }catch{
-   preview.open=true;message(contextText('fallback'),true);
-   draft.focus();draft.select();
-  }finally{draft.readOnly=false;busy=false;controls();}
+  }catch{message(contextText('error'),true);}
+  finally{busy=false;controls();}
  };
  try{
   const {data:auth,error:authError}=await supabaseClient.auth.getUser();if(authError||!auth?.user)throw authError||Error('Not signed in');
