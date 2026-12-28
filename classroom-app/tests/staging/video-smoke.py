@@ -67,7 +67,7 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
             t.wait_for_selector('.pp149-settings button[aria-pressed=true]')
         def apply_background():
             click(t,'Применить')
-            t.wait_for_selector('.pp149-bg-actions',state='detached')
+            t.wait_for_selector('.pp149-settings',state='detached')
         settings()
         png=b64decode(t.evaluate("document.createElement('canvas').toDataURL().split(',')[1]"))
         t.locator('.pp149-settings input[type=file]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png})
@@ -123,11 +123,18 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
         join(s)
         for p in (t,s):
             buttons = p.locator(".pp149-tools button")
-            assert buttons.count() == 6
+            assert buttons.count() == 4
+            height=p.locator('.pp149-panel').bounding_box()['height']
+            print('active panel',p.viewport_size['width'],height)
+            assert height <= 140
             assert not p.locator(".pp149-self").count()
+            click(p,'Настройки видео')
             p.locator(".pp149-eye").click()
+            assert not p.locator('.pp149-settings').count()
             p.locator(".pp149-self").wait_for()
+            click(p,'Настройки видео')
             p.locator(".pp149-eye").click()
+            assert not p.locator('.pp149-settings').count()
             boxes = [b.bounding_box() for b in buttons.all()]
             assert all(b["x"] == boxes[0]["x"] for b in boxes)
             assert all(a["y"] + a["height"] <= b["y"] for a,b in zip(boxes, boxes[1:]))
@@ -137,8 +144,14 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
             click(p,'Камера')
             if p is t:
                 wait_until(p,"calls[0].effect==='background-blur'")
+                settings()
+                click(t,'Без эффекта')
+                apply_background()
+                assert t.evaluate("calls[0].effect==='none' && !calls[0].closed")
+                assert t.evaluate("document.activeElement.matches('.pp149-tools [aria-expanded=false]')")
             else:
                 assert p.evaluate('!calls[0].effect')
+            click(p,'Настройки видео')
             click(p,'Свернуть видео')
             click(p,'Дальше')
             click(p,'Развернуть видео')
