@@ -4,7 +4,7 @@
 const button=()=>document.getElementById('calendar-live-open');
 const modal=()=>document.getElementById('calendar-live-picker');
 let pending=false,changingSession=null;
-let calendarVideoCleanup;
+let releaseDeviceButton;
 const tr=(en,ru)=>document.documentElement.lang==='ru'?ru:en;
 function localizePicker(picker){
  picker.querySelector('#pp-prepare-lesson')?.remove();
@@ -17,13 +17,53 @@ function localizePicker(picker){
  if(cancel)cancel.textContent=tr('Cancel','Отмена');
  if(confirm)confirm.textContent=tr('Continue','Продолжить');
 }
-function sync(){const id=document.getElementById('edit-id')?.value;button()?.classList.toggle('hidden',!id);}
+function sync(){
+ const id=document.getElementById('edit-id')?.value;
+ button()?.classList.toggle('hidden',!id);
+ releaseDeviceButton?.();
+ const modal=document.getElementById('lesson-modal');
+ const header=document.getElementById('lesson-modal-title')?.parentElement;
+ if(!id||!modal||!header||!window.mountProfiProfitTeacherDeviceCheck)return;
+ const lesson=lessons.find(row=>String(row.id)===id);
+ if(!scheduled(lesson)||lesson.group_id||!lesson.student_id)return;
+ const start=lessonTimestamp(lesson);
+ if(!Number.isFinite(start))return;
+ const control=document.createElement('button');
+ control.type='button';control.className='pp-calendar-device-button rounded-xl border px-3 py-2 text-sm';
+ control.textContent=window.ppSharedMessage('video.settings');
+ control.setAttribute('aria-haspopup','dialog');
+ let timer,dialog;
+ function showWhenAvailable(){
+  const delay=start-300000-Date.now();
+  if(delay>0){timer=setTimeout(showWhenAvailable,Math.min(delay,2147483647));return;}
+  header.after(control);
+ }
+ control.onclick=()=>{
+  if(dialog||Date.now()<start-300000)return;
+  const panel=document.createElement('dialog'),close=document.createElement('button'),host=document.createElement('div');
+  dialog=panel;panel.className='pp-app-dialog mb-dialog pp-calendar-device-dialog';
+  panel.setAttribute('aria-label',control.textContent);
+  const title=document.createElement('strong');title.textContent=window.ppSharedMessage('video.checkDevices');
+  close.type='button';close.textContent='×';close.setAttribute('aria-label',window.ppSharedMessage('calendar.close'));
+  close.onclick=()=>panel.close();
+  panel.append(title,close,host);document.body.append(panel);
+  const release=window.mountProfiProfitTeacherDeviceCheck(host,start,window.currentUser?.id);
+  panel.addEventListener('close',()=>{release();panel.remove();dialog=null;},{once:true});
+  panel.showModal();
+ };
+ const observer=new MutationObserver(()=>{if(modal.classList.contains('hidden'))dispose();});
+ function dispose(){
+  observer.disconnect();clearTimeout(timer);dialog?.close();control.remove();
+  if(releaseDeviceButton===dispose)releaseDeviceButton=null;
+ }
+ releaseDeviceButton=dispose;observer.observe(modal,{attributes:true,attributeFilter:['class']});
+ showWhenAvailable();
+}
 const oldEdit=window.openEditLesson;
 if(typeof oldEdit==='function')window.openEditLesson=function(...args){const result=oldEdit.apply(this,args);sync();return result;};
 const oldNew=window.openNewLesson;
 if(typeof oldNew==='function')window.openNewLesson=function(...args){const result=oldNew.apply(this,args);sync();return result;};
 function hideCalendarLivePicker(){
- calendarVideoCleanup?.();calendarVideoCleanup=null;
  modal()?.classList.add('hidden');
 }
 window.closeCalendarLivePicker=function(){if(!pending)hideCalendarLivePicker();};
@@ -93,7 +133,7 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   if(authError||!user)throw Error(tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
   const [session,calendar]=await Promise.all([
    supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,material_snapshot_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
-   changingSession?Promise.resolve({data:null,error:null}):supabaseClient.from('lessons').select(shown||window.mountProfiProfitTeacherDeviceCheck?'id,status,date,time,timezone,student_id,group_id,student':'id,status').eq('id',id).maybeSingle()
+   changingSession?Promise.resolve({data:null,error:null}):supabaseClient.from('lessons').select(shown?'id,status,date,time,timezone,student_id,group_id,student':'id,status').eq('id',id).maybeSingle()
   ]);
   if(session.error)throw session.error;
   if(calendar.error)throw calendar.error;
@@ -116,14 +156,6 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   localizePicker(picker);
   if(shown)picker.querySelector('h2').textContent+=' · '+shown.label;
   picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.disabled=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();
-  if(!changingSession&&window.mountProfiProfitTeacherDeviceCheck&&scheduled(calendar.data)&&!calendar.data.group_id&&(!existing||existing.status==='ready')){
-   const startsAt=lessonTimestamp(calendar.data);
-   if(Number.isFinite(startsAt)){
-    const host=document.createElement('div');host.hidden=true;status.before(host);
-    const release=window.mountProfiProfitTeacherDeviceCheck(host,startsAt);
-    calendarVideoCleanup=()=>{release();host.remove();};
-   }
-  }
   picker.dataset.sessionId='';picker.dataset.completedMaterial='';picker.dataset.versions='{}';
   const [plans,versions,folders,numbers]=await Promise.all([
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
@@ -159,7 +191,7 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   if(!select.disabled)renderMaterialDropdown(select,sections,all,order);
 
   picker.dataset.sessionId=existing?.id||'';
-  picker.dataset.assigned=existing?.material_plan_id||'';
+  picker.dataset.assigned=existing?.material_snapshot_id?existing.material_plan_id||'':'';
   picker.dataset.active=existing?.status==='active'?'yes':'';
   if(!changingSession&&(!existing||existing.status==='ready')){
    confirm.textContent=window.ppSharedMessage('cover.start');
@@ -311,13 +343,19 @@ window.confirmCalendarLiveSession=async function(prepareOnly=false){
   if(existing&&!completedMaterial&&(changingSession||picker.dataset.assigned!==(plan||''))){const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});if(changed.error)throw changed.error;}
   const started=completedMaterial||changingSession||picker.dataset.active==='yes'?{}:await supabaseClient.rpc('start_calendar_live_session',{p_session_id:data});
   if(started.error)throw started.error;
-  hideCalendarLivePicker();
-  const {data:session,error:sessionError}=await supabaseClient.from('live_sessions').select('material_plan_id').eq('id',data).single();
+  // open_calendar_live_session reuses a session without replacing its material.
+  // Keep the confirmed ID for 'choose later' and retries after a failed read.
+  picker.dataset.sessionId=data;
+  picker.dataset.active='yes';
+  const {data:session,error:sessionError}=await supabaseClient.from('live_sessions').select('material_plan_id,material_snapshot_id').eq('id',data).single();
   if(sessionError)throw sessionError;
-  const materialId=completedMaterial||session?.material_plan_id||plan;
-  if(materialId){
+  const materialId=completedMaterial||session?.material_plan_id;
+  picker.dataset.assigned=session?.material_snapshot_id?materialId||'':'';
+  if(materialId&&(completedMaterial||session?.material_snapshot_id)){
    launchCalendarMaterial(data,materialId);
   }else{
+   picker.querySelector('#pp-prepare-lesson')?.remove();
+   confirm.textContent=tr('Continue','Продолжить');
    status.textContent=tr('Lesson created. Choose a material to open it in ProfiProfit.','Сессия создана. Выберите материал, чтобы открыть его в ProfiProfit.');
    picker.classList.remove('hidden');
   }
