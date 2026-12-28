@@ -46,6 +46,10 @@ with sync_playwright() as pw:
         assert bool(page.locator('dialog[data-vocabulary-workspace=true]').count())==bool(workspace)
         toggle=page.locator('.pp-vocabulary-collapse-all')
         assert toggle.get_attribute('aria-label')=='Collapse all'
+        sort=page.locator('.pp-vocabulary-v2-sort').bounding_box()
+        button=toggle.bounding_box()
+        assert abs(sort['y']-button['y'])<2 and 0<=button['x']-sort['x']-sort['width']<=10
+        assert not page.locator('.pp-vocabulary-group-name [aria-hidden]').count()
         assert toggle.locator('svg').bounding_box()['width']>=20
         toggle.click()
         assert rows.count()==0 and toggle.get_attribute('aria-label')=='Expand all'
@@ -54,6 +58,7 @@ with sync_playwright() as pw:
         page.locator('.pp-vocabulary-v2-table-head input').uncheck()
         for group in page.locator('.pp-vocabulary-group-name').all()[:3]:
             group.click()
+            assert group.get_attribute('aria-expanded')=='false'
         for mode in ('grouped','list'):
             assert toggle.count()==int(mode=='grouped')
             header=page.locator('.pp-vocabulary-v2-table-head')
