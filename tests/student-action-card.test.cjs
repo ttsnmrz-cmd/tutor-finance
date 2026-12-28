@@ -30,6 +30,8 @@ test('student card starts with Homework and exposes payment and latest conducted
         assert.deepEqual({border,first,last,separation},{border:'1px',first:'1px',last:'0px',separation:0});
       }
       await assertDividers(page.locator('#students-list'));
+      assert.ok(await page.locator('#students-list > .native-student-row').evaluateAll(rows=>
+        rows.length>0&&rows.every(row=>row.offsetHeight===44&&row.firstElementChild.offsetHeight>=43)));
       await assertDividers(detail.locator('#native-homework-panel .native-divided-list'));
       if(width===1280)assert.equal(await detail.locator('.pp-homework-list-row').first().evaluate(row=>row.offsetHeight),44);
       const more=detail.locator('[data-manage="demo-hw-1"]');

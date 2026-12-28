@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProfiProfit · Builder emoji</title>
+<div id="target"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import '../../src/builder/builder.css';
+import {MaterialBuilder} from '../../src/builder/MaterialBuilder';
+import {ExercisePreview} from '../../src/builder/ExercisePreview';
+import {blankPlan} from '../../src/planning/model';
+import {portableExchange,parseExchange,importedPlan} from '../../src/exchange/model';
+import {setLanguage} from '../../src/i18n';
+
+const params=new URLSearchParams(location.search);
+document.documentElement.dataset.theme=params.get('theme')==='dark'?'dark':'light';
+setLanguage(params.get('lang')==='ru'?'ru':'en');
+const plan=blankPlan();
+plan.title='Emoji practice';
+plan.blocks=[{id:'one',stage:plan.stages[0].id,type:'text',title:'Exercise',content:'Left middle right',instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}];
+const row=JSON.parse(sessionStorage.getItem('pp123-lesson'))||{id:'pp123',title:plan.title,body:plan,revision:1};
+const repository={recoveryKey:'pp123-test',savePlan:async(id,body,revision)=>{
+ const saved={...row,body,revision:revision+1,updated_at:new Date().toISOString()};
+ sessionStorage.setItem('pp123-lesson',JSON.stringify(saved));
+ return saved;
+}};
+window.pp123Exchange=()=>{
+ const saved=JSON.parse(sessionStorage.getItem('pp123-lesson')).body;
+ const json=JSON.stringify(portableExchange({kind:'lesson',plan:saved}));
+ return importedPlan(parseExchange(json).plan);
+};
+const root=createRoot(document.querySelector('#target'));
+if(params.get('role')==='student'){
+ if(!sessionStorage.getItem('pp123-lesson'))plan.blocks[0].content='Left 😊 🎯 ❤️ right';
+ root.render(React.createElement(ExercisePreview,{plan:row.body,selected:'one',scopeKey:'pp123-student',studentMode:true,onBack:()=>{}}));
+}else{
+ root.render(React.createElement(MaterialBuilder,{row,repository,onBack:()=>{}}));
+}
+</script>
+</html>

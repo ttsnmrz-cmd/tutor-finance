@@ -120,7 +120,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
 /* IPA-safe font fallback for lesson content. Keep UI typography unchanged while ensuring
    phonetic symbols render in builder, teacher preview and student preview. */
 :is(.mb-builder,.mb-student-preview,.live-shell) :is(.mb-rich-input,.mb-student-content,.mb-student-instruction,.mb-student-items,.mb-combined-element,.mb-preview-text,.mb-gallery,.mb-media,.live-exercise,.live-notes){
-  font-family:var(--pp-ui-font,"Source Sans 3","Segoe UI","Noto Sans","DejaVu Sans","Lucida Sans Unicode",sans-serif);
+  font-family:"PP Lesson Emoji",var(--pp-ui-font,"Source Sans 3","Segoe UI","Noto Sans","DejaVu Sans","Lucida Sans Unicode",sans-serif);
 }
 
 

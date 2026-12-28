@@ -3,6 +3,7 @@ import {ModeIcon,TeacherModeSwitch} from './TeacherModeSwitch';
 import {confirmAction} from '../ui/appDialog';
 import {lookupIpa} from './lookupIpa';
 import {pronounceBritish} from './pronounceBritish';
+import {selectionSpeechLanguage} from './selectionSpeechLanguage';
 import {supabase} from '../supabase';
 import {useContext,useEffect,useRef,useState} from 'react';
 import {LiveAnswerContext} from './liveAnswers';
@@ -69,7 +70,13 @@ export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?
  };const schedule=(event:Event)=>{if(event instanceof KeyboardEvent&&event.key==="Escape")return;if(event.target instanceof Element&&event.target.closest('.mb-selection-popup'))return;cancelAnimationFrame(frame);frame=0;if(event.type==='selectionchange'){update();return;}frame=requestAnimationFrame(update);};const events=['mouseup','touchend','keyup','selectionchange','pointerup'];events.forEach(event=>document.addEventListener(event,schedule,true));return()=>{cancelAnimationFrame(frame);events.forEach(event=>document.removeEventListener(event,schedule,true));};},[studentMode,marker]);
  if(!selection)return null;
  const dismiss=()=>{getSelection()?.removeAllRanges();setSelection(null);};
- const speak=()=>pronounceBritish(selection.text);
+ const speak=()=>{
+  const node=selection.range.commonAncestorContainer;
+  const element=node instanceof Element?node:node.parentElement;
+  const passage=element?.closest('p,li,td,th,blockquote,.mb-student-content');
+  const samePassage=passage?.contains(selection.range.endContainer)&&passage.closest('.mb-student-body');
+  return pronounceBritish(selection.text,selectionSpeechLanguage(selection.text,samePassage?(passage?.textContent??''):''));
+ };
  const notes=async()=>{
   const {text}=selection;
   dismiss();
