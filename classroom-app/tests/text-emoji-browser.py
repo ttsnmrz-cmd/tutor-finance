@@ -25,6 +25,7 @@ with sync_playwright() as p:
         expect(editor).to_have_text('Left middle right')
         select(5, 5)
         choose(trigger)
+        expect(palette).to_have_css('background-color', 'rgb(41, 36, 53)' if theme == 'dark' else 'rgb(244, 245, 247)')
         bounds=palette.bounding_box()
         assert bounds and 0 <= bounds['x'] and bounds['x'] + bounds['width'] <= width
         choose(palette.get_by_role('button', name='😊', exact=True))
