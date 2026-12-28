@@ -73,6 +73,18 @@ test('student card starts with Homework and exposes payment and latest conducted
       await tabs.getByRole('button',{name:'Payments'}).click();
       await detail.getByText('Payments received',{exact:true}).waitFor();
       const form=detail.locator('#inline-payment-form');
+      for(const field of ['Amount','Date']){
+        const input=form.getByLabel(field);
+        await input.scrollIntoViewIfNeeded();
+        const box=await input.boundingBox();
+        assert.deepEqual(await input.evaluate(el=>{
+          const style=getComputedStyle(el);
+          return [style.borderWidth,style.borderStyle];
+        }),['1px','solid']);
+        await input.focus();
+        assert.equal(await input.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+        assert.deepEqual(await input.boundingBox(),box);
+      }
       await form.getByLabel('Amount').fill('15.50');
       await form.getByLabel('Date').fill('2026-12-20');
       await form.getByRole('button',{name:'Add payment'}).click();

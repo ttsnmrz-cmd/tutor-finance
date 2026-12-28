@@ -132,7 +132,8 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #native-student-detail .native-payment-stats{grid-template-columns:repeat(2,minmax(0,200px));margin-bottom:12px}
 #native-student-detail .native-inline-payment{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #native-student-detail .native-inline-payment label{display:grid;gap:4px;flex:0 1 152px;min-width:120px;font-size:13px;font-weight:650}
-#native-student-detail .native-inline-payment input:not([type=hidden]){width:100%;min-height:38px;box-sizing:border-box;padding:6px 9px;border-radius:var(--pp-control-radius)}
+#native-student-detail .native-inline-payment input:not([type=hidden]){width:100%;min-height:38px;box-sizing:border-box;padding:6px 9px;border-radius:var(--pp-control-radius);border-width:1px;border-style:solid}
+#native-student-detail .native-inline-payment input:not([type=hidden]):focus{outline:2px solid var(--pp-control-focus-ring);outline-offset:2px}
 #native-student-detail .native-inline-payment button{min-height:38px}
 @media (max-width:480px){
  #native-student-detail .native-selected-heading{flex-wrap:wrap}
