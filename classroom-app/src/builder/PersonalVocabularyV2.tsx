@@ -40,7 +40,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
  const [training,setTraining]=useState<PersonalPracticeCard[]|null>(null);
  const [bulk,setBulk]=useState<string|null>(null),[busy,setBusy]=useState(false),[writeError,setWriteError]=useState('');
  const [edits,setEdits]=useState<Record<string,Meaning[]>>(()=>Object.create(null));
- const [entry,setEntry]=useState<{id:string;serial:number}|null>(null);
+ const [entry,setEntry]=useState<string|null>(null);
  const [rename,setRename]=useState<{key:string;sectionId:string;text:string;failed:boolean}|null>(null);
  const dirty=Object.keys(edits).length>0;
  const [ipaFocus,setIpaFocus]=useState<string|null>(null),[ipaPending,setIpaPending]=useState<string|null>(null),[ipaError,setIpaError]=useState<string|null>(null);
@@ -115,7 +115,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
   }catch{if(alive.current)setWriteError(t('vocabulary.saveUnconfirmed'));}
   finally{writing.current=false;if(alive.current)setBusy(false);}
  }
- async function addToGroup(section:Section,word:string,ipa:string,translation:string,checked:boolean,again:boolean){
+ async function addToGroup(section:Section,word:string,ipa:string,translation:string,checked:boolean){
   if(!snapshot||writing.current)return;
   writing.current=true;setBusy(true);
   try{
@@ -130,7 +130,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
    }
    setSnapshot({...snapshot,doc:{...doc,revision,words:[...doc.words,{word,ipa,translation}],meaningGroups:{...doc.meaningGroups,[key]:[card]}}});
    choose([card.id],checked);
-   setEntry(old=>again&&old?{...old,serial:old.serial+1}:null);
+   setEntry(null);
   }finally{writing.current=false;if(alive.current)setBusy(false);}
  }
  async function saveName(g:PersonalPracticeGroup){
@@ -231,7 +231,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
    const addWord=()=>{
     setSearch('');setWriteError('');
     setCollapsed(old=>{const next=new Set(old);next.delete(source.id);return next;});
-    setEntry({id:source.id,serial:0});
+    setEntry(source.id);
    };
    const locked=!personal.ready||busy||dirty||ipaPending!==null;
    return <div key={source.id} data-section={source.id} className="pp-vocabulary-group">
@@ -242,8 +242,8 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
      </GroupActions>
     </div>
     {!isClosed&&gs.map(g=>renderGroup(g,source.id))}
-    {!isClosed&&(entry?.id===source.id?
-     <GroupWordRow key={entry.serial} study={snapshot.doc.learningLanguage} lookup={lookup} busy={busy}
+    {!isClosed&&(entry===source.id?
+     <GroupWordRow study={snapshot.doc.learningLanguage} lookup={lookup} busy={busy}
       exists={key=>groups.some(g=>g.key===key)} cancel={()=>setEntry(null)}
       save={(...args)=>addToGroup(fullSection,...args)}/>:
      <button className="pp-group-add" type="button" disabled={locked||!!entry||!!rename} onClick={addWord}><span aria-hidden="true">＋</span>{t('vocabulary.addWord')}</button>)}
