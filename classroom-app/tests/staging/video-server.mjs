@@ -4,12 +4,15 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+const maxLifetimeMs=70*60*1000;
+
 const mockProvider={
  ticket:role=>({url:'https://mock.daily.co/test',token:'mock-'+role}),
  end:()=>{}
 };
 
-export function lesson({start,now=Date.now,provider,notify=()=>{}}){
+export function lesson({start,now=Date.now,provider,notify=()=>{},roomLifetimeMs=maxLifetimeMs}){
+ if(!Number.isSafeInteger(roomLifetimeMs)||roomLifetimeMs<1000||roomLifetimeMs>maxLifetimeMs)throw Error('Invalid video duration');
  let phase='ready',expires=0,ended=false,endPromise,timer;
  const names={teacher:'Taylor',student:'Alex'};
  function state(role){
@@ -21,8 +24,8 @@ export function lesson({start,now=Date.now,provider,notify=()=>{}}){
   if(cmd==='join'){
    if(!provider||phase!=='active'||now()<start-300000)throw Error('Closed');
    if(!expires){
-    expires=now()+600000;
-    timer=setTimeout(()=>{if(now()>=expires)void closeProvider().catch(()=>{});},600000);
+    expires=now()+roomLifetimeMs;
+    timer=setTimeout(()=>{if(now()>=expires)void closeProvider().catch(()=>{});},roomLifetimeMs);
     timer.unref?.();
     notify();
    }
@@ -95,27 +98,39 @@ export async function createDailyFixtureProvider({apiKey,createDailyProvider,now
  };
 }
 
-export function serve({dir,start,provider=mockProvider,port=0,quiet=false}){
+export function serve({dir,start,provider=mockProvider,port=0,quiet=false,roomLifetimeMs,launcher=false}){
  if(!Number.isFinite(start))throw Error('Set PP149_START to an ISO timestamp');
  const accounts=new Map(['teacher','student'].map(role=>[randomUUID(),role]));
  const listeners=new Map();
- const session=lesson({start,provider,notify(){
+ const session=lesson({start,provider,roomLifetimeMs,notify(){
   for(const [res,role] of listeners)res.write('data: '+JSON.stringify(session.state(role))+'\n\n');
  }});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('X-Content-Type-Options','nosniff');
   const providerCsp=provider.mode==='daily'
-   ?"script-src 'self' https://unpkg.com https://*.daily.co; connect-src 'self' https://*.daily.co wss://*.daily.co; worker-src 'self' blob:; "
-   :"connect-src 'self'; ";
+   ?"script-src 'self' https://unpkg.com https://*.daily.co; connect-src 'self' https://*.daily.co wss://*.daily.co; worker-src 'self' blob: https://*.daily.co; frame-src https://*.daily.co; img-src 'self' data: blob:; "
+   :"connect-src 'self'; img-src 'self' data: blob:; ";
   res.setHeader('Content-Security-Policy',"default-src 'self'; "+providerCsp+"style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
   const deny=()=>{res.writeHead(403);res.end();};
   if(req.headers.host!=='127.0.0.1:'+server.address().port)return deny();
+  if(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host)return deny();
   const path=req.url;
-  if(req.method==='GET'&&(path==='/'||/^\/assets\/[\w.-]+\.(js|css)$/.test(path))){
+  if(launcher&&path==='/'&&req.method==='GET'){
+   // Synthetic roles on a single-user loopback machine. Never expose to cross-site requests.
+   if(['same-site','cross-site'].includes(req.headers['sec-fetch-site']))return deny();
+   res.setHeader('Content-Type','text/html; charset=utf-8');
+   const links=Array.from(accounts,([id,role])=>
+    '<a target="_blank" rel="noopener noreferrer" href="/lesson#'+id+'">'+(role==='teacher'?'Taylor · Teacher':'Alex · Student')+'</a>').join('');
+   return res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProfiProfit · #693</title><style>body{font:18px/1.6 system-ui;background:#f7f6fb;color:#242133;max-width:560px;margin:10vh auto;padding:24px}a{display:block;color:white;background:#583ca3;padding:14px 20px;margin:16px 0;border-radius:12px;text-decoration:none}</style><h1>ProfiProfit · Daily</h1><p>Private test · 2 participants · 10 min</p>'+links);
+  }
+  const page=path===(launcher?'/lesson':'/');
+  if(req.method==='GET'&&(page||/^\/assets\/[\w.-]+\.(js|css)$/.test(path))){
    try{
-    const bytes=await readFile(dir+(path==='/'?'/tests/staging/classroom-video.fixture.html':path));
-    res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.js')?'text/javascript':'text/css');
+    const bytes=await readFile(dir+(page?'/tests/staging/classroom-video.fixture.html':path));
+    res.setHeader('Content-Type',page?'text/html; charset=utf-8':path.endsWith('.js')?'text/javascript':'text/css');
     return res.end(bytes);
    }catch{return deny();}
   }
@@ -135,7 +150,7 @@ export function serve({dir,start,provider=mockProvider,port=0,quiet=false}){
  });
  server.on('close',()=>{void session.close().catch(()=>{});});
  server.listen(port,'127.0.0.1',()=>{
-  if(!quiet)for(const [key,role] of accounts)console.log(role,'http://127.0.0.1:'+server.address().port+'/#'+key);
+  if(!quiet&&!launcher)for(const [key,role] of accounts)console.log(role,'http://127.0.0.1:'+server.address().port+'/#'+key);
  });
  return {server,session};
 }

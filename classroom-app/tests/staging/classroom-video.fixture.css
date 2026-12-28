@@ -19,7 +19,7 @@
 .lab149 .pp-lesson-breadcrumb{margin-top:5px;font-size:.88rem;}
 .lab149 .pp-lesson-breadcrumb>*{margin-inline-end:5px;}
 .lab149 .pp149-panel{--pp149-h:var(--pp149-fixture-h);justify-self:center;}
-.lab149 .pp149-tools{grid-template-columns:28px;grid-auto-rows:max(24px,calc((var(--pp149-h) - 8px)/5));gap:2px;}
+.lab149 .pp149-tools{grid-template-columns:28px;grid-auto-rows:max(24px,calc((var(--pp149-h) - 10px)/6));gap:2px;}
 .lab149 .pp149-tools button{padding:2px;}
 .lab149-work{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:12px;margin-top:12px;}
 .lab149-work textarea{width:100%;resize:vertical;}

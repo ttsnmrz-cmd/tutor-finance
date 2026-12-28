@@ -27,7 +27,7 @@ test('teacher confirmation and the five minute boundary are independent gates',a
  time++;assert.equal(await join(),1);
  assert.equal(await join(),2);
  s.reschedule(500000);await assert.rejects(join());
- time+=600000;await assert.rejects(join());
+ time+=4_200_000;await assert.rejects(join());
  await assert.rejects(s.action('student','finish'));
  assert.equal(s.state('student').phase,'active');
 });
@@ -48,16 +48,22 @@ test('Finish closes both roles even with ticket in flight, provider errors can b
  await assert.rejects(s.action('teacher','start'));
 });
 
-test('one shared ten minute window starts on first click and never restarts',async()=>{
+test('one shared 70 minute window starts on first join and never restarts',async()=>{
  let time=100000;
  const s=lesson({start:0,now:()=>time,provider:{ticket:(role,name,exp)=>({role,name,exp})}});
  await s.action('teacher','start');
  assert.equal(s.state('student').expires,0);
  assert.deepEqual(await s.action('student','join'),{role:'student',name:'Alex',exp:220});
- time=699999;
- assert.deepEqual(await s.action('teacher','join'),{role:'teacher',name:'Taylor',exp:700});
- time++;
+ time=700000;
+ assert.equal((await s.action('teacher','join')).exp,820);
+ time=3_700_000;
+ assert.equal((await s.action('student','join')).exp,3820);
+ assert.equal(s.state('teacher').expires,4_300_000);
+ time=4_299_000;
+ assert.deepEqual(await s.action('teacher','join'),{role:'teacher',name:'Taylor',exp:4300});
+ time+=1000;
  await assert.rejects(s.action('student','join'));
+ await assert.rejects(s.action('teacher','join'));
  assert.equal(s.state('teacher').phase,'active');
 });
 
@@ -76,7 +82,7 @@ test('Daily fixture creates one private room, caps tickets at two minutes, and c
  const student=await session.action('student','join');
  assert.match(teacher.url,/^https:\/\/test\.daily\.co\/pp149-[a-f0-9]{32}$/);
  assert.equal(rooms.length,1);
- assert.equal(rooms[0].exp,700);
+ assert.equal(rooms[0].exp,4300);
  assert.equal(tokens.length,2);
  assert.notEqual(tokens[0].userId,tokens[1].userId);
  assert.deepEqual(tokens.map(token=>token.exp),[220,220]);
@@ -110,4 +116,22 @@ test('Finish during room creation waits for the private room and deletes it befo
  await assert.rejects(joining);
  assert.equal(closed.length,1);
  assert.match(closed[0],/^pp149-[a-f0-9]{32}$/);
+});
+
+test('local acceptance has a fixed ten-minute budget from first admission, even across rejoin',async()=>{
+ let time=100000;
+ const tickets=[];
+ const provider={ticket(role,name,exp,end){tickets.push({role,exp,end})},end(){}};
+ const session=lesson({start:0,now:()=>time,provider,roomLifetimeMs:600000});
+ await session.action('teacher','start');
+ assert.equal(session.state('student').expires,0);
+ await session.action('student','join');
+ time=699000;
+ await session.action('teacher','join');
+ assert.deepEqual(tickets,[{role:'student',exp:220,end:700},{role:'teacher',exp:700,end:700}]);
+ time=700000;
+ await assert.rejects(session.action('student','join'));
+ assert.equal(session.state('teacher').phase,'active');
+ await session.action('teacher','finish');
+ await assert.rejects(session.action('teacher','join'));
 });
