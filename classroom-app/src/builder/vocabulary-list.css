@@ -442,6 +442,9 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 /* Three data columns plus compact selection/actions, with direct field editing. */
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-v2-table-group{display:block;gap:0;padding:0;min-width:0;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-table-row{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,.85fr) minmax(0,1.3fr) 64px;gap:6px;align-items:start;min-width:0;padding:3px 0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-rows{
+ flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;
+}
 #pp-vocabulary-dialog .pp-vocabulary-v2-table-head{font-size:12px;align-items:center;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-table-head strong{font-weight:500;overflow-wrap:anywhere;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-table-word{min-width:0;padding:8px 0;overflow-wrap:anywhere;font-weight:400;}
