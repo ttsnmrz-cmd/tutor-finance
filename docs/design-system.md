@@ -153,6 +153,8 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 The five tabs share Source Sans 3, a stable header and navigation, and rem-based UI sizes for the heading, section labels, controls and captions. These tokens apply to the card UI only. Keep the S/M/L reading scale inside materials independent.
 
+Keep the list selector, sort settings and add action together. Use the same compact identity and balance header on every detail tab. Keep the lesson count, latest report link and filters in a single toolbar. On narrow screens the report can wrap below the count and filters. Keep history column headings aligned with the rows and account for their height when scrolling to the last lesson.
+
 Use a flexible homework title and aligned columns for the optional stopwatch and interval, assignment date, status column sized to the longest translated label in the current language (even when absent from the list) and separate menu button. Use the same badge geometry and type for lesson and homework statuses (26px minimum height at default scale, 8px radius, semibold caption). Size translucent, borderless badges to their labels and align their left edges. Lesson rows share one amount column so prices of different lengths cannot shift the status. On hover, use the shared control brightness across the entire homework row, keeping the menu and review as separate focus targets. Use a shared minimum row height of 44px including the separator for Homework, Lessons and Payments. Allow rows to grow for wrapped text. Use 8px vertical padding and retain the desktop homework grid gap of 14px. Give spare width to the semibold title and keep separators subtle. On narrow cards place the title above a single line of date, optional duration, status and menu. Hide unknown durations on narrow cards and use a dash on desktop. Allow just the tab strip to scroll horizontally and keep the selected tab visible.
 
 ### Material selection and homework history (approved 11 December 2026)
@@ -253,7 +255,3 @@ Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow
 ### Настройки видео в Classroom
 
 Настройки камеры открываются по шестерёнке. В боковой панели преподавателя кадр собеседника сохраняет пропорции 16:9 при изменении ширины заметок. Высота кадра ограничена 170 CSS-пикселями. В карточке занятия проверка устройств открывается в отдельном диалоге. Предпросмотр фона показывает изображение или подписанный пример размытия до подтверждения. После успешного применения панель настроек закрывается, фокус возвращается на шестерёнку. При ошибке панель остаётся открытой. Отмена сохраняет предыдущий выбор. Подпись участника использует фон панели и цвет текста текущей темы.
-
-### Teacher workspace · Students
-
-Keep the list selector, sort settings and add action together. Use the same compact identity and balance header on every detail tab. Keep the lesson count, latest report link and filters in a single toolbar. On narrow screens the report can wrap below the count and filters. Keep history column headings aligned with the rows and account for their height when scrolling to the last lesson.
