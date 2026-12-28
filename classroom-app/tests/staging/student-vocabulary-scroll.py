@@ -9,19 +9,27 @@ root = Path(__file__).resolve().parents[3]
 assets = Path(sys.argv[1])
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
-    for width,height,touch,workspace in [(1060,740,False,False),(820,980,True,True),(390,844,True,False)]:
+    app=(root/'legacy/js/app.js').read_text()
+    opener=app[app.index('function ppOpenVocabulary('):app.index('window.ppOpenStudentVocabulary=')]
+    for width,height,touch,workspace in [(1060,740,False,''),(844,740,False,'homework'),(820,980,True,'lesson'),(390,844,True,'homework')]:
         page = browser.new_page(viewport=dict(width=width,height=height),has_touch=touch)
         page.set_default_timeout(4000)
-        page.route('**/*',lambda r:r.fulfill(content_type='text/html',body='<!doctype html><dialog class="app-card" id="pp-vocabulary-dialog"><div id="target"></div></dialog>') if r.request.is_navigation_request() else r.abort())
-        page.goto('https://profiprofit.com/')
+        page.route('**/*',lambda r:r.fulfill(content_type='text/html',body='<!doctype html><body></body>') if r.request.is_navigation_request() else r.abort())
+        page.goto('https://profiprofit.com/?token=synthetic')
         for path in re.findall(r'href="/(legacy/css/[^"?]+\.css)',(root/'index.html').read_text()):
             page.add_style_tag(path=str(root/path))
         page.add_style_tag(path=str(assets/'classroom.css'))
         page.add_script_tag(path=str(assets/'classroom.js'))
+        page.add_script_tag(content='let ppVocabularySaving=false;const homeworkText=en=>en;'+opener)
         page.evaluate("""workspace=>{
           localStorage.setItem('profiprofit-language','en');
-          const dialog=document.querySelector('dialog');
-          if(workspace) dialog.dataset.vocabularyWorkspace='true';
+          if(workspace){
+            const overlay=document.createElement('div');
+            overlay.id='student-live-material';
+            overlay.dataset.compactStudentLive='true';
+            if(workspace==='homework')overlay.dataset.mode='homework';
+            document.body.append(overlay);
+          }
           document.documentElement.dataset.theme=workspace?'light':'dark';
           const words=Array.from({length:139},(_,i)=>({word:'word '+i,ipa:'',translation:'translation '+i}));
           const metadata=Object.fromEntries(words.slice(0,3).map(({word},i)=>[word,{addedAt:null,sources:[{id:'lesson:'+i,title:'Lesson '+i}]}]));
@@ -29,15 +37,24 @@ with sync_playwright() as pw:
             if(!['get_secure_student_vocabulary_v2','get_secure_student_vocabulary_groups'].includes(name))throw Error(name);
             return {data:{revision:1,words,metadata,meaningGroups:{}}};
           }};
-          window.mountProfiProfitVocabulary(document.querySelector('#target'),'synthetic',client,()=>dialog.close());
-          dialog.showModal();
+          window.supabaseClient=client;
+          ppOpenVocabulary();
         }""",workspace)
         rows=page.locator('.pp-vocabulary-v2-table-word')
         rows.first.wait_for()
         assert rows.count()==139
+        assert bool(page.locator('dialog[data-vocabulary-workspace=true]').count())==bool(workspace)
+        toggle=page.locator('.pp-vocabulary-collapse-all')
+        assert toggle.get_attribute('aria-label')=='Collapse all'
+        toggle.click()
+        assert rows.count()==0 and toggle.get_attribute('aria-label')=='Expand all'
+        toggle.click()
+        assert rows.count()==139
+        page.locator('.pp-vocabulary-v2-table-head input').uncheck()
         for group in page.locator('.pp-vocabulary-group-name').all()[:3]:
             group.click()
         for mode in ('grouped','list'):
+            assert toggle.count()==int(mode=='grouped')
             header=page.locator('.pp-vocabulary-v2-table-head')
             top=header.bounding_box()['y']
             area=page.locator('.pp-vocabulary-v2-rows')

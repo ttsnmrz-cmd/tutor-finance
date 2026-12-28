@@ -133,7 +133,7 @@ Staging #488, повторная визуальная проверка: внут
 
 В онлайн-кандидате английские статьи загружаются из en-v2-01. Для польского стенд сохраняет отдельную выборку. [Подготовка, покрытие и ограничения](../vocabulary-v2-coverage.md). Справочные определения WordNet не прикрепляются к переводам автоматически. Из окна добавления доступна страница источников с историей статей.
 
-Vocabulary V1 groups identical English trainer prompts by word, cue and IPA in vocabularyMeaningPractice.ts. PersonalVocabularyV2 scrolls the word rows inside the dialog in both grouped and list views. Switching views returns to the first row. Search, practice controls and column headings remain visible. The trainer has its own scrolling area.
+Vocabulary V1 groups identical English trainer prompts by word, cue and IPA in vocabularyMeaningPractice.ts. PersonalVocabularyV2 scrolls the word rows inside the dialog in both grouped and list views. The cabinet, homework and live lesson share one dialog. Grouped mode offers Collapse all and Expand all next to Close, including groups hidden by search. Switching views returns to the first row. Search, practice controls and column headings remain visible. The trainer has its own scrolling area.
 
 Production Vocabulary V1 uses the profiprofit.com and dmasuczggcxzrxasgoov pair with same-origin vocabulary-reference/en-v2-01 shards and vocabulary-reference/sources.html. Production migration vocabulary_v1_meanings_languages_and_access combines the meanings, languages and access scripts without recreating CRM fields.
 The trainer launch count shows distinct selected words. QuickVocabularyV2 links to the dictionary sources in both public deployments.

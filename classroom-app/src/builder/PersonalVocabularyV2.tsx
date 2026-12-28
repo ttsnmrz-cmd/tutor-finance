@@ -50,6 +50,9 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
  const visible=groups.filter(g=>!searchKey||g.cards.some(c=>[c.word,c.ipa,c.translation,c.definition,c.example,c.pos].join(' ').toLowerCase().includes(searchKey)));
  const rows=snapshot?sortPreviewRows(visible.map((g,i)=>({i,w:{word:g.word,ipa:g.cards[0]?.ipa||'',translation:g.cards[0]?.translation||'',group:g}})),snapshot.metadata,sort):[];
  const sources=snapshot&&grouped?groupPreviewRows(rows,snapshot.metadata,sort):[];
+ const allSources=snapshot&&grouped&&searchKey?groupPreviewRows(snapshot.doc.words.map((w,i)=>({w,i})),snapshot.metadata,sort):sources;
+ const allCollapsed=allSources.length>0&&allSources.every(source=>collapsed.has(source.id));
+ const toggleLabel=allCollapsed?labels.expandAll:labels.collapseAll;
  const selected=new Set(groups.flatMap(g=>g.cards.map(c=>c.id)).filter(id=>!excluded.has(id)));
  const activeCards=selectedPracticeCards(groups,selected);
  const ids=(gs:PersonalPracticeGroup[])=>[...new Set(gs.flatMap(g=>g.cards.map(c=>c.id)))];
@@ -111,7 +114,14 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
    </div></section>;
  }
  return <section className="mb-builder pp-vocabulary-host pp-vocabulary-v2-list">
- <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2><div className="pp-vocabulary-title-actions"><button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
+ <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2><div className="pp-vocabulary-title-actions">
+  {grouped&&allSources.length>0&&<button type="button" className="pp-vocabulary-collapse-all" title={toggleLabel} aria-label={toggleLabel} disabled={busy}
+   onClick={()=>setCollapsed(allCollapsed?new Set():new Set(allSources.map(source=>source.id)))}>
+   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={allCollapsed?'m5 9 7-6 7 6M5 15l7 6 7-6':'m5 4 7 6 7-6M5 20l7-6 7 6'}/>
+   </svg>
+  </button>}
+  <button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
  {writeError&&<p role="alert" className="pp-vocabulary-error">{writeError}</p>}
  {!snapshot?(error?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retry(n=>n+1)}>{t('common.retry')}</button></>:<div className="pp-vocabulary-v2-loading" role="status" aria-live="polite" data-v2-initial-loading><span className="pp-vocabulary-v2-spinner" aria-hidden="true"/><span>{t('common.loading')}</span></div>):training?<><button type="button" onClick={()=>setTraining(null)}>{labels.back}</button><div className="pp-vocabulary-training-scroll"><VocabularyTrainer key={JSON.stringify(training)} words={training} meaningMode/></div></>:bulk!==null?<div className="pp-vocabulary-workspace"><p>{t('vocabulary.bulkHint')}</p><textarea rows={7} value={bulk} disabled={busy} onChange={e=>{setBulk(e.target.value);setWriteError('');}}/><div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={()=>{if(!bulk.trim()||confirm(t('common.closeUnsaved'))){setBulk(null);setWriteError('');}}}>{t('common.cancel')}</button><button type="button" className="primary" disabled={busy||!bulk.trim()} onClick={()=>void saveBulk()}>{t('settings.save')}</button></div></div>:<>
   <div className="pp-vocabulary-v2-controls pp-vocabulary-v2-toolbar"><input className="pp-vocabulary-v2-search" aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={e=>setSearch(e.target.value)}/><button type="button" onClick={()=>setGrouped(v=>!v)}>{grouped?labels.list:labels.byLesson}</button><button type="button" disabled={busy||ipaPending!==null||dirty} onClick={()=>onEdit('')}>+ {t('vocabulary.addWord')}</button><button type="button" disabled={busy||ipaPending!==null||dirty} onClick={()=>{setBulk('');setWriteError('');}}>{t('vocabulary.bulk')}</button><select className="pp-vocabulary-v2-sort" aria-label={t('vocabulary.sort')} title={t('vocabulary.sort')} value={sort} onChange={e=>setSort(e.target.value as PreviewSort)}><option value="newest">↓</option><option value="oldest">↑</option><option value="alphabetical">A–Z</option></select><button type="button" className="primary" disabled={busy||ipaPending!==null||dirty||!activeCards.length} onClick={()=>launch(groups)}>{t('vocabulary.practiceWords')} ({new Set(activeCards.map(c=>c.word)).size})</button></div>
