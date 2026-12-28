@@ -374,12 +374,12 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/teacher-intro.js?v=d52fa3dc4ddb278b"></script>
 <script src="/legacy/js/teacher-ai-rules.js?v=5d7aace207142296"></script>
 <script src="/legacy/js/app.p0-20261214.js?v=583a0452d234cce9"></script>
-<link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=5c29d161b250efae"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=6fb68ee4741adaa0"></script></template>
+<link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=6906dcc2a803f2eb"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=45bd84ab621f6bfe"></script></template>
 <script src="/legacy/js/native-materials.js?v=75640496fbd1df75"></script>
 <script src="/legacy/js/lessons.js?v=7eb0967cf9f0dd64"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=99ee48f8477620cf"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=aa68f8f723fb7e20"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=f43d281c1f7babec"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
