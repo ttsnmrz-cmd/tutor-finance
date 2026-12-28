@@ -1484,6 +1484,27 @@ html[data-theme=dark] .pp-lesson-feedback select[aria-invalid=true]{border-color
 .pp-lesson-feedback .mb-dialog-actions button:not(.primary):hover:not(:disabled){background:var(--pp-violet-hover-bg)!important;box-shadow:none!important;}
 .pp-lesson-feedback .mb-dialog-actions button:not(.primary):active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:none!important;}
 .pp-lesson-feedback button:disabled{opacity:.5;cursor:not-allowed;}
+html[data-theme] dialog.pp-lesson-feedback[open]:not(.pp-context-preview){
+ width:min(960px,calc(100vw - 32px))!important;max-height:calc(100dvh - 24px)!important;
+}
+.pp-lesson-feedback .pp-feedback-header h2{margin:0!important;}
+.pp-lesson-feedback .pp-feedback-status:empty{display:none;}
+dialog.pp-lesson-feedback .mb-dialog-actions.pp-feedback-actions{margin-top:16px!important;}
+.pp-feedback-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+.pp-feedback-fields,.pp-feedback-reference{display:flex;flex-direction:column;min-width:0;}
+.pp-lesson-feedback .pp-feedback-columns :is(label,h3):first-child{margin-top:0;}
+.pp-lesson-feedback .pp-feedback-fields textarea{flex:1;min-height:clamp(112px,28dvh,300px);resize:none;}
+.pp-lesson-feedback .pp-feedback-reference .pp-feedback-notes{flex:1 1 0;min-height:0;max-height:none;overscroll-behavior:contain;line-height:1.55;}
+.pp-feedback-reference button{align-self:start;margin-top:8px;}
+@media(min-width:720px){
+ dialog.pp-lesson-feedback .mb-dialog-actions.pp-feedback-actions{display:grid!important;grid-template-columns:1fr auto auto;align-items:center;}
+ .pp-feedback-actions button.primary{grid-column:auto;}
+}
+@media(max-width:719px){
+ .pp-feedback-columns{grid-template-columns:minmax(0,1fr);gap:14px;}
+ .pp-lesson-feedback .pp-feedback-fields textarea{min-height:112px;}
+ .pp-lesson-feedback .pp-feedback-reference .pp-feedback-notes{flex:auto;max-height:24dvh;}
+}
 @media(max-width:500px){html[data-theme] dialog.pp-lesson-feedback{padding:14px!important;}.pp-lesson-feedback .mb-dialog-actions{justify-content:stretch;}.pp-lesson-feedback .mb-dialog-actions button{flex:1 1 auto;}}
 
 /* Feedback is the primary history-summary action; calendar retains its existing default. */

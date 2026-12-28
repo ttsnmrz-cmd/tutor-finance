@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" data-theme="light"><meta charset="utf-8"><title>Lesson feedback browser regression</title>
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css">
 <link rel="stylesheet" href="../legacy/css/design-system.css">
 <style>body{font:14px Arial,sans-serif;margin:12px}dialog{--pp-modal-surface:#fff;--pp-modal-input:#f4f5f7;--text-color:#1f242d;--pp-shell-border:#dadce0}html[data-theme=dark] dialog{--pp-modal-surface:#2d2637;--pp-modal-input:#393245;--text-color:#f0edf5;--pp-shell-border:#51475f}</style>
 <div id="teacher-app"><div id="history"></div></div><output id="result">PENDING</output>
@@ -64,6 +65,17 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   summaryDialog().querySelector('button[aria-label="Close"]').click();await wait(()=>!summaryDialog());
   first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('.pp-feedback-notes strong')?.textContent===notesPlain,'formatted notes');
+  const pane=dialog().querySelector('.pp-feedback-notes'),label=pane.querySelector('strong');
+  const fields=dialog().querySelector('.pp-feedback-fields'),reference=dialog().querySelector('.pp-feedback-reference');
+  label.textContent=(notesPlain+'\n').repeat(120);
+  if(innerWidth>=1000)check(dialog().clientWidth>=900,'global dialog width overrides feedback');
+  const a=fields.getBoundingClientRect(),b=reference.getBoundingClientRect();
+  check(innerWidth>=720?a.right<=b.left&&Math.abs(a.width-b.width)<1&&a.top===b.top:a.bottom<=b.top,'feedback column layout');
+  const y=fields.getBoundingClientRect().top;pane.scrollTop=100;
+  check(pane.scrollTop>0&&fields.getBoundingClientRect().top===y,'notes scroll independently');
+  check(dialog().scrollWidth<=dialog().clientWidth,'horizontal overflow');
+  if(innerWidth>=720&&innerHeight>=700)check(dialog().scrollHeight<=dialog().clientHeight,'long notes push actions below viewport');
+  label.textContent=notesPlain;
   check(dialog().textContent.includes('Historical title'),'historical title');
   edit('','Слова\n[pænθə]');
   click('Save');

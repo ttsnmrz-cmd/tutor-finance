@@ -119,7 +119,15 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  const cancel=btn(postFinish?laterLabel:feedbackTr('Cancel','Отмена')),save=btn(contextText('save'),true),retry=btn(feedbackTr('Retry notes','Повторить загрузку заметок'));
  const context=btn(contextText('open'));
  context.setAttribute('aria-haspopup','dialog');
- retry.hidden=true;actions.classList.add('pp-feedback-actions');actions.append(cancel,context,save);d.append(header,tip,meta,outcomeLabel,outcome,notesHeading,notes,teacherLabel,input,status,retry,actions);document.body.append(d);
+ const columns=el('div',undefined,'pp-feedback-columns');
+ const fields=el('div',undefined,'pp-feedback-fields'),reference=el('div',undefined,'pp-feedback-reference');
+ notesHeading.id='pp-feedback-notes-heading';
+ notes.tabIndex=0;notes.setAttribute('role','region');notes.setAttribute('aria-labelledby',notesHeading.id);
+ fields.append(outcomeLabel,outcome,teacherLabel,input);
+ retry.hidden=true;reference.append(notesHeading,notes,retry);
+ columns.append(fields,reference);
+ actions.classList.add('pp-feedback-actions');actions.append(cancel,context,save);
+ d.append(header,tip,meta,columns,status,actions);document.body.append(d);
  let teacherId=null,initial=null,loaded=false,busy=false,notesBusy=false,notesOk=false,notePlain='',discard=false,closed=false;
  const dirty=()=>loaded&&initial&&(outcome.value!==initial.outcome||input.value!==initial.teacher_feedback);
  const beforeUnload=e=>{if(dirty()||busy){e.preventDefault();e.returnValue='';}};

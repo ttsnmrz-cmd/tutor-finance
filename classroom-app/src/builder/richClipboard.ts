@@ -1,5 +1,5 @@
 import {trimEditorTail} from './trimEditorTail';
-import {sanitizeHtml} from './textFormatting';
+import {editableText,sanitizeHtml} from './textFormatting';
 import {blockExchangeMarkdown,inlineExchangeMarkdown} from '../exchange/inlineMarkdown';
 
 // Only import editable content, not app UI, foreign image IDs or answer IDs.
@@ -114,11 +114,21 @@ export function labelMarkdown(text:string){
 export function literalPasteKey(e:{ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;key:string}){
  return (e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='v';
 }
-export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'normal'|'reading'|'markdown'|'literal'|'interactive'|'label'='normal'){
+export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'live-note'|'normal'|'reading'|'markdown'|'literal'|'interactive'|'label'='normal'){
  const selection=window.getSelection();
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
  const range=selection.getRangeAt(0);
  const cell=(n:Node)=>(n instanceof Element?n:n.parentElement)?.closest('td,th');
+ if(mode==='live-note'){
+  let plain=data.getData('text/plain');
+  if(!plain){
+   const container=document.createElement('div');
+   container.innerHTML=clipboardMarkup(data.getData('text/html'));
+   plain=editableText(container);
+  }
+  const lines=plain.split(/\r\n?|\n|\u2028|\u2029/).filter(line=>/[^\s\u200b]/.test(line));
+  return lines.length>0&&document.execCommand('insertText',false,lines.join('\n'));
+ }
  const text=data.getData('text/plain').replace(/(?:[ \t\u00a0]*[\r\n])+[\s\u200B\uFEFF]*$/,'');
  const rich=mode==='literal'?'':clipboardMarkup(data.getData('text/html'),mode==='reading');
  // Only ordinary rich fields opt into interpreting intentional plain Markdown.

@@ -41,6 +41,16 @@ try{
  unmount();await sleep(20);fail=false;mount();
  await until(()=>field().textContent==='recover me'&&status()?.includes('Draft'),'recovery missing');
  check(await flushLiveNotes(),'recovered save failed');check(server.plain==='recover me','wrong recovered text');
+ field().focus();
+ const selection=getSelection();selection.selectAllChildren(field());
+ const clipboardData=new DataTransfer();
+ clipboardData.setData('text/plain','\r\nBunny - крольчонок\r\n \u00a0\r\n\npaint [peɪnt]\n\n');
+ clipboardData.setData('text/html','<strong style="background:black">Bunny - крольчонок</strong><p><br></p><u>paint [peɪnt]</u>');
+ flushSync(()=>field().dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData})));
+ check(await flushLiveNotes(),'paste failed to save');
+ check(server.plain==='Bunny - крольчонок\npaint [peɪnt]'&&!/<(strong|u|b)\b|background/i.test(server.html),'paste retained styles or blank lines: '+JSON.stringify(server));
+ unmount();await sleep(20);mount();
+ await until(()=>field()?.textContent.includes('paint [peɪnt]'),'pasted text missing after reopen');
  unmount();await sleep(20);
  // Concurrent edits during a slow write: no intermediate queued documents.
  let release;let submitted=[];
