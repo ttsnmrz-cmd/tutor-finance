@@ -6,7 +6,7 @@
 const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',parent_id:'a'},{id:'c',title:'Air travel',parent_id:'b'},{id:'d',title:'Children',parent_id:null},{id:'e',title:'Empty',parent_id:null}];
 const plans=[{id:'p1',section_id:'c',body:{title:'Airport Nightmares',readiness:'ready'}},{id:'p2',section_id:'d',body:{title:'Animals'}},{id:'p3',section_id:null,body:{title:'Unfiled'}},{id:'p4',section_id:'missing',body:{title:'Orphan'}}];
 plans.push({id:'p5',section_id:'c',body:{title:'Zebra lesson'},updated_at:'2026-12-03'},{id:'p6',section_id:'c',body:{title:'Aardvark lesson'},updated_at:'2026-12-02'});
-const tables={lessons:{data:{id:42,status:'pending'}},live_sessions:{data:{id:'session',material_plan_id:'p1',status:'active'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
+const tables={lessons:{data:{id:42,status:'pending'}},live_sessions:{data:{id:'session',material_plan_id:'p1',material_snapshot_id:'snap',status:'active'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
 const calls=[],reads=[],notices=[],launches=[];
 function ppNotify(message){notices.push(message);return Promise.resolve();}
 window.addEventListener('profiprofit:open-live-material',e=>launches.push(e.detail));

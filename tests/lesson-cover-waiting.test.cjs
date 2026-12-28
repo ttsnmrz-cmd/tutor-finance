@@ -33,7 +33,7 @@ function fixture(video=false){
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('Waiting room only mounts device check and closes it before the active lesson',async()=>{
  const x=fixture(true);x.open();await flush();
- assert.deepEqual(x.calls,['projection',{lessonId:10,accessToken:'demo',startsAt:42,active:false}]);
+ assert.deepEqual(x.calls,['projection',{lessonId:10,studentId:'student',accessToken:'demo',startsAt:42,active:false}]);
  x.set('active');await x.current().refresh();
  assert.deepEqual(x.calls.slice(-3),['full','video closed','mounted']);
 });
@@ -66,7 +66,7 @@ test('The teacher can assign without starting, and start without reassigning',as
  const env={window:{},document:{getElementById:()=>({value:'plan'})},modal:()=>picker,tr:s=>s,launchCalendarMaterial:()=>calls.push('launch'),
   hideCalendarLivePicker:()=>picker.classList.add('hidden'),
   supabaseClient:{rpc:async name=>{calls.push(name);return {data:'session'};},
-   from:()=>({select:()=>({eq:()=>({single:async()=>({data:{material_plan_id:'plan'}})})})})}};
+   from:()=>({select:()=>({eq:()=>({single:async()=>({data:{material_plan_id:'plan',material_snapshot_id:'snap'}})})})})}};
  const confirm=new Function(...Object.keys(env),'let pending=false,changingSession=null;'+fn+';return window.confirmCalendarLiveSession')(...Object.values(env));
  await confirm(true);assert.deepEqual(calls,['prepare_calendar_live_session']);
  await confirm();assert.deepEqual(calls,['prepare_calendar_live_session','start_calendar_live_session','launch']);
@@ -85,4 +85,24 @@ test('Preview Start lesson survives scheduled start and prefers ongoing over upc
  future.start=now+11*60000;assert.equal(lookup('material').label,undefined);
  current.duration=30;current.status='cancelled_free';assert.equal(lookup('material').label,undefined);
  current.status='pending';current.start=now;assert.match(lookup('material').label,/Current/);
+});
+
+test('Choose later assigns the active session before launching Classroom without restarting',async()=>{
+ const source=fs.readFileSync(require.resolve('../legacy/js/calendar-live-entry.js'),'utf8');
+ const fn=source.slice(source.indexOf('window.confirmCalendarLiveSession=async'),source.lastIndexOf('sync();'));
+ const calls=[],picker={dataset:{calendarId:'10',assigned:''},classList:{remove(){}},querySelector:()=>null};
+ const select={value:''},confirm={},row={material_plan_id:null,material_snapshot_id:null};
+ const env={window:{},document:{getElementById:id=>id==='calendar-live-material'?select:confirm},modal:()=>picker,tr:s=>s,
+  launchCalendarMaterial:(id,plan)=>calls.push([id,plan]),hideCalendarLivePicker(){},
+  supabaseClient:{rpc:async(name,args)=>{
+   calls.push(name);
+   if(name==='change_calendar_live_material'){
+    assert.equal(args.p_session_id,'session');
+    row.material_plan_id=args.p_material_plan_id;row.material_snapshot_id='snap';
+   }
+   return {data:'session'};
+  },from:()=>({select:()=>({eq:()=>({single:async()=>({data:row})})})})}};
+ const submit=new Function(...Object.keys(env),'let pending=false,changingSession=null;'+fn+';return window.confirmCalendarLiveSession')(...Object.values(env));
+ await submit();select.value='plan';await submit();
+ assert.deepEqual(calls,['open_calendar_live_session','start_calendar_live_session','change_calendar_live_material',['session','plan']]);
 });

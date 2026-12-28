@@ -1,3 +1,4 @@
+import {rememberBackground,restoreBackground} from './backgroundStore';
 import {useEffect,useId,useRef,useState,type ReactNode,type ButtonHTMLAttributes} from 'react';
 import {applyVideoBackground,callSnapshot,dailyCallOptions,getDaily,initialCallOptions,mediaTrack,microphoneSettings,type VideoBackground,type VideoClient,type VideoSnapshot} from './dailyVideo';
 import {t,useLanguage} from '../../i18n';
@@ -51,19 +52,84 @@ function Track({track,video}:{track?:MediaStreamTrack;video?:boolean}){
  },[track]);
  return video?<video ref={el=>{ref.current=el}} autoPlay muted playsInline hidden={!track}/>:<audio ref={el=>{ref.current=el}} autoPlay/>;
 }
-const empty={mic:false,camera:false,connected:false};
-// Keep the choice across the waiting → active panel remount, only in this page.
-const backgrounds:Record<'teacher'|'student',VideoBackground>={teacher:{type:'none'},student:{type:'none'}};
+// Keep the local image available when an SDK worker takes ownership of its input.
+function processorInput(value:VideoBackground):VideoBackground{
+ return value.type==='background-image'?{type:value.type,config:{source:value.config.source.slice(0)}}:value;
+}
 
-export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished=false,demo=false,role}:{admit?:()=>Promise<{url:string;token:string}>;ownName:string;peerName:string;displayOwnName?:string;finished?:boolean;demo?:boolean;role:'teacher'|'student'}){
+function BackgroundPicker({current,desktop,busy,camera,onApply,onError}:{
+ current:VideoBackground;desktop:boolean;busy:boolean;camera?:MediaStreamTrack;
+ onApply:(value:VideoBackground)=>Promise<void>;onError:(error:boolean)=>void;
+}){
+ const [draft,setDraft]=useState(current);
+ const [reading,setReading]=useState(false);
+ const [image,setImage]=useState('');
+ const fileRef=useRef<HTMLInputElement>(null);
+ const pending=draft!==current;
+ const locked=busy||reading;
+ useEffect(()=>{
+  if(draft.type!=='background-image')return;
+  const url=URL.createObjectURL(new Blob([draft.config.source]));
+  setImage(url);
+  return()=>URL.revokeObjectURL(url);
+ },[draft]);
+ function select(value:VideoBackground){
+  onError(false);
+  setDraft(value.type===current.type&&value.type!=='background-image'?current:value);
+ }
+ async function pick(file?:File){
+  if(!file)return;
+  if(!['image/jpeg','image/png'].includes(file.type)||file.size>5*1024*1024){onError(true);return;}
+  setReading(true);
+  try{
+   const source=await file.arrayBuffer();
+   const decoded=await createImageBitmap(file);
+   decoded.close();
+   if(fileRef.current)select({type:'background-image',config:{source}});
+  }catch{if(fileRef.current)onError(true);}
+  finally{setReading(false);}
+ }
+ return <>
+  <strong>{t('video.background')}</strong>
+  {draft.type==='background-image'&&image?
+   <img className="pp149-bg-preview" src={image} alt={t('builder.preview')}/>:
+   draft.type==='background-blur'?
+   <div className="pp149-bg-preview pp149-blur-sample">
+    {camera?<Track track={camera} video/>:<LessonVideoPlaceholder/>}
+    <span>{t('video.blurExample')}</span>
+   </div>:camera&&current.type==='none'?<div className="pp149-bg-preview"><Track track={camera} video/></div>:null}
+  <button type="button" aria-pressed={draft.type==='none'} disabled={locked} onClick={()=>select({type:'none'})}>{t('video.backgroundNone')}</button>
+  <button type="button" aria-pressed={draft.type==='background-blur'} disabled={!desktop||locked} onClick={()=>select({type:'background-blur',config:{strength:0.6}})}>{t('video.backgroundBlur')}</button>
+  <button type="button" aria-pressed={draft.type==='background-image'} disabled={!desktop||locked} onClick={()=>fileRef.current?.click()}>{t('video.backgroundImage')}</button>
+  <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void pick(file);}}/>
+  {pending&&<div className="pp149-bg-actions">
+   <button type="button" disabled={locked} onClick={()=>select(current)}>{t('common.cancel')}</button>
+   <button type="button" disabled={locked} onClick={()=>void onApply(draft)}>{t('common.apply')}</button>
+  </div>}
+ </>;
+}
+
+const empty={mic:false,camera:false,connected:false};
+export function LessonVideoPanel({accountId,admit,ownName,peerName,displayOwnName,finished=false,demo=false,role}:{accountId?:string;admit?:()=>Promise<{url:string;token:string}>;ownName:string;peerName:string;displayOwnName?:string;finished?:boolean;demo?:boolean;role:'teacher'|'student'}){
  useLanguage();
  const l={video:t('video.title'),join:t('video.join'),joining:t('video.joining'),leave:t('video.leave'),mic:t('video.mic'),cam:t('video.camera'),hide:t('video.hideSelf'),show:t('video.showSelf'),fold:t('video.collapse'),unfold:t('video.expand'),peer:t('video.peer'),self:t('video.self'),failed:t('video.failed'),device:t('video.deviceUnavailable')},client=useRef<VideoClient|null>(null),generation=useRef(0);
  const [snapshot,snapshotTo]=useState<VideoSnapshot>(empty),[busy,busyTo]=useState(false),[error,errorTo]=useState<'failed'|'device'|null>(null);
  const [selfHidden,hideSelf]=useState(true),[folded,fold]=useState(false);
- const [settingsOpen,setSettingsOpen]=useState(false),[background,setBackground]=useState<VideoBackground>(()=>backgrounds[role]),[backgroundBusy,setBackgroundBusy]=useState(false),[backgroundError,setBackgroundError]=useState(false);
- const panelRef=useRef<HTMLElement>(null),fileRef=useRef<HTMLInputElement>(null),settingsId=useId();
+ const [settingsOpen,setSettingsOpen]=useState(false),[background,setBackground]=useState<VideoBackground>({type:'none'}),[backgroundBusy,setBackgroundBusy]=useState(false),[backgroundError,setBackgroundError]=useState(false);
+ const panelRef=useRef<HTMLElement>(null),settingsId=useId();
  const backgroundRef=useRef(background),appliedBackground=useRef<VideoBackground['type']>('none');backgroundRef.current=background;
  const desktop=typeof navigator!=='undefined'&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const preferenceKey=accountId?role+':'+accountId:'';
+ const [restored,setRestored]=useState(''),[saveFailed,setSaveFailed]=useState(false);
+ const loading=restored!==preferenceKey;
+ useEffect(()=>{
+  let disposed=false;
+  if(preferenceKey&&desktop)void restoreBackground(preferenceKey).then(value=>{
+   if(!disposed){setBackground(value);setRestored(preferenceKey);}
+  });
+  else setRestored(preferenceKey);
+  return()=>{disposed=true;};
+ },[preferenceKey,desktop]);
  useEffect(()=>{
   if(!settingsOpen)return;
   const outside=(e:PointerEvent)=>{if(e.target instanceof Node&&!panelRef.current?.contains(e.target))setSettingsOpen(false);};
@@ -76,9 +142,11 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
   const call=client.current,job=generation.current;
   setBackgroundError(false);setBackgroundBusy(true);
   try{
-   if(call&&snapshot.connected&&snapshot.camera){await applyVideoBackground(call,next);if(client.current===call)appliedBackground.current=next.type;}
+   if(call&&snapshot.connected&&snapshot.camera){await applyVideoBackground(call,processorInput(next));if(client.current===call)appliedBackground.current=next.type;}
    if(job!==generation.current)return;
-   backgrounds[role]=next;backgroundRef.current=next;setBackground(next);
+   setSaveFailed(false);
+   if(preferenceKey)await rememberBackground(preferenceKey,next).catch(()=>setSaveFailed(true));
+   setBackground(next);
   }catch{
    if(job===generation.current){
     setBackgroundError(true);
@@ -87,12 +155,6 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
    }
   }finally{if(job===generation.current)setBackgroundBusy(false);}
  }
- async function pickImage(file?:File){
-  if(!file)return;
-  if(!['image/jpeg','image/png'].includes(file.type)||file.size>5*1024*1024){setBackgroundError(true);return;}
-  const job=generation.current;try{const source=await file.arrayBuffer();if(job===generation.current)await chooseBackground({type:'background-image',config:{source}});}catch{if(job===generation.current)setBackgroundError(true);}
- }
-
  const local=useRef<MediaStream|null>(null);
  const [preview,setPreview]=useState<MediaStream|null>(null);
  const check=t('video.checkDevices'),stop=t('video.stopCheck'),level=t('video.microphoneLevel');
@@ -149,7 +211,7 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
   const call=client.current;if(!call||!snapshot.connected)return;
   try{if(kind==='mic')await call.setLocalAudio(!snapshot.mic);else {
    if(!snapshot.camera&&(backgroundRef.current.type!=='none'||appliedBackground.current!=='none')){
-    try{await applyVideoBackground(call,backgroundRef.current);appliedBackground.current=backgroundRef.current.type;setBackgroundError(false);}catch{setBackgroundError(true);setSettingsOpen(true);return;}
+    try{await applyVideoBackground(call,processorInput(backgroundRef.current));appliedBackground.current=backgroundRef.current.type;setBackgroundError(false);}catch{setBackgroundError(true);setSettingsOpen(true);return;}
     if(client.current!==call)return;
    }
    if(client.current===call)await call.setLocalVideo(!snapshot.camera);
@@ -174,19 +236,18 @@ export function LessonVideoPanel({admit,ownName,peerName,displayOwnName,finished
     {!selfHidden&&<div className="pp149-tile pp149-self"><Track track={mediaTrack(snapshot.self,'video')} video/><span>{(displayOwnName||l.self).slice(0,1)}</span><small>{displayOwnName||l.self}</small></div>}
    </div><div className="pp149-tools">
     <VideoTooltipButton type="button" aria-label={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></VideoTooltipButton>
-    <VideoTooltipButton type="button" aria-label={l.cam} disabled={backgroundBusy} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></VideoTooltipButton>
+    <VideoTooltipButton type="button" aria-label={l.cam} disabled={backgroundBusy||loading} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></VideoTooltipButton>
     <VideoTooltipButton type="button" aria-label={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></VideoTooltipButton>
     <VideoTooltipButton type="button" className="pp149-eye" aria-label={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></VideoTooltipButton>
     <VideoTooltipButton type="button" aria-label={l.fold} aria-expanded="true" onClick={()=>{fold(true);setSettingsOpen(false);}}><Icon kind="size"/></VideoTooltipButton>
     {!demo&&<VideoTooltipButton type="button" className="pp149-leave" aria-label={l.leave} onClick={disconnect}><Icon kind="leave"/></VideoTooltipButton>}
    </div></>}
   {settingsOpen&&<div id={settingsId} className="pp149-settings" role="group" aria-label={t('video.settings')}>
-   <strong>{t('video.background')}</strong>
-   <button type="button" aria-pressed={background.type==='none'} disabled={backgroundBusy} onClick={()=>void chooseBackground({type:'none'})}>{t('video.backgroundNone')}</button>
-   <button type="button" aria-pressed={background.type==='background-blur'} disabled={!desktop||backgroundBusy} onClick={()=>void chooseBackground({type:'background-blur',config:{strength:0.6}})}>{t('video.backgroundBlur')}</button>
-   <button type="button" aria-pressed={background.type==='background-image'} disabled={!desktop||backgroundBusy} onClick={()=>fileRef.current?.click()}>{t('video.backgroundImage')}</button>
-   <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void pickImage(file);}}/>
+   {!loading&&<BackgroundPicker current={background} desktop={desktop} busy={backgroundBusy}
+    camera={snapshot.camera?mediaTrack(snapshot.self,'video'):preview?.getVideoTracks()[0]}
+    onError={setBackgroundError} onApply={chooseBackground}/>}
    {!desktop?<small>{t('video.backgroundDesktop')}</small>:!snapshot.camera?<small>{t('video.backgroundOnCamera')}</small>:null}
+   {saveFailed&&<small role="status">{t('video.backgroundUnsaved')}</small>}
    {backgroundError&&<small role="alert">{t('video.backgroundFailed')}</small>}
   </div>}
   {error&&<span className="pp149-error" role="status">{l[error]}</span>}

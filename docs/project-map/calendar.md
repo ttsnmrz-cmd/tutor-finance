@@ -51,3 +51,7 @@
 «Скопировать контекст» копирует результат, полные Live Notes, текущий комментарий и JSON материала с резервом и домашним заданием. Действие не сохраняет отзыв. Если буфер обмена недоступен, в той же форме выделяется полный текст для ручного копирования. Прогресс ученика не запрашивается. Служебные ссылки, идентификаторы и вложения исключаются. Перед отправкой в чат проверьте авторский текст на личные данные. Запросов к ИИ нет. [Карточка](https://trello.com/c/vvLC3hCt).
 
 - Preview/Builder: existing Start lesson shortcut covers the ten minutes before a scheduled lesson and the scheduled lesson itself (until its planned end). Prefer the latest-starting ongoing pending/scheduled lesson to the upcoming one; cancelled/completed entries remain excluded. Uses existing in-memory calendar, timezone conversion, picker revalidation and explicit server start; no extra queries or automatic start. Regression: `tests/lesson-cover-waiting.test.cjs`.
+
+### Проверка устройств и выбор материала
+
+За пять минут до индивидуального занятия в карточке преподавателя появляется кнопка настроек видео. Отдельное окно освобождает устройства при закрытии. Выбор материалов не запрашивает доступ к устройствам. Если преподаватель начал занятие без материала, последующий выбор вызывает `change_calendar_live_material` для уже начатой сессии. Для перехода к совместному уроку нужен подтверждённый `material_snapshot_id`.

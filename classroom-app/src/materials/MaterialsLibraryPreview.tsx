@@ -76,7 +76,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const loadGeneration=useRef(0);
  const [initialRestore,setInitialRestore]=useState(()=>{if(readMaterialLocation(user)?.material)return true;try{return !!JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+user)||'null')?.id;}catch{return false;}});
  const [livePreview,setLivePreview]=useState(false); const [liveSessionId,setLiveSessionId]=useState<string>();
- const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body'];participants:string[];status?:string;reserve_reveal_enabled?:boolean;videoLesson?:{calendarLessonId:number;date:string;time:string;timezone:string;sessionStatus:string}}|null>(null);
+ const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body'];participants:string[];status?:string;reserve_reveal_enabled?:boolean;videoLesson?:{teacherId:string;calendarLessonId:number;date:string;time:string;timezone:string;sessionStatus:string}}|null>(null);
  const [snapshotLoading,setSnapshotLoading]=useState(false),[progressStudent,setProgressStudent]=useState('');
  const [materialLoading,setMaterialLoading]=useState(false),[paceSource,setPaceSource]=useState<Plan|undefined>();
  function updateSummary(row:LibraryPlan){if(row.revision===0)return;setDrafts(old=>{const current=old.find(x=>x.id===row.id);const summary=summarizeMaterial({...row,library_number:current?.library_number??row.library_number});return current?old.map(x=>x.id===row.id&&x.revision<=row.revision?summary:x):[...old,summary];});}
@@ -164,7 +164,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
       const {data:session}=await supabase.from('live_sessions').select('calendar_lesson_id,started_at,ended_at').eq('id',detail.sessionId).maybeSingle();
       if(session?.calendar_lesson_id&&session.started_at&&!session.ended_at){
        const {data:lesson}=await supabase.from('lessons').select('date,time,timezone,group_id').eq('id',session.calendar_lesson_id).maybeSingle();
-       if(lesson&&!lesson.group_id)videoLesson={calendarLessonId:Number(session.calendar_lesson_id),date:lesson.date,time:lesson.time,timezone:lesson.timezone,sessionStatus:material.status};
+       if(lesson&&!lesson.group_id)videoLesson={teacherId:user,calendarLessonId:Number(session.calendar_lesson_id),date:lesson.date,time:lesson.time,timezone:lesson.timezone,sessionStatus:material.status};
       }
      }catch{/* The lesson can proceed without video. */}
     }

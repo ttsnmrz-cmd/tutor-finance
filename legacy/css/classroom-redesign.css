@@ -3233,3 +3233,6 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
 }
 html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>span{display:none!important;}
 html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>svg{width:22px!important;height:22px!important;flex:0 0 22px!important;}
+#calendar-live-picker>.app-card>div:last-child{flex-wrap:wrap;}
+#calendar-live-picker>.app-card>div:last-child>button{max-width:100%;white-space:normal;}
+#lesson-modal .pp-calendar-device-button{color:var(--text-color);background:var(--pp-raised);border-color:var(--border-color);}
