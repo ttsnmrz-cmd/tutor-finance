@@ -30,7 +30,7 @@ export function useGroupLayout(token:string){
 }
 
 export function GroupEditor({section,words,all,layout,onSave,onClose}:{
- section:Section|null;words:PersonalPracticeGroup[];all:Section[];layout:Layout;onSave:(next:Layout)=>void;onClose:()=>void;
+ section:Section|null;words:PersonalPracticeGroup[];all:Section[];layout:Layout;onSave:(next:Layout,id:string)=>void;onClose:()=>void;
 }){
  const ref=useRef<HTMLDialogElement>(null);
  const [name,setName]=useState(section?.name??''),[filter,setFilter]=useState('');
@@ -41,7 +41,8 @@ export function GroupEditor({section,words,all,layout,onSave,onClose}:{
  return <dialog className="pp-group-editor app-card" ref={ref} aria-label={title} onCancel={e=>{e.preventDefault();onClose();}}>
   <form onSubmit={e=>{
    e.preventDefault();if(!name.trim()||duplicate)return;
-   onSave(updateSection(layout,section?.id??'custom:'+crypto.randomUUID(),name.trim(),section?.original??[],section?.id==='other'?new Set():chosen));
+   const id=section?.id??'custom:'+crypto.randomUUID();
+   onSave(updateSection(layout,id,name.trim(),section?.original??[],section?.id==='other'?new Set():chosen),id);
    onClose();
   }}>
    <strong>{title}</strong>
@@ -61,7 +62,8 @@ export function GroupEditor({section,words,all,layout,onSave,onClose}:{
  </dialog>;
 }
 
-export function GroupActions({section,all,layout,save,edit,disabled,filtered,expanded,toggle,children}:{
+export function GroupActions({section,all,layout,save,edit,disabled,filtered,expanded,toggle,children,addWord}:{
+ addWord:()=>void;
  expanded:boolean;toggle:()=>void;children:ReactNode;
  section:Section;all:Section[];layout:Layout;save:(next:Layout)=>void;edit:(group:Section|null)=>void;disabled:boolean;filtered:boolean;
 }){
@@ -163,6 +165,7 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered,exp
   <div popover="auto" ref={menu} className="pp-group-menu app-card" onClick={e=>{if((e.target as Element).closest('button'))menu.current?.hidePopover();}}>
    <button type="button" onClick={()=>edit(null)}>{t('vocabulary.groups.new')}</button>
    <button type="button" onClick={()=>edit(section)}>{t(section.id==='other'?'vocabulary.groups.rename':'vocabulary.groups.edit')}</button>
+   {section.id!=='other'&&<button type="button" className="pp-group-add-word" onClick={addWord}>{t('vocabulary.addWord')}</button>}
    {section.id!=='other'&&<button type="button" className="pp-group-delete" onClick={()=>{if(confirm(t('vocabulary.groups.confirm')))save(removeSection(layout,section.id));}}>{t('vocabulary.groups.delete')}</button>}
   </div>
  </>;

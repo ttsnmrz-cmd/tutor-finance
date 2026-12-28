@@ -519,16 +519,14 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head button:focus-visible{outline:2px solid var(--purple,#8663bf)!important;}
 #pp-vocabulary-dialog .pp-vocabulary-group-name:hover{text-decoration:none!important;}
 #pp-vocabulary-dialog .pp-group-ghost{opacity:.45;}
-#pp-vocabulary-dialog .pp-vocabulary-v2-list{
- --pp-order-grab-bg:#eee6f8;--pp-order-grab-ink:#332246;--pp-group-outline:#9262ce;--pp-group-marker:#4e2a84;
-}
-html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{
- --pp-order-grab-bg:#493b59;--pp-order-grab-ink:#f5edf9;--pp-group-outline:#c8a9ee;--pp-group-marker:#c8a9ee;
-}
+#pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-marker:#4e2a84;}
+html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-marker:#c8a9ee;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head button.pp-vocabulary-group-name[data-dragging]{
- background:var(--pp-order-grab-bg)!important;color:var(--pp-order-grab-ink)!important;
- box-shadow:inset 0 0 0 1px var(--pp-group-outline),inset 0 1px 3px #0002!important;
+ background:transparent!important;color:var(--pp-group-marker)!important;
+ box-shadow:none!important;outline:none!important;
 }
+#pp-vocabulary-dialog .pp-vocabulary-group .pp-group-add{margin:0 0 10px 26px;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-form .pp-vocabulary-top-row h2{overflow-wrap:anywhere;min-width:0;}
 #pp-vocabulary-dialog [data-section][data-drop]{position:relative;}
 #pp-vocabulary-dialog [data-section][data-drop]::after{
  content:"";position:absolute;z-index:8;inset-inline:8px;height:3px;border-radius:4px;

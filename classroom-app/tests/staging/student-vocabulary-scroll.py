@@ -33,9 +33,19 @@ with sync_playwright() as pw:
           document.documentElement.dataset.theme=workspace?'light':'dark';
           const words=Array.from({length:139},(_,i)=>({word:'word '+i,ipa:'',translation:'translation '+i}));
           const metadata=Object.fromEntries(words.slice(0,3).map(({word},i)=>[word,{addedAt:null,sources:[{id:'lesson:'+i,title:'Lesson '+i}]}]));
-          const client={supabaseUrl:'https://dmasuczggcxzrxasgoov.supabase.co',async rpc(name){
+          let revision=1;const meaningGroups=Object.create(null);
+          const client={supabaseUrl:'https://dmasuczggcxzrxasgoov.supabase.co',async rpc(name,args){
+            if(name==='save_secure_student_vocabulary_meanings'){
+             if(args.p_expected_revision!==revision)return {error:{message:'Revision mismatch'}};
+             const key=args.p_word.trim().toLowerCase();
+             const entry={word:args.p_word,ipa:args.p_meanings[0].ipa,translation:args.p_meanings[0].translation};
+             const existing=words.findIndex(w=>w.word.toLowerCase()===key);
+             if(existing<0)words.push(entry);else words[existing]=entry;
+             meaningGroups[key]=args.p_meanings;
+             return {data:++revision};
+            }
             if(!['get_secure_student_vocabulary_v2','get_secure_student_vocabulary_groups'].includes(name))throw Error(name);
-            return {data:{revision:1,words,metadata,meaningGroups:{}}};
+            return {data:{revision,words,metadata,meaningGroups}};
           }};
           window.supabaseClient=client;
           ppOpenVocabulary();
@@ -124,6 +134,7 @@ with sync_playwright() as pw:
                 page.mouse.move(b['x']+8,b['y']+(b['height']-4 if j>i else 4),steps=8)
                 page.wait_for_timeout(70)
                 assert titles.nth(i).get_attribute('data-dragging')=='true'
+                assert titles.nth(i).evaluate("el=>{const s=getComputedStyle(el);return s.boxShadow==='none'&&s.outlineStyle==='none'&&s.backgroundColor==='rgba(0, 0, 0, 0)'}")
                 assert page.locator('dialog .pp-group-ghost').evaluate('e=>getComputedStyle(e).opacity')=='0.45'
                 marker=page.locator('[data-section][data-drop]')
                 assert marker.get_attribute('data-drop')==('after' if j>i else 'before')
@@ -140,7 +151,7 @@ with sync_playwright() as pw:
             editor=page.locator('.pp-group-editor')
             def edit(idx,action,name):
                 page.locator('.pp-group-more').nth(idx).click()
-                assert menu.locator('button').count()==(2 if idx==-1 else 3)
+                assert menu.locator('button').count()==(2 if idx==-1 else 4)
                 menu.locator('button').nth(action).click()
                 editor.locator('label input').first.fill(name)
                 if action==0:
@@ -160,5 +171,27 @@ with sync_playwright() as pw:
             menu.locator('.pp-group-delete').click()
             assert 'Renamed' not in titles.all_text_contents() and rows.count()==139
             print(width,'group actions and persistence passed',flush=True)
+            page.locator('.pp-group-more').first.click()
+            page.locator('.pp-group-menu:popover-open button').first.click()
+            page.locator('.pp-group-editor label input').first.fill('Journey')
+            page.locator('.pp-group-editor button[type=submit]').click()
+            group=page.locator('[data-section]').filter(has=page.get_by_text('Journey',exact=True))
+            group.locator('.pp-group-add').click()
+            page.locator('.pp-vocabulary-quick-actions button[type=button]').click()
+            group.locator('.pp-group-add').click()
+            for i,word in enumerate(['bus stop','tram stop']):
+                if i:
+                    group.locator('.pp-group-more').click()
+                    page.locator('.pp-group-menu:popover-open .pp-group-add-word').click()
+                assert 'Journey' in page.locator('.pp-vocabulary-quick-form h2').inner_text()
+                page.locator('[data-v2-word]').fill(word)
+                page.wait_for_timeout(650)
+                if not page.locator('[data-v2-translation]').count():
+                    page.locator('.pp-vocabulary-v2-custom').click()
+                page.locator('[data-v2-translation]').fill('остановка')
+                page.locator('.pp-vocabulary-quick-actions button[type=submit]').click()
+                group.get_by_text(word,exact=True).wait_for()
+                assert group.locator('.pp-vocabulary-v2-table-word').count()==i+1
+            print('PASS create empty group, cancel, add two words',flush=True)
         page.close()
     browser.close()

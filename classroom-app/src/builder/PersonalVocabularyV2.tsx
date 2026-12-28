@@ -29,9 +29,9 @@ export async function readPersonalVocabularySnapshot(client:SupabaseClient,token
  }
  throw Error('Vocabulary revision conflict');
 }
-type Props={client:SupabaseClient;token:string;onClose:()=>void;onEdit:(word:string)=>void;lookup?:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>};
+type Props={client:SupabaseClient;token:string;onClose:()=>void;personal:ReturnType<typeof useGroupLayout>;focusGroup?:string;onEdit:(word:string,group?:Section)=>void;lookup?:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>};
 /** Isolated candidate list. No production mount until bulk editing and real staging checks. */
-export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props){
+export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,personal,focusGroup}:Props){
  const labels=previewGroupLabels[useLanguage()];
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(false),[attempt,retry]=useState(0);
  const [search,setSearch]=useState(''),[grouped,setGrouped]=useState(true),[sort,setSort]=useState<PreviewSort>('newest');
@@ -50,7 +50,14 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
  const groups=snapshot?personalPracticeGroups(snapshot.doc):[];
  const searchKey=search.trim().toLowerCase();
  const visible=groups.filter(g=>!searchKey||g.cards.some(c=>[c.word,c.ipa,c.translation,c.definition,c.example,c.pos].join(' ').toLowerCase().includes(searchKey)));
- const personal=useGroupLayout(token);
+ const [reveal,setReveal]=useState(focusGroup);
+ const list=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!snapshot||!personal.ready||!reveal)return;
+  const row=Array.from(list.current?.querySelectorAll<HTMLElement>('[data-section]')??[]).find(el=>el.dataset.section===reveal);
+  row?.scrollIntoView({block:'start'});
+  setReveal(undefined);
+ },[snapshot,personal.ready,reveal]);
  const [editor,setEditor]=useState<Section|null|undefined>();
  const ordered=snapshot?sortPreviewRows(groups.map((g,i)=>({i,w:{word:g.word,ipa:g.cards[0]?.ipa||'',translation:g.cards[0]?.translation||'',group:g}})),snapshot.metadata,sort).map(r=>r.w.group):[];
  const matches=new Set(visible);
@@ -137,18 +144,27 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
   {dirty&&<div className="pp-vocabulary-v2-inline-save"><button type="button" disabled={busy||ipaPending!==null} onClick={()=>{setEdits(Object.create(null));setWriteError('');}}>{t('common.cancel')}</button><button type="button" className="primary" data-v2-save-inline disabled={busy||ipaPending!==null} onClick={()=>void saveInline()}>{t('settings.save')}</button></div>}
   {!!visible.length&&<div className="pp-vocabulary-v2-table-row pp-vocabulary-v2-table-head"><input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.selectVisible')} checked={ids(visible).every(id=>selected.has(id))} ref={el=>{if(el)el.indeterminate=ids(visible).some(id=>selected.has(id))&&!ids(visible).every(id=>selected.has(id));}} onChange={e=>choose(ids(visible),e.target.checked)}/><strong>{t('vocabulary.word')}</strong><strong>{t('vocabulary.pronunciation')}</strong><strong>{t('vocabulary.translation')}</strong><span/></div>}
   {personal.failed&&<small role="alert">{t('vocabulary.groups.failed')}</small>}
-  {editor!==undefined&&<GroupEditor section={editor} words={ordered} all={allSources} layout={personal.layout} onSave={personal.save} onClose={()=>setEditor(undefined)}/>}
+  {editor!==undefined&&<GroupEditor section={editor} words={ordered} all={allSources} layout={personal.layout} onSave={(layout,id)=>{
+   personal.save(layout);
+   setSearch('');
+   setCollapsed(old=>{const next=new Set(old);next.delete(id);return next;});
+   setReveal(id);
+  }} onClose={()=>setEditor(undefined)}/>}
   {grouped&&!allSources.length&&<button type="button" disabled={!personal.ready||busy} onClick={()=>setEditor(null)}>{t('vocabulary.groups.new')}</button>}
-  <div className="pp-vocabulary-v2-rows" key={grouped?'groups':'list'}>
+  <div ref={list} className="pp-vocabulary-v2-rows" key={grouped?'groups':'list'}>
   {!groups.length&&!sources.length?<p>{t('vocabulary.empty')}</p>:!visible.length&&searchKey?<p>{labels.noResults}</p>:grouped?sources.map(source=>{
    const gs=source.words,values=ids(gs),all=values.length>0&&values.every(id=>selected.has(id)),some=values.some(id=>selected.has(id)),isClosed=collapsed.has(source.id);
+   const fullSection=allSources.find(s=>s.id===source.id)!;
+   const addWord=()=>onEdit('',fullSection);
+   const locked=!personal.ready||busy||dirty||ipaPending!==null;
    return <div key={source.id} data-section={source.id} className="pp-vocabulary-group">
     <div className="pp-vocabulary-group-head">
      <input type="checkbox" disabled={!values.length} aria-label={labels.select+' '+source.name} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={()=>choose(values,!all)}/>
-     <GroupActions section={allSources.find(s=>s.id===source.id)!} all={allSources} layout={personal.layout} save={personal.save} edit={setEditor} disabled={!personal.ready||busy||dirty} filtered={!!searchKey} expanded={!isClosed} toggle={()=>setCollapsed(old=>{const next=new Set(old);if(!next.delete(source.id))next.add(source.id);return next;})}>
+     <GroupActions section={fullSection} addWord={addWord} all={allSources} layout={personal.layout} save={personal.save} edit={setEditor} disabled={locked} filtered={!!searchKey} expanded={!isClosed} toggle={()=>setCollapsed(old=>{const next=new Set(old);if(!next.delete(source.id))next.add(source.id);return next;})}>
       <button type="button" className="pp-vocabulary-group-practice" disabled={busy||ipaPending!==null||dirty||!selectedPracticeCards(gs,selected).length} onClick={()=>launch(gs)}>{labels.practice}</button>
      </GroupActions>
     </div>
+    {!isClosed&&!gs.length&&<button className="pp-group-add" type="button" disabled={locked} onClick={addWord}>+ {t('vocabulary.addWord')}</button>}
     {!isClosed&&gs.map(renderGroup)}
    </div>;
   }):ordered.filter(g=>matches.has(g)).map(renderGroup)}
