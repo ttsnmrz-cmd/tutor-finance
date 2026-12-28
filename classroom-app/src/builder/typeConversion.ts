@@ -1,6 +1,6 @@
 import {choiceWithId} from './inlineChoiceMarkers.ts';
 import type {ExchangeBlock} from '../exchange/model';
-import type {GalleryImage} from './galleryStorage';
+import {transferImages} from './conversionImages';
 import {youtubeId} from './mediaStorage';
 import {spotBank} from './spotDifferences';
 import {isLessonPuzzle,withPuzzleCards} from './lessonPuzzle';
@@ -51,7 +51,7 @@ function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type==='vocabulary_list')return {...block,type:'text',choiceMode:'vocabulary_list',wordsPerColumn:5} as Block;
  if(type==='image_labeling'||type==='image_gap'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;return {...block,type:'text',choiceMode:type,spotDifferences:undefined,labelZones:[],labelDistractors:[],items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
  if(type==='gallery'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const flattened=block.items.length?matchingToGapText(block):block;return {...flattened,type:'text',choiceMode:'gallery',galleryImages:(block as Block&{galleryImages?:unknown[]}).galleryImages||[],items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
- if(type==='typed_gap'){const next=switchBlockType(block,'gaps');return {...next,choiceMode:'typed'} as Block;}
+ if(type==='typed_gap'){const next=convertWithBackup(block,'gaps');return {...next,choiceMode:'typed'} as Block;}
  if(type==='letters'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const flattened=block.items.length?matchingToGapText(block):block;return {...flattened,type:'ranking',choiceMode:'letters',items:[blankLetterWord()],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
  if(type==='sentence'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const flattened=block.items.length?matchingToGapText(block):block;return {...flattened,type:'ranking',choiceMode:'sentence',items:[blankSentence()],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
  if(type==='columns'||type==='free_columns'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const flattened=block.items.length?matchingToGapText(block):block;const columns=blankColumns();return {...flattened,type:'text',choiceMode:type,columns,items:type==='free_columns'?[]:[blankColumnWord(columns[0].id)],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
@@ -70,16 +70,8 @@ function carryImages(block:Block,content:string){const html=formatOf(block,'cont
 
 export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
  const next:ExchangeBlock=convertWithBackup(block,type);
- if(next===block||!next.mediaRequests?.length)return next;
- const kind=builderType(next);
- // Inline images belong to rich text. Other requests belong to a specific editor.
- const mediaRequests=next.mediaRequests.filter(({target})=>{
-  if(target==='media')return kind==='video';
-  if(target==='gallery')return kind==='gallery';
-  if(target==='label')return kind==='image_gap'||kind==='image_labeling'||kind==='spot';
-  return target==='inline';
- });
- return {...next,mediaRequests} as ExchangeBlock;
+ if(next===block)return next;
+ return transferImages(block,next);
 }
 
 function convertWithBackup(block:Block,type:BuilderExerciseType):Block{
@@ -102,33 +94,23 @@ function convertWithBackup(block:Block,type:BuilderExerciseType):Block{
  }
  }
  const converted=convertBlockType(block,type);
+ const prior=[...typeConversionBackups].reverse().find(entry=>builderType(entry.block)===type)?.block;
+ // Game artwork belongs to the individual card, not to the board.
+ if(type==='game'&&prior&&isGame(prior))Object.assign(converted,{game:structuredClone(prior.game)});
+ if(type==='word_puzzle'&&prior&&isLessonPuzzle(prior))Object.assign(converted,withPuzzleCards(converted,structuredClone(prior.puzzle.cards)));
  // Only copy authored content. The intermediate conversion can flatten keys into text.
  const passage=(from==='inline_choice'||from==='typed_gap'||from==='gaps')&&(/_{2,}|⟦choice:/.test(block.content)||block.items.length>0);
  const legacyVideo=from==='video'&&!(block as Block&{mediaContentIsText?:boolean}).mediaContentIsText&&youtubeId(block.content);
  const keepText=!passage&&!legacyVideo;
  const text=keepText?block.content:'';
  const html=keepText?formatOf(block,'content',text):undefined;
- const next:ArchivedBlock={...converted,matchingPictures:undefined,freeOrdering:undefined,content:text,...formatPatch(block,'content',text,html??escapeText(text)),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
+ const next:ArchivedBlock={...converted,matchingPictures:type==='matching'?prior?.matchingPictures:undefined,freeOrdering:undefined,content:text,...formatPatch(block,'content',text,html??escapeText(text)),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
  // A literal blank in Add text must not create a new answer slot.
  if(keepText&&['gaps','typed_gap','inline_choice'].includes(type)&&/_{2,}|⟦choice:|\|\||data-answer-field|data-spoiler/i.test(text+' '+(html||''))){
   const prefix=block.instructions||'';
   const instructions=[prefix,text].filter(Boolean).join('\n');
   const body=[prefix&&(formatOf(block,'instructions',prefix)??escapeText(prefix)),html??escapeText(text)].filter(Boolean).join('<br>');
   Object.assign(next,{content:'',instructions},formatPatch(block,'instructions',instructions,body));
- }
- // A single gallery picture can be reused as the composite A/B board.
- if(from==='gallery'&&type==='spot'){
-  const image=next as ExchangeBlock&{galleryImages?:GalleryImage[];labelImage?:GalleryImage};
-  const requests=image.mediaRequests?.filter(r=>r.target==='gallery')||[];
-  if(image.galleryImages?.length===1&&!requests.length)image.labelImage=image.galleryImages[0];
-  if(!image.galleryImages?.length&&requests.length===1){
-   image.mediaRequests=image.mediaRequests?.map(r=>{
-    if(r.target!=='gallery')return r;
-    const {widthPercent,...request}=r;
-    return {...request,target:'label'};
-   });
-  }
-  delete image.galleryImages;
  }
  if(from==='spot'&&type!=='image_labeling'){
   const image=next as ArchivedBlock&{spotDifferences?:boolean;labelDistractors?:string[]};

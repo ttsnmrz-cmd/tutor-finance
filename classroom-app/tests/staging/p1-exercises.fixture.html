@@ -637,6 +637,36 @@ try{
   check(spot.content==='Compare A and B.'&&spot.editorFormatting.content.html.includes('<strong>')&&spot.teacherNote==='Teacher only','Spot conversion lost authored text or formatting');
   const board=switchBlockType({...base,type:'text',choiceMode:'gallery',content:'Find ten',items:[],galleryImages:[spot.labelImage]},'spot');
   check(board.labelImage.id===imageId&&!board.galleryImages&&board.content==='Find ten','single gallery A/B image lost');
+  const extra={id:crypto.randomUUID(),caption:'Second',name:'second.png',widthPercent:65};
+  const sourceGallery={...base,type:'text',choiceMode:'gallery',items:[],content:'Compare',teacherNote:'Private',galleryImages:[{...spot.labelImage,widthPercent:80},extra]};
+  for(const kind of ['spot','image_labeling','image_gap']){
+   const single=switchBlockType(sourceGallery,kind);
+   check(single.labelImage.id===imageId&&single.labelImageWidth===80&&single.editorFormatting.content.html.includes(extra.id),kind+' missing primary or additional picture');
+   const back=switchBlockType(structuredClone(single),'gallery');
+   check(!back.labelImage&&back.galleryImages.length===2&&back.galleryImages[0].id===imageId&&back.galleryImages[1].caption==='Second'&&back.galleryImages[1].widthPercent===65&&!back.editorFormatting.content.html.includes(extra.id),kind+' gallery round trip');
+   const pending=switchBlockType({...sourceGallery,galleryImages:[],mediaRequests:[{id:'scene',name:'A/B',kind:'image',target:'gallery',widthPercent:75}]},kind);
+   check(pending.mediaRequests[0].target==='label'&&!pending.mediaRequests[0].widthPercent,kind+' label request');
+   const again=switchBlockType(pending,'gallery');
+   check(again.mediaRequests[0].target==='gallery'&&again.mediaRequests[0].widthPercent===75,kind+' gallery request');
+  }
+  for(const type of ['text','matching','multiple_choice','true_false','ranking','columns','free_columns','letters','sentence','gaps','typed_gap','inline_choice','video','game','word_puzzle','vocabulary_list']){
+   const asText=switchBlockType(sourceGallery,type);
+   check(asText.editorFormatting.content.html.includes(imageId)&&asText.editorFormatting.content.html.includes(extra.id)&&!asText.galleryImages,type+' missing in Add text');
+   const back=switchBlockType(asText,'gallery');
+   check(back.galleryImages.map(i=>i.id).join()===imageId+','+extra.id&&back.teacherNote==='Private',type+' lost gallery pictures');
+  }
+  const pairPictures={...base,type:'matching',matchingPictures:true,items:[{prompt:'Clue',expected:'',editorFormatting:{expected:{plain:'',html:'<span data-mec-image="'+imageId+'"></span>'}}}]};
+  const fromPair=switchBlockType(pairPictures,'gallery');
+  check(fromPair.galleryImages[0].id===imageId,'missing matching picture');
+  const toPair=switchBlockType(fromPair,'matching');
+  check(toPair.matchingPictures&&toPair.items[0].editorFormatting.expected.html.includes(imageId)&&!toPair.editorFormatting.content.html.includes(imageId),'duplicated matching picture');
+  const card={word:'cat',mask:'c_t',image:'🐈',rebus:false,left:'',right:''};
+  const puzzleBlock={...base,type:'gaps',choiceMode:'typed',puzzle:{cards:[card]},items:[{prompt:'',expected:'a'}]};
+  const restoredPuzzle=switchBlockType(switchBlockType(puzzleBlock,'gallery'),'word_puzzle');
+  check(restoredPuzzle.puzzle.cards[0].image===card.image,'Word Puzzle artwork lost');
+  const bingoBlock={...base,type:'text',items:[],choiceMode:'game',game:{kind:'bingo',mode:'pictures',pairs:[['cat','🐈']]}};
+  const restoredBingo=switchBlockType(switchBlockType(bingoBlock,'text'),'game');
+  check(restoredBingo.game.pairs[0][1]==='🐈','Bingo artwork lost');
   const packedSpot=await packageBlock(board,scope);
   const reopened=parseExchange(JSON.stringify(portableExchange({kind:'exercises',blocks:[packedSpot]}))).blocks[0];
   const picture=reopened.mediaRequests[0];
