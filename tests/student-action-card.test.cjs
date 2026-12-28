@@ -181,10 +181,21 @@ test('student card keeps its header, navigation and homework columns stable', {s
         };
         for(let i=0;i<5;i++){
           await detail.locator('.native-detail-tabs button').nth(i).click();
-          if(i===0)homeworkBadge=await detail.locator('.pp-homework-state').first().evaluate(badgeStyle);
+          if(i===0){
+            homeworkBadge=await detail.locator('.pp-homework-state').first().evaluate(badgeStyle);
+            const row=detail.locator('.pp-homework-list-row').first();
+            await row.locator('.pp-homework-row').hover();
+            assert.equal(await row.evaluate(el=>getComputedStyle(el).filter),
+              theme==='light'?'brightness(0.92)':'brightness(1.16)');
+            await page.mouse.move(0,0);
+            assert.equal(await row.evaluate(el=>getComputedStyle(el).filter),'none');
+          }
           if(i===1){
             const badges=await detail.locator('.native-history-status').all();
             assert.ok(badges.length>=2);
+            const starts=await detail.locator('.native-history-status').evaluateAll(nodes=>
+              nodes.map(el=>el.getBoundingClientRect().left));
+            assert.equal(new Set(starts).size,1,JSON.stringify({lang,width,theme,starts}));
             for(const badge of badges)assert.deepEqual(await badge.evaluate(badgeStyle),homeworkBadge,lang+' '+theme+' '+width);
           }
           if(i===4)await detail.locator('.pp-diagnostic-history-row h4').waitFor();

@@ -2790,6 +2790,30 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-li
  gap:2px;padding-inline-end:7px;box-sizing:border-box;background:transparent;
 }
 html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{background:transparent!important}
+/* Apply the shared hover to the whole homework row, including its menu gutter. */
+@media (hover:hover) {
+ html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row:hover,
+ #teacher-app #native-student-detail .native-divided-list>.pp-feedback-row:hover {
+  background:var(--card-bg);
+  filter:brightness(var(--pp-control-hover-brightness));
+ }
+ #teacher-app #native-student-detail .pp-homework-list-row>.pp-homework-row:hover:not(:active) {
+  filter:none!important;
+ }
+}
+/* Share the amount track across scheduled lessons and rows with feedback. */
+@media (min-width:769px) {
+ #teacher-app #tab-students #native-student-detail .native-lesson-toolbar + .native-history-scroll:has(>[data-lesson-id]) {
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(110px,.8fr) max-content;
+  column-gap:10px;
+ }
+ #native-student-detail .native-lesson-toolbar + .native-history-scroll>[data-lesson-id] {
+  grid-column:1/-1;
+  grid-template-columns:subgrid;
+ }
+ #native-student-detail .native-history-row[data-lesson-id]>span {overflow-wrap:anywhere}
+}
 html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row:focus-visible,
 html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-visible{outline-offset:-3px!important}
 #native-student-detail .native-history-more{
