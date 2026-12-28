@@ -258,4 +258,4 @@ Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow
 
 ### Personal vocabulary groups
 
-Use flat homework-style rows with a thin separator, a semibold borderless title that toggles the section, a separate drag grip, practice action and trailing ellipsis. Keep keyboard focus visible. The grip accepts Up/Down, and the menu offers the same moves. Disable reordering during search. The scroll area contains the groups only.
+Use flat homework-style rows with a thin separator, a semibold borderless title that toggles the section, a draggable title area, practice action and trailing ellipsis. Keep keyboard focus visible. The title accepts Up/Down, and the menu offers the same moves. Disable reordering during search. The scroll area contains the groups only.

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type PointerEvent} from 'react';
+import {useEffect,useRef,useState,type ReactNode,type PointerEvent} from 'react';
 import {t} from '../i18n';
 import {emptyLayout,readLayout,updateSection,removeSection,type Section,type Layout} from './personalGroupLayout';
 import type {PersonalPracticeGroup} from './vocabularyMeaningPractice';
@@ -60,11 +60,14 @@ export function GroupEditor({section,words,all,layout,onSave,onClose}:{
  </dialog>;
 }
 
-export function GroupActions({section,all,layout,save,edit,disabled,filtered}:{
+export function GroupActions({section,all,layout,save,edit,disabled,filtered,expanded,toggle,children}:{
+ expanded:boolean;toggle:()=>void;children:ReactNode;
  section:Section;all:Section[];layout:Layout;save:(next:Layout)=>void;edit:(group:Section|null)=>void;disabled:boolean;filtered:boolean;
 }){
  const menu=useRef<HTMLDivElement>(null);
- const drag=useRef<{start:number;list:HTMLElement;target?:HTMLElement;frame:number;y:number}|undefined>(undefined);
+ const title=useRef<HTMLButtonElement>(null);
+ const suppressClick=useRef(false);
+ const drag=useRef<{start:number;since:number;list:HTMLElement;target?:HTMLElement;frame:number;y:number}|undefined>(undefined);
  const ids=all.map(g=>g.id),index=ids.indexOf(section.id);
  function move(to:number){
   if(to<0||to>=ids.length||index===to)return;
@@ -75,7 +78,18 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered}:{
   const d=drag.current;if(!d)return;
   cancelAnimationFrame(d.frame);d.target?.removeAttribute('data-drop');drag.current=undefined;
  }
- useEffect(()=>clear,[]);
+ useEffect(()=>{
+  const el=title.current!;
+  // Let a swipe scroll the list. Only a deliberate hold starts touch reordering.
+  function touchMove(e:TouchEvent){
+   const d=drag.current;
+   if(!d)return;
+   if(e.touches.length!==1||performance.now()-d.since<250){clear();return;}
+   if(e.cancelable)e.preventDefault();
+  }
+  el.addEventListener('touchmove',touchMove,{passive:false});
+  return()=>{el.removeEventListener('touchmove',touchMove);clear();};
+ },[]);
  function track(){
   const d=drag.current;if(!d)return;
   const box=d.list.getBoundingClientRect();
@@ -90,21 +104,38 @@ export function GroupActions({section,all,layout,save,edit,disabled,filtered}:{
   d.frame=requestAnimationFrame(track);
  }
  function start(e:PointerEvent<HTMLButtonElement>){
-  if(e.button!==0||!e.isPrimary)return;
+  suppressClick.current=false;
+  if(!canMove||e.button!==0||!e.isPrimary)return;
   const list=e.currentTarget.closest<HTMLElement>('.pp-vocabulary-v2-rows')!;
   e.currentTarget.setPointerCapture(e.pointerId);
-  drag.current={start:e.clientY,y:e.clientY,list,frame:0};
+  drag.current={since:performance.now(),start:e.clientY,y:e.clientY,list,frame:0};
  }
  const label=t('vocabulary.groups.actions')+' · '+section.name;
  const canMove=!disabled&&!filtered&&ids.length>1;
  return <>
-  <button type="button" className="pp-group-grip" title={t('vocabulary.groups.drag')} aria-label={t('vocabulary.groups.drag')+' · '+section.name} disabled={!canMove}
+  <button ref={title} type="button" className="pp-vocabulary-group-name" aria-expanded={expanded}
+   title={canMove?t('vocabulary.groups.drag'):undefined}
+   onClick={e=>{if(!e.detail||!suppressClick.current)toggle();}}
    onPointerDown={start} onPointerCancel={clear} onLostPointerCapture={clear}
-   onPointerMove={e=>{const d=drag.current;if(!d)return;d.y=e.clientY;if(!d.frame&&Math.abs(d.y-d.start)>4)track();}}
-   onPointerUp={()=>{const target=drag.current?.target?.dataset.section;clear();if(target)move(ids.indexOf(target));}}
-   onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(index+(e.key==='ArrowUp'?-1:1));}if(e.key==='Escape')clear();}}>
-   <svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true">{[4,10,16].flatMap(y=>[4,10].map(x=><circle key={x+'-'+y} cx={x} cy={y} r="1.5"/>))}</svg>
+   onPointerMove={e=>{
+    const d=drag.current;if(!d)return;
+    d.y=e.clientY;
+    if(e.pointerType==='touch'&&performance.now()-d.since<250)return;
+    if(!d.frame&&Math.abs(d.y-d.start)>5){suppressClick.current=true;track();}
+   }}
+   onPointerUp={e=>{
+    const d=drag.current;
+    if(d?.frame){cancelAnimationFrame(d.frame);d.y=e.clientY;track();}
+    const target=d?.target?.dataset.section;
+    clear();if(target&&canMove)move(ids.indexOf(target));
+   }}
+   onKeyDown={e=>{
+    if(canMove&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();move(index+(e.key==='ArrowUp'?-1:1));}
+    if(e.key==='Escape')clear();
+   }}>
+   <span className="pp-vocabulary-v2-source-title">{section.name}</span>
   </button>
+  {children}
   <button type="button" className="pp-group-more" disabled={disabled} aria-label={label} title={label} aria-haspopup="true"
    onClick={e=>{
     const el=menu.current!,box=e.currentTarget.getBoundingClientRect();

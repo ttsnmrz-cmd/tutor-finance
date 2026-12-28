@@ -498,18 +498,22 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
  margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid var(--line,#ddd)!important;border-radius:0!important;background:transparent!important;
 }
 #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-head{
- grid-template-columns:20px 22px minmax(0,1fr) max-content 32px!important;
+ grid-template-columns:20px minmax(0,1fr) max-content 32px!important;
  padding:10px 0!important;margin:0!important;background:transparent!important;border:0!important;
 }
-#pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head :is(.pp-vocabulary-group-name,.pp-group-grip,.pp-group-more){
+#pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head :is(.pp-vocabulary-group-name,.pp-group-more){
  border:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;padding:0!important;
  min-width:0!important;width:100%!important;min-height:34px!important;cursor:pointer;
 }
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head :is(.pp-vocabulary-group-name,.pp-vocabulary-v2-source-title){
  font-weight:600!important;font-size:14px!important;text-align:left!important;justify-content:start!important;
 }
-#pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head .pp-group-grip{
- grid-column:2;grid-row:1;touch-action:none;user-select:none;cursor:grab;opacity:.65;
+#pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head button.pp-vocabulary-group-name[title]{
+ user-select:none;-webkit-touch-callout:none;cursor:grab;
+}
+#pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head button.pp-vocabulary-group-name[title]:active{cursor:grabbing;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list .pp-vocabulary-v2-toolbar button.pp-vocabulary-view{
+ min-width:76px!important;padding-inline:14px!important;
 }
 #pp-vocabulary-dialog .pp-group-more{letter-spacing:2px;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head button:focus-visible{outline:2px solid var(--purple,#8663bf)!important;}

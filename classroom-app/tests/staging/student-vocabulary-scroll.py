@@ -46,12 +46,29 @@ with sync_playwright() as pw:
         assert bool(page.locator('dialog[data-vocabulary-workspace=true]').count())==bool(workspace)
         toggle=page.locator('.pp-vocabulary-collapse-all')
         assert toggle.get_attribute('aria-label')=='Collapse all'
+        assert not page.locator('.pp-group-grip').count()
+        assert page.locator('.pp-vocabulary-view').bounding_box()['width']>=76
         sort=page.locator('.pp-vocabulary-v2-sort').bounding_box()
         button=toggle.bounding_box()
         assert abs(sort['y']-button['y'])<2 and 0<=button['x']-sort['x']-sort['width']<=10
         assert not page.locator('.pp-vocabulary-group-name [aria-hidden]').count()
         assert toggle.locator('svg').bounding_box()['width']>=20
         toggle.click()
+        if touch:
+            titles=page.locator('.pp-vocabulary-group-name')
+            before=titles.all_text_contents()
+            a,b=[titles.nth(i).bounding_box() for i in (0,2)]
+            session=page.context.new_cdp_session(page)
+            for i in range(13):
+                session.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',
+                    touchPoints=[dict(x=a['x']+a['width']/2,y=a['y']+12+(b['y']-a['y'])*i/12)]))
+                if not i:
+                    page.wait_for_timeout(320)
+            session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+            session.detach()
+            page.wait_for_timeout(100)
+            assert titles.nth(2).inner_text()==before[0] and rows.count()==0
+            print(width,'touch title drag OK',flush=True)
         assert rows.count()==0 and toggle.get_attribute('aria-label')=='Expand all'
         toggle.click()
         assert rows.count()==139
@@ -97,18 +114,19 @@ with sync_playwright() as pw:
             toggle.click()
             titles=page.locator('.pp-vocabulary-group-name')
             assert titles.first.evaluate('el=>getComputedStyle(el).borderTopWidth')=='0px'
-            grips=page.locator('.pp-group-grip')
+
             original=titles.all_text_contents()
             def drag(i,j):
-                a,b=[grips.nth(idx).bounding_box() for idx in (i,j)]
+                a,b=[titles.nth(idx).bounding_box() for idx in (i,j)]
                 page.mouse.move(a['x']+8,a['y']+12)
                 page.mouse.down()
                 page.mouse.move(b['x']+8,b['y']+12,steps=8)
                 page.wait_for_timeout(70)
                 page.mouse.up()
+                assert rows.count()==0
             drag(0,1)
             assert titles.nth(1).inner_text()==original[0]
-            grips.nth(1).press('ArrowUp')
+            titles.nth(1).press('ArrowUp')
             assert titles.all_text_contents()==original
             drag(1,0)
             menu=page.locator('.pp-group-menu:popover-open')
