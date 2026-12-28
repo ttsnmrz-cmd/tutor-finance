@@ -137,6 +137,11 @@ export function LessonVideoPanel({accountId,admit,ownName,peerName,displayOwnNam
   document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape);
   return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);};
  },[settingsOpen]);
+ function closeSettings(){
+  const trigger=panelRef.current?.querySelector<HTMLButtonElement>('button[aria-controls="'+settingsId+'"]');
+  setSettingsOpen(false);
+  trigger?.focus({preventScroll:true});
+ }
  async function chooseBackground(next:VideoBackground){
   if(backgroundBusy)return;
   const call=client.current,job=generation.current;
@@ -145,8 +150,12 @@ export function LessonVideoPanel({accountId,admit,ownName,peerName,displayOwnNam
    if(call&&snapshot.connected&&snapshot.camera){await applyVideoBackground(call,processorInput(next));if(client.current===call)appliedBackground.current=next.type;}
    if(job!==generation.current)return;
    setSaveFailed(false);
-   if(preferenceKey)await rememberBackground(preferenceKey,next).catch(()=>setSaveFailed(true));
    setBackground(next);
+   if(preferenceKey){
+    try{await rememberBackground(preferenceKey,next);}
+    catch{setSaveFailed(true);return;}
+   }
+   if(job===generation.current)closeSettings();
   }catch{
    if(job===generation.current){
     setBackgroundError(true);
@@ -238,11 +247,13 @@ export function LessonVideoPanel({accountId,admit,ownName,peerName,displayOwnNam
     <VideoTooltipButton type="button" aria-label={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></VideoTooltipButton>
     <VideoTooltipButton type="button" aria-label={l.cam} disabled={backgroundBusy||loading} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></VideoTooltipButton>
     <VideoTooltipButton type="button" aria-label={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></VideoTooltipButton>
-    <VideoTooltipButton type="button" className="pp149-eye" aria-label={selfHidden?l.show:l.hide} aria-pressed={selfHidden} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></VideoTooltipButton>
-    <VideoTooltipButton type="button" aria-label={l.fold} aria-expanded="true" onClick={()=>{fold(true);setSettingsOpen(false);}}><Icon kind="size"/></VideoTooltipButton>
     {!demo&&<VideoTooltipButton type="button" className="pp149-leave" aria-label={l.leave} onClick={disconnect}><Icon kind="leave"/></VideoTooltipButton>}
    </div></>}
   {settingsOpen&&<div id={settingsId} className="pp149-settings" role="group" aria-label={t('video.settings')}>
+   {active&&<div className="pp149-view-actions">
+    <button type="button" className="pp149-eye" onClick={()=>{hideSelf(v=>!v);closeSettings();}}><Icon kind="eye" off={!selfHidden}/>{selfHidden?l.show:l.hide}</button>
+    <button type="button" onClick={()=>{fold(true);setSettingsOpen(false);}}><Icon kind="size"/>{l.fold}</button>
+   </div>}
    {!loading&&<BackgroundPicker current={background} desktop={desktop} busy={backgroundBusy}
     camera={snapshot.camera?mediaTrack(snapshot.self,'video'):preview?.getVideoTracks()[0]}
     onError={setBackgroundError} onApply={chooseBackground}/>}
