@@ -44,7 +44,7 @@ function Fixture(){
   try{await action(finish?'finish':'start');setRetry(false);}
   catch{setRetry(true);}
  }
- const panel=(!live||open)&&<LessonVideoPanel key={student?'student':'teacher'}
+ const panel=(!live||open)&&<LessonVideoPanel accountId="fixture" key={student?'student':'teacher'}
   ownName={student?'Student':'Teacher'} displayOwnName={session?.name} peerName={session?.peer||(student?'Teacher':'Student')}
   admit={started?()=>action('join'):undefined} demo={!live} finished={finished} role={student?'student':'teacher'}/>;
  const provider=session?.provider==='daily'?t('video.providerDaily'):t('video.providerMock');

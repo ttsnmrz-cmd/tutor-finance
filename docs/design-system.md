@@ -247,3 +247,7 @@ Diagnostic materials also use ListState. Only a successfully loaded empty catalo
 - Classroom Check/Reset and Sort into Columns tokens use the shared 8px control radius; outer sorting containers retain 12px. Homework and editor geometry are unchanged.
 
 Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow/Bring here, Fillers, Timer, Switch material, progress segments and Transcription. Students see them on Vocabulary and Notebook. Both roles retain video icon hints. Keep accessible names on all other controls without added hover or keyboard-focus labels. Exercise answer hints and the Materials rail are independent.
+
+### Настройки видео в Classroom
+
+Настройки камеры открываются по шестерёнке. В карточке занятия проверка устройств открывается в отдельном диалоге. Предпросмотр фона показывает изображение или подписанный пример размытия до подтверждения. Отмена сохраняет предыдущий выбор. Подпись участника использует фон панели и цвет текста текущей темы.

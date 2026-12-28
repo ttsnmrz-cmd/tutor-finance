@@ -107,7 +107,7 @@ html[data-theme=dark] .pp149-video-placeholder .pp149-snail-dark{display:block;}
  background:var(--pp-video-tile);color:var(--pp-video-ink);border-color:var(--pp-video-border);
 }
 .pp149-panel[data-video-role] .pp149-tile>span{color:var(--pp-video-ink);}
-.pp149-panel[data-video-role] .pp149-tile small{background:var(--pp-raised,var(--card,#fff));color:var(--pp-video-ink);}
+.pp149-panel[data-video-role] .pp149-tile small{background:var(--pp-video-surface);color:var(--pp-video-ink);}
 .pp149-panel .pp149-tools button{color:var(--pp-video-ink);}
 .pp149-panel .pp149-tools .pp149-eye[aria-pressed=true]{color:var(--purple,#4e2a84);}
 .pp149-panel .pp149-tools .pp149-leave{color:#c53d48;}
@@ -161,3 +161,15 @@ html[data-theme="dark"] .pp149-panel .pp149-settings button:hover{background:col
 html[data-theme="dark"] .pp149-panel :is(.pp149-check,.pp149-settings) button[aria-pressed=true]:not(.pp149-join-action){border-color:#a88bda!important;}
 
 html[data-theme="dark"] .pp149-panel .pp149-error{background:var(--pp-dark-surface-raised,#393245)!important;color:var(--pp-dark-text,#f4eefa)!important;border:1px solid var(--pp-dark-border,#51475f);}
+.pp149-panel .pp149-settings{max-height:min(420px,55dvh);overflow:auto;overscroll-behavior:contain;grid-template-columns:minmax(0,1fr);}
+.pp149-panel .pp149-bg-preview{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;overflow:hidden;border-radius:8px;position:relative;background:var(--pp-video-tile);}
+.pp149-bg-preview>video,.pp149-bg-preview>.pp149-video-placeholder{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;}
+.pp149-blur-sample>:is(video,.pp149-video-placeholder){filter:blur(6px);transform:scale(1.12);}
+.pp149-blur-sample>span{position:absolute;inset:auto 5px 5px;padding:2px 6px;border-radius:4px;background:var(--pp-video-surface);color:var(--pp-video-ink);width:fit-content;}
+.pp149-bg-actions{display:flex;flex-wrap:wrap;gap:4px;}
+.pp149-panel .pp149-bg-actions button{flex:1;text-align:center;}
+.pp149-panel .pp149-bg-actions button:last-child{font-weight:700;border-color:currentColor;}
+dialog.pp-calendar-device-dialog{width:min(380px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:16px;}
+.pp-calendar-device-dialog>button{float:right;font-size:20px;line-height:1;}
+.pp-calendar-device-dialog>div{clear:both;padding-top:12px;}
+.pp-calendar-device-dialog .pp149-panel .pp149-settings{position:static;grid-column:1/-1;width:100%;max-height:none;}

@@ -173,7 +173,7 @@ function openNewLessonForDate(date,time='11:00'){
   ).value='pending';
 
   const select=document.getElementById('edit-student');
-  select.prepend(new Option(calendarText('chooseStudent'),''));
+  select.prepend(new Option(calendarText('studentPlaceholder'),''));
   select.value='';
   initLessonPriceStatus('');
   select.onchange=()=>{if(document.getElementById('edit-id').value)return;const [kind,id]=select.value.split(':');const price=kind==='student'?students.find(s=>String(s.id)===id)?.price:kind==='group'?students.filter(s=>!s.archived&&String(s.group_id)===id).reduce((sum,s)=>sum+Number(s.price||0),0):null;updateNewLessonPrice(price);};

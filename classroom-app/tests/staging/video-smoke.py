@@ -44,8 +44,15 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
         t,s = account('teacher',1440),account('student',820)
         def click(p,label):
             p.get_by_role('button',name=label,exact=True).click()
+        def wait_until(p,condition):
+            # Playwright's wait_for_function uses eval, blocked by the fixture CSP.
+            for _ in range(90):
+                if p.evaluate(condition):
+                    return
+                p.wait_for_timeout(50)
+            raise AssertionError(condition)
         def idle(p):
-            p.wait_for_function('devices.every(t=>t.readyState==="ended")')
+            wait_until(p,'devices.every(t=>t.readyState==="ended")')
         def join(p):
             click(p,'Войти в звонок')
             p.wait_for_selector('.pp149-leave')
@@ -54,6 +61,35 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
             assert not p.locator('.pp149-panel').count()
         server.stdin.write('reschedule\n')
         server.stdin.flush()
+        from base64 import b64decode
+        def settings():
+            click(t,'Настройки видео')
+            t.wait_for_selector('.pp149-settings button[aria-pressed=true]')
+        def apply_background():
+            click(t,'Применить')
+            t.wait_for_selector('.pp149-bg-actions',state='detached')
+        settings()
+        png=b64decode(t.evaluate("document.createElement('canvas').toDataURL().split(',')[1]"))
+        t.locator('.pp149-settings input[type=file]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png})
+        loaded='document.querySelector("img.pp149-bg-preview")?.naturalWidth>0'
+        wait_until(t,loaded)
+        apply_background()
+        t.reload()
+        settings()
+        wait_until(t,loaded)
+        click(t,'Размытие')
+        click(t,'Отмена')
+        wait_until(t,loaded)
+        click(t,'Без эффекта')
+        apply_background()
+        t.reload()
+        settings()
+        assert t.locator('.pp149-settings button[aria-pressed=true]').inner_text()=='Без эффекта'
+        click(t,'Размытие')
+        apply_background()
+        t.reload()
+        t.wait_for_selector('.pp149-panel')
+        assert t.evaluate('devices.length===0 && calls.length===0') and not joins and not outside
         for p in (t,s):
             click(p,'Проверить камеру и микрофон')
             p.wait_for_selector('meter')
@@ -96,8 +132,13 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
             assert all(b["x"] == boxes[0]["x"] for b in boxes)
             assert all(a["y"] + a["height"] <= b["y"] for a,b in zip(boxes, boxes[1:]))
             click(p,'Микрофон')
-            p.wait_for_function('audioRequests.length === 2 && audioRequests[1].noiseSuppression === true && audioRequests[1].echoCancellation === true')
+            wait_until(p,'audioRequests.length === 2 && audioRequests[1].noiseSuppression === true && audioRequests[1].echoCancellation === true')
+            p.evaluate('void (calls[0].updateInputSettings=async ({video})=>{calls[0].effect=video.processor.type})')
             click(p,'Камера')
+            if p is t:
+                wait_until(p,"calls[0].effect==='background-blur'")
+            else:
+                assert p.evaluate('!calls[0].effect')
             click(p,'Свернуть видео')
             click(p,'Дальше')
             click(p,'Развернуть видео')

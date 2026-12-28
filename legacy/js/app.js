@@ -2247,12 +2247,12 @@ function switchPublicStudentTab(tab){
  document.querySelectorAll('[data-student-tab]').forEach(b=>b.classList.toggle('is-active',b.dataset.studentTab===tab));
  ['dashboard','lessons','finances'].forEach(t=>document.getElementById('student-portal-'+t)?.classList.toggle('hidden',t!==tab));
 }
-function ppStudentVideoOptions(lessonId,active){
+function ppStudentVideoOptions(lessonId,active,studentId){
  const accessToken=new URLSearchParams(location.search).get('token');
  const lesson=publicStudentLessons.find(row=>String(row.id)===String(lessonId));
  if(typeof window.mountProfiProfitStudentVideo!=='function'||!accessToken||!lesson||lesson.group_id)return null;
  const startsAt=lessonTimestamp(lesson);
- return Number.isFinite(startsAt)?{lessonId:Number(lessonId),accessToken,startsAt,active}:null;
+ return Number.isFinite(startsAt)?{lessonId:Number(lessonId),studentId:studentId?String(studentId):undefined,accessToken,startsAt,active}:null;
 }
 // The cabinet already refreshes live statuses. A change invalidates this view;
 // neither a clock nor an unverified event can grant access to the lesson.
@@ -2268,7 +2268,7 @@ function ppWaitForLesson(studentId,lessonId){
  exit.type='button';exit.textContent=window.ppSharedMessage('cover.close');
  bar.append(heading);
  if(ppCanOpenNotebook())bar.append(ppVocabularyButton(),ppNotebookButton());
- const video=ppStudentVideoOptions(lessonId,false);
+ const video=ppStudentVideoOptions(lessonId,false,studentId);
  const videoHost=document.createElement('div'),contents=document.createElement('div');
  if(video){
   const rail=document.createElement('aside'),notes=document.createElement('div');
@@ -3084,7 +3084,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const host=document.createElement('div');drawWrap.append(host);
  const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Notes','Заметки')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
- const video=data.status==='active'&&data.session_id&&data.snapshot_id?ppStudentVideoOptions(lessonId,true):null;
+ const video=data.status==='active'&&data.session_id&&data.snapshot_id?ppStudentVideoOptions(lessonId,true,studentId):null;
  let videoCleanup;
  if(video){
    const rail=document.createElement('div'),videoHost=document.createElement('div');
