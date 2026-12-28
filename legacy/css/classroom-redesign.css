@@ -3328,3 +3328,61 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
 #calendar-live-picker>.app-card>div:last-child{flex-wrap:wrap;}
 #calendar-live-picker>.app-card>div:last-child>button{max-width:100%;white-space:normal;}
 #lesson-modal .pp-calendar-device-button{color:var(--text-color);background:var(--pp-raised);border-color:var(--border-color);}
+
+/* Students: keep actions next to their list and lesson metadata on one line when possible. */
+#tab-students .student-sr {
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#teacher-app #tab-students :is(.native-students-panel,.native-student-detail) {
+ padding:clamp(10px,1vw,16px)!important;
+}
+#tab-students .student-list-tools {
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;
+}
+#tab-students .student-list-tools .native-student-list-tabs {
+ flex:1 1 124px;min-width:0;margin:0;
+}
+#tab-students .student-list-tools .native-student-list-tabs button {
+ padding-inline:4px!important;overflow-wrap:anywhere;min-width:0;
+}
+#tab-students .student-list-tools .student-create {
+ padding:0!important;min-width:36px;min-height:36px;font-size:20px;
+}
+#tab-students .student-sort-wrap {position:relative}
+#tab-students #student-sort-menu {right:-36px;left:auto;max-width:calc(100vw - 64px)}
+#teacher-app #native-student-detail .native-student-identity {gap:10px;max-width:100%}
+#teacher-app #native-student-detail .native-student-identity>div {
+ display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;
+}
+#teacher-app #native-student-detail .native-student-identity :is(h2,p) {margin:0}
+#teacher-app #native-student-detail .native-student-avatar {width:40px;height:40px;font-size:20px}
+#teacher-app #native-student-detail .native-student-balance {
+ padding:3px 8px;border-radius:var(--pp-control-radius);max-width:100%;
+}
+html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {margin-block:6px 8px}
+#teacher-app #native-student-detail .native-lesson-toolbar {display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;margin-bottom:6px}
+#native-student-detail .native-lesson-toolbar .native-student-completed {margin-right:auto}
+#teacher-app #native-student-detail .native-quick-report {
+ display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;
+ color:var(--pp-violet-state-fg,var(--primary-color));font-weight:600;min-height:36px;
+}
+#native-student-detail .native-quick-report:is(:hover,:focus-visible) span {text-decoration:underline}
+#native-student-detail .student-lesson-columns {display:none}
+@media(min-width:769px) {
+ #teacher-app #native-student-detail .native-history-scroll:has(>[data-lesson-id])>.student-lesson-columns {
+  display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;
+  position:sticky;top:0;z-index:1;padding:6px 12px;font-size:var(--pp-ui-caption);
+  font-weight:600;background:var(--card-bg);border-bottom:1px solid var(--border-color);
+ }
+ #native-student-detail .student-lesson-columns>span:last-child {text-align:right}
+ #teacher-app #native-student-detail .native-lesson-toolbar+.native-history-scroll>[data-lesson-id] {
+  padding-block:8px;min-height:42px;
+ }
+}
+#teacher-app #native-student-detail .native-lesson-filter-wrap {grid-column:3}
+@media(max-width:950px) {
+ #teacher-app #tab-students .native-students-panel #students-list {max-height:clamp(90px,15vh,150px)}
+ #teacher-app #native-student-detail .native-lesson-toolbar {grid-template-columns:minmax(0,1fr) auto}
+ #teacher-app #native-student-detail .native-lesson-filter-wrap {grid-column:2;grid-row:1}
+ #teacher-app #native-student-detail .native-quick-report {grid-column:1/-1;justify-content:start;padding:0}
+}

@@ -253,3 +253,7 @@ Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow
 ### Настройки видео в Classroom
 
 Настройки камеры открываются по шестерёнке. В боковой панели преподавателя кадр собеседника сохраняет пропорции 16:9 при изменении ширины заметок. Высота кадра ограничена 170 CSS-пикселями. В карточке занятия проверка устройств открывается в отдельном диалоге. Предпросмотр фона показывает изображение или подписанный пример размытия до подтверждения. После успешного применения панель настроек закрывается, фокус возвращается на шестерёнку. При ошибке панель остаётся открытой. Отмена сохраняет предыдущий выбор. Подпись участника использует фон панели и цвет текста текущей темы.
+
+### Teacher workspace · Students
+
+Keep the list selector, sort settings and add action together. Use the same compact identity and balance header on every detail tab. Keep the lesson count, latest report link and filters in a single toolbar. On narrow screens the report can wrap below the count and filters. Keep history column headings aligned with the rows and account for their height when scrolling to the last lesson.

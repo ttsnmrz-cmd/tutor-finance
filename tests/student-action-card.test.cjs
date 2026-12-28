@@ -23,7 +23,7 @@ test('student card starts with Homework and exposes payment and latest conducted
       await detail.getByText('Submitted',{exact:true}).waitFor();
       async function assertDividers(list){
         const {border,first,last,separation}=await list.evaluate(el=>{
-          const x=el.firstElementChild,y=x?.nextElementSibling;
+          const x=el.querySelector(':scope > :not(.student-lesson-columns)'),y=x?.nextElementSibling;
           return {border:getComputedStyle(el).borderTopWidth,first:getComputedStyle(x).borderBottomWidth,last:getComputedStyle(el.lastElementChild).borderBottomWidth,
             separation:y.getBoundingClientRect().top-x.getBoundingClientRect().bottom};
         });
@@ -100,7 +100,14 @@ test('student card starts with Homework and exposes payment and latest conducted
       await tabs.getByRole('button',{name:'Lessons'}).click();
       await detail.getByText('Last lesson report',{exact:true}).waitFor();
       assert.equal(await detail.locator('#inline-payment-form').count(),0);
-      await detail.getByRole('button',{name:'View',exact:true}).click();
+      const report=detail.locator('.native-lesson-toolbar').getByRole('button',{name:/Last lesson report/});
+      if(width>768){
+        const counter=await detail.locator('.native-student-completed').boundingBox();
+        const link=await report.boundingBox();
+        assert.ok(Math.abs(counter.y+counter.height/2-link.y-link.height/2)<2);
+        assert.equal(await detail.locator('.student-lesson-columns > span').count(),4);
+      }
+      await report.click();
       await page.getByRole('dialog').getByText('2026-12-21',{exact:true}).waitFor();
       await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
       assert.match(await detail.locator('.native-history-scroll').innerText(),/2026-12-19/);
