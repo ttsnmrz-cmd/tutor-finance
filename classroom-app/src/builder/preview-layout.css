@@ -1580,7 +1580,11 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
 }
 .pp-teacher-video-rail>.pp149-teacher-call{flex:0 0 auto;min-width:0;}
 .pp-teacher-video-rail .pp149-panel[data-video-role=teacher]{width:100%;max-width:100%;}
-.pp-teacher-video-rail .pp149-panel .pp149-tiles>.pp149-tile:first-child{min-height:clamp(128px,16vw,240px);}
+/* Keep the remote frame and its self-view overlay independent of the control strip height. */
+.pp-teacher-video-rail .pp149-panel[data-video-role=teacher]>.pp149-tiles{
+ align-self:center;flex:1 1 0;aspect-ratio:16/9;max-width:calc(170px * 16 / 9);margin-inline:auto;
+}
+.pp-teacher-video-rail .pp149-panel .pp149-tiles>.pp149-tile:first-child{min-height:0;height:auto;}
 @media(max-width:700px){
  .mb-builder.mb-student-preview .mb-preview-workspace>.pp-teacher-video-rail{display:contents;}
  .mb-builder.mb-student-preview .pp-teacher-video-rail>.pp149-teacher-call{order:-1;width:100%;max-width:100%;margin-bottom:6px;}
