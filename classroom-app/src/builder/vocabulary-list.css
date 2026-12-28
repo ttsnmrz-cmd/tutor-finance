@@ -537,6 +537,7 @@ html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-
 #pp-vocabulary-dialog .pp-group-add span{font-size:21px;line-height:1;width:18px;}
 #pp-vocabulary-dialog .pp-group-entry{display:block;margin:0;padding:0;}
 #pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list .pp-group-entry input:not([type=checkbox]){width:100%!important;min-width:0!important;box-sizing:border-box;min-height:32px!important;height:32px!important;font-size:14px!important;padding:4px 7px!important;}
+#pp-vocabulary-dialog .pp-group-entry input::placeholder{color:color-mix(in srgb,currentColor 72%,transparent)!important;opacity:1;}
 #pp-vocabulary-dialog .pp-group-entry input:not([type=checkbox]):focus{outline:2px solid #aa72d6!important;outline-offset:-1px;}
 #pp-vocabulary-dialog .pp-group-keys{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px;padding:8px 0 6px 24px;font-size:12px;}
 #pp-vocabulary-dialog .pp-group-keys kbd{font:inherit;font-weight:500;padding:1px 5px;border:1px solid var(--line,#aaa);border-radius:4px;margin-right:5px;background:color-mix(in srgb,currentColor 8%,transparent);}
@@ -578,5 +579,5 @@ html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-
 #pp-vocabulary-dialog .pp-group-words input[type=checkbox]{appearance:auto!important;flex:0 0 17px!important;width:17px!important;height:17px!important;min-height:0!important;padding:0!important;}
 @media(max-width:600px){
  #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-head{gap:3px;}
- #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-practice{max-width:76px!important;}
+ #pp-vocabulary-dialog .pp-vocabulary-v2-list [data-section] .pp-vocabulary-group-practice{max-width:112px!important;}
 }
