@@ -46,6 +46,7 @@ with sync_playwright() as pw:
         assert bool(page.locator('dialog[data-vocabulary-workspace=true]').count())==bool(workspace)
         toggle=page.locator('.pp-vocabulary-collapse-all')
         assert toggle.get_attribute('aria-label')=='Collapse all'
+        assert toggle.locator('svg').bounding_box()['width']>=20
         toggle.click()
         assert rows.count()==0 and toggle.get_attribute('aria-label')=='Expand all'
         toggle.click()
