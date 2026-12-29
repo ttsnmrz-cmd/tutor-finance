@@ -51,3 +51,19 @@ test('goals and speech bubbles use white in light mode and theme cards in dark m
  assert.ok(css.includes('[data-theme="dark"] '+surfaces+'{background-color:var(--card)}'));
  assert.match(css,/\.pp-bubbles>span::after\{[^}]*background:inherit/);
 });
+
+test('cover artwork fits available height and phrases tilt only on wide covers',()=>{
+ const css=read('lesson-cover.css');
+ assert.match(read('LessonCover.tsx'),/<picture><img [^>]+\/><\/picture>/);
+ assert.match(css,/\.pp-cover-hero>div\{align-self:flex-start/);
+ assert.match(css,/picture>img\{[^}]*max-width:100%;max-height:100%/);
+ assert.match(css,/@container \(min-width:680px\)\{[^@]*rotate\(5deg\)[^@]*rotate\(-5deg\)/);
+});
+
+test('cover rounds the rendered image and preserves existing alt without an editor field',()=>{
+ const css=read('lesson-cover.css'),slide=read('LessonCover.tsx');
+ assert.doesNotMatch(slide,/t\('cover.alt'\)/);
+ assert.match(slide,/alt=\{cover.image.alt/);
+ assert.match(css,/\.pp-cover-hero img\{[^}]*border-radius:var\(--pp-panel-radius,12px\)/);
+ assert.doesNotMatch(css,/picture>img\{[^}]*[;{](width|height):100%/);
+});

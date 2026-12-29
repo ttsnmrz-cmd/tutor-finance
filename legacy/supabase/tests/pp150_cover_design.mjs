@@ -17,7 +17,10 @@ try{
  const old=await project(original);
  const migration=sql('20261229_pp150_cover_design.sql');
  await db.exec(migration);
- await db.exec(migration);
+ await db.exec(sql('20261229_pp150_cover_width.sql'));
+ const sized=width=>project({...original,image:{...original.image,width}});
+ assert.deepEqual((await sized(40)).cover.lessonCover.image,{alt:'London',width:40});
+ for(const width of ['40',0,19,46,22.3,null,{}])assert.deepEqual(await sized(width),old);
  assert.deepEqual(await project(original),old);
  const extra={phrases:['Shall we…?','How about…?'],highlight:'Shine',goalIcons:['chat','none']};
  const current=await project({...original,...extra,notes:'PRIVATE'});

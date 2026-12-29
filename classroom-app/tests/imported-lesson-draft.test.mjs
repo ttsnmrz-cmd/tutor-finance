@@ -172,3 +172,16 @@ test('cover design survives import and export, dropping only stale title accents
   assert.throws(()=>parseExchange(JSON.stringify(source)),/lessonCover/);
  }
 });
+
+test('cover width survives exchange and rejects invalid settings',()=>{
+ const source=JSON.parse(raw);
+ const image={id:'art',name:'art.png',width:42};
+ source.plan.lessonCover={image};
+ const parse=()=>parseExchange(JSON.stringify(source));
+ const plan=importedPlan(parse().plan);
+ assert.deepEqual(portableExchange({kind:'lesson',plan}).plan.lessonCover.image,image);
+ for(const width of [19,46,30.5,'40',null]){
+  image.width=width;
+  assert.throws(parse,/image.width/);
+ }
+});

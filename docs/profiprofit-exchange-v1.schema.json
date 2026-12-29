@@ -1277,6 +1277,7 @@
                 "pattern": "[\\\\/:?#\\u0000-\\u001f]|^\\s*\\.\\.?\\s*$"
               }
             },
+            "width": {"type":"integer","minimum":20,"maximum":45},
             "alt": {
               "type": "string",
               "minLength": 1,
