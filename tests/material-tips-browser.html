@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<title>Material tips regression</title>
+<link rel="stylesheet" href="../legacy/css/style.css">
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<link rel="stylesheet" href="../legacy/css/material-tips.css">
+<section id="settings-plan"><button id="show-material-tips">Tips</button></section>
+<output id="result">RUNNING</output>
+<script src="../legacy/js/material-tips.js"></script>
+<script>
+(async()=>{
+ const assert=(ok,message)=>{if(!ok)throw Error(message)};
+ const settings=document.querySelector('#settings-plan');
+ const button=settings.querySelector('button');
+ const tips=()=>document.querySelector('#pp-material-tips');
+ const user=crypto.randomUUID();
+ const key='profiprofit:material-tips:'+user;
+ const written=[];
+ window.ppSharedMessage=id=>id;
+ window.currentUser={id:user};
+ ppSetupMaterialTips(settings,{
+   getUser:async()=>({data:{user:window.currentUser}}),
+   updateUser:async patch=>written.push(patch.data)
+ });
+ try{
+   assert(!tips(),'Unexpected dialog on setup');
+   const first=ppMaterialTips();
+   assert(first && first===ppMaterialTips() && tips().open,'Concurrent uploads need one dialog');
+   assert(tips().querySelectorAll('li').length===3,'Tips missing');
+   tips().querySelector('button').click();
+   await first;
+   assert(written.length===1 && written[0].material_tips_seen===true,'Account preference missing');
+   assert(localStorage.getItem(key)==='1'&&!ppMaterialTips(),'Acknowledgement missing');
+   button.click();
+   assert(tips().open,'Profile must allow review');
+   const review=ppMaterialTips();
+   tips().close();
+   await review;
+   assert(written.length===1,'Manual review must not write preferences');
+   window.currentUser={id:crypto.randomUUID(),user_metadata:{material_tips_seen:true}};
+   assert(!ppMaterialTips(),'Remote acknowledgement ignored');
+   window.currentUser={id:crypto.randomUUID()};
+   const next=ppMaterialTips();
+   assert(tips().open,'Acknowledgement leaked between teachers');
+   settings.dispatchEvent(new Event('pp-account-reset'));
+   assert(await next===false && !tips(),'Upload must stop on account change');
+   document.querySelector('#result').textContent='PASS';
+ }finally{localStorage.removeItem(key)}
+})().catch(error=>{document.querySelector('#result').textContent=String(error)});
+</script>
+</html>

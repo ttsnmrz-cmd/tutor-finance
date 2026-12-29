@@ -1,3 +1,4 @@
+import {beforeMaterialUpload} from '../ui/materialTips';
 import {checkStaticSvg,SvgError} from '../../../legacy/supabase/functions/_shared/staticSvg';
 import {sharedMessages} from '../i18n/shared-messages.generated';
 import {IMAGE_MIME_TYPES as allowed,MAX_IMAGE_BYTES} from '../planning/assetLimits';
@@ -31,6 +32,7 @@ async function optimizeClassroomImage(file:File):Promise<File>{
 type ImportUploadOptions={id:string;onTarget:(path:string)=>void};
 export async function uploadClassroomImage(file:File,attempt?:ImportUploadOptions):Promise<GalleryImage>{
  file=await validateLocalImage(file);
+ await beforeMaterialUpload();
  const optimized=await optimizeClassroomImage(file);
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user)throw Error('Sign in before uploading images.');

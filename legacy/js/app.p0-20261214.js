@@ -684,6 +684,7 @@ function setupTeacherSettings(){
   if(!list)return;
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+  window.ppSetupMaterialTips?.(root,supabaseClient.auth);
   const usage=root.querySelector('#settings-storage-used');
   const bar=root.querySelector('#settings-plan progress');
   const warning=root.querySelector('#settings-storage-warning');

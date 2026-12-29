@@ -1,3 +1,4 @@
+import {beforeMaterialUpload} from '../ui/materialTips';
 import {validateLocalImage} from './galleryStorage';
 
 export const gameImageTypes=['image/jpeg','image/webp','image/png','image/svg+xml'];
@@ -14,6 +15,7 @@ export async function gameThumbnail(input:File,vocabulary=false){
  const file=await validateLocalImage(!input.type&&/\.svg$/i.test(input.name)
   ?new File([input],input.name,{type:'image/svg+xml'}):input);
  if(!gameImageTypes.includes(file.type))throw Error();
+ await beforeMaterialUpload();
  const url=URL.createObjectURL(file);
  try{
   const image=new Image();
