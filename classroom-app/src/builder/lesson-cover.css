@@ -146,3 +146,17 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
 /* Solid surfaces keep the artwork visible around the cards, including bubble tails. */
 .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:#fff}
 [data-theme="dark"] .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:var(--card)}
+
+/* Let the artwork use the space above the goals without driving slide height. */
+.pp-cover-hero>picture{display:contents}
+@container (min-width:521px){
+ .pp-cover-hero>div{align-self:flex-start}
+ .pp-cover-hero>picture{display:block;position:relative;align-self:stretch;flex:0 0 29%;min-height:clamp(128px,20cqw,180px)}
+ .pp-cover .pp-cover-hero>picture>img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto}
+}
+@container (min-width:680px){
+ .pp-cover-hero>.pp-bubbles{align-self:stretch;align-content:space-evenly;gap:clamp(18px,2.4cqw,28px);padding-block:10px 16px}
+ .pp-bubbles>span:first-child{transform:rotate(5deg)}
+ .pp-bubbles>span:nth-child(2){transform:rotate(-2deg)}
+ .pp-bubbles>span:nth-child(3){transform:rotate(-5deg)}
+}

@@ -28,7 +28,7 @@ export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:stri
    {mark&&at>=0?<h2>{plan.title.slice(0,at)}<span className="pp-mark">{mark}</span>{plan.title.slice(at+mark.length)}</h2>:<h2>{plan.title}</h2>}{cover?.intro&&<p>{cover.intro}</p>}
   </div>
   {!!cover?.phrases?.length&&<aside className="pp-bubbles">{cover.phrases.map((phrase,i)=><span key={i}>{phrase}</span>)}</aside>}
-  {cover?.image&&(signedUrl||src)&&<img alt={cover.image.alt??''} src={signedUrl||src}/>}</div>
+  {cover?.image&&(signedUrl||src)&&<picture><img alt={cover.image.alt??''} src={signedUrl||src}/></picture>}</div>
   {!!cover?.goals?.length&&<div className="pp-cover-goals"><h3>{t('cover.goals')}</h3><ol>{cover.goals.map((goal,i)=>{
    const icon=cover.goalIcons?.[i]||'auto';
    return <li key={i}>{icon!=='none'&&<span className="pp-goal-icon"><SymbolIcon name={icon==='auto'?['chat','swap','pin','target'][i]:icon}/></span>}<span>{goal}</span></li>;
