@@ -19,7 +19,7 @@ import {clipboardMarkup,plainTableMarkup} from '../../src/builder/richClipboard.
 import {trimEditorTail} from '../../src/builder/trimEditorTail.ts';
 const host=document.querySelector('#target'),root=createRoot(host),check=(v,m)=>{if(!v)throw Error(m)};
 const html='<h1>Sentence structure</h1><table><thead><tr><th>Present Simple</th><th>Past Simple</th></tr></thead><tbody><tr><td>She works.</td><td>She worked.</td></tr></tbody></table><p><span style="font-weight:700">Important rule</span></p><p><span style="color:rgb(40,120,60)">Correct</span> <strong>work</strong></p><p>Does she <del>works</del>?</p><ul><li>Example</li></ul><script>window.bad=true<\/script><img src="bad"><span data-answer-field="12345678-1234-1234-1234-123456789012">text</span>';
-function paste(el,markup,text,literal=false){el.focus();const range=document.createRange();range.selectNodeContents(el);range.collapse(false);getSelection().removeAllRanges();getSelection().addRange(range);const data=new DataTransfer();if(markup)data.setData('text/html',markup);data.setData('text/plain',text);if(literal)el.dispatchEvent(new KeyboardEvent('keydown',{key:'V',ctrlKey:true,shiftKey:true,bubbles:true}));flushSync(()=>el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))); }
+function paste(el,markup,text,literal=false,at=null){el.focus();const range=document.createRange();if(at){range.setStart(at,0);range.collapse(true);}else{range.selectNodeContents(el);range.collapse(false);}getSelection().removeAllRanges();getSelection().addRange(range);const data=new DataTransfer();if(markup)data.setData('text/html',markup);data.setData('text/plain',text);if(literal)el.dispatchEvent(new KeyboardEvent('keydown',{key:'V',ctrlKey:true,shiftKey:true,bubbles:true}));flushSync(()=>el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))); }
 function dragBorder(editor,table,x,delta){const y=table.getBoundingClientRect().top+12;for(const [type,clientX] of [['pointerdown',x],['pointermove',x+delta],['pointerup',x+delta]])flushSync(()=>editor.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',button:0,clientX,clientY:y})));}
 function spoiler(editor,element){editor.focus();const range=document.createRange();range.selectNodeContents(element);getSelection().removeAllRanges();getSelection().addRange(range);flushSync(()=>editor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));flushSync(()=>host.querySelector('button[aria-label="Spoiler / Скрыть текст"]').click());}
 try{
@@ -60,6 +60,28 @@ try{
  paste(host.querySelector('.mb-rich-input'),'<p><em>Rich clipboard wins</em></p>','**different plain fallback**');
  check(saved.html.includes('<em>Rich clipboard wins</em>')&&!saved.value.includes('different plain fallback'),'rich clipboard precedence changed');
  paste(host.querySelector('.mb-rich-input'),'','**again**');check(saved.html.includes('<strong>again</strong>'),'literal shortcut affected next paste');
+ // A whole bold paragraph copied before an existing table caption stays on its own line.
+ const beforeTable='<p>Monday</p><table><tbody><tr><td>09:00</td><td>09:15</td></tr></tbody></table>';
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'paste-before-table',readingPaste:true,label:'Reading',value:'Monday\n09:00\n09:15',html:beforeTable,onChange:(value,html)=>{saved={value,html}}})));
+ const timetableEditor=host.querySelector('.mb-rich-input'),caption=timetableEditor.querySelector('p');
+ const copied='Compare the sentences in each pair.';
+ paste(timetableEditor,'<div><br></div><p>&nbsp;</p><p><strong>'+copied+'</strong></p><p><br></p>',copied,false,caption.firstChild);
+ const pastedBlocks=Array.from(timetableEditor.children);
+ check(pastedBlocks.length===3&&pastedBlocks[0].querySelector('strong')?.textContent===copied&&pastedBlocks[1].textContent==='Monday'&&pastedBlocks[2].matches('table'),'Pasted paragraph must not add blank lines or merge with the existing caption: '+timetableEditor.innerHTML);
+ check(timetableEditor.querySelectorAll('td').length===2&&timetableEditor.querySelector('td').textContent==='09:00','Existing table must remain intact');
+ const pastedBeforeTable={...saved};
+ flushSync(()=>root.render(React.createElement(FormattedText,{text:pastedBeforeTable.value,html:pastedBeforeTable.html})));
+ check(host.querySelector('strong')?.textContent===copied&&host.querySelector('strong').parentElement.nextElementSibling?.textContent==='Monday','Saved preview lost the caption boundary');
+ const internalBlank=clipboardMarkup('<p>Before</p><p><br></p><p>After</p>');
+ check(internalBlank==='<p>Before</p><p><br></p><p>After</p>','An intentional internal blank paragraph must survive');
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'paste-before-bare-caption',label:'Text',value:'Monday\n09:00\n09:15',html:beforeTable.replace('<p>Monday</p>','Monday'),onChange:(value,html)=>{saved={value,html}}})));
+ const bareCaptionEditor=host.querySelector('.mb-rich-input');
+ paste(bareCaptionEditor,'<p><strong>'+copied+'</strong></p>',copied,false,bareCaptionEditor.firstChild);
+ check(bareCaptionEditor.firstElementChild.matches('p')&&bareCaptionEditor.firstElementChild.textContent===copied&&bareCaptionEditor.firstElementChild.nextSibling.textContent==='Monday','Bare caption must also stay separate');
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'paste-inline',label:'Text',value:'Monday',html:'<p>Monday</p>',onChange:(value,html)=>{saved={value,html}}})));
+ const inlineEditor=host.querySelector('.mb-rich-input');
+ paste(inlineEditor,'<strong>Last&nbsp;</strong>','Last ',false,inlineEditor.querySelector('p').firstChild);
+ check(inlineEditor.children.length===1&&inlineEditor.firstChild.textContent.replace(/\u00a0/g,' ')==='Last Monday','Inline emphasis must not start a new paragraph: '+inlineEditor.innerHTML);
  // Text / Reading opts in to native spoilers without replacing the HTML with plain Markdown.
  const aiList='<p><strong>Read</strong></p><ol>'+['one','<strong>two</strong>','a <em>third</em>','four','five'].map(a=>'<li>Question ||'+a+'||</li>').join('')+'</ol>';
  check(!clipboardMarkup(aiList).includes('data-spoiler'),'other fields must not interpret HTML pipes');

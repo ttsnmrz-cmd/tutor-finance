@@ -1,4 +1,4 @@
-import {trimEditorTail} from './trimEditorTail';
+import {trimClipboardStart,trimEditorTail} from './trimEditorTail';
 import {editableText,sanitizeHtml} from './textFormatting';
 import {blockExchangeMarkdown,inlineExchangeMarkdown} from '../exchange/inlineMarkdown';
 
@@ -23,7 +23,7 @@ export function clipboardMarkup(html:string,reading=false){
   if(!['S','STRIKE'].includes(tag)&&decoration.includes('line-through'))wrappers.push('s');
   if(wrappers.length&&!['TABLE','THEAD','TBODY','TR','UL','OL'].includes(tag)){let node:HTMLElement=el;for(const name of wrappers){const wrap=document.createElement(name);wrap.append(...Array.from(node.childNodes));node.append(wrap);node=wrap;}}
  });
- const cleaned=document.createElement('div');cleaned.innerHTML=sanitizeHtml(t.innerHTML);trimEditorTail(cleaned);
+ const cleaned=document.createElement('div');cleaned.innerHTML=sanitizeHtml(t.innerHTML);trimClipboardStart(cleaned);trimEditorTail(cleaned);
  if(reading&&cleaned.textContent?.includes('||'))markReadingSpoilers(cleaned);
  return cleaned.innerHTML;
 }
@@ -114,6 +114,19 @@ export function labelMarkdown(text:string){
 export function literalPasteKey(e:{ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;key:string}){
  return (e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='v';
 }
+// Chromium otherwise joins the final pasted paragraph with the existing text
+// when the caret is at the very start of that text's paragraph.
+function atStartOfExistingParagraph(root:HTMLElement,range:Range){
+ if(!range.collapsed)return false;
+ const node=range.startContainer;
+ const element=node instanceof Element?node:node.parentElement;
+ const paragraph=element?.closest('p,div');
+ if(paragraph===root)return node.nodeType===Node.TEXT_NODE&&node===root.firstChild&&range.startOffset===0&&!!node.textContent?.trim();
+ if(!paragraph||!root.contains(paragraph)||
+  paragraph.closest('td,th,li,blockquote,[data-callout]')||!paragraph.textContent?.trim())return false;
+ const prefix=range.cloneRange();prefix.selectNodeContents(paragraph);prefix.setEnd(node,range.startOffset);
+ return !prefix.toString()&&!prefix.cloneContents().querySelector('br,img,[contenteditable="false"],[data-mec-image]');
+}
 export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'live-note'|'normal'|'reading'|'markdown'|'literal'|'interactive'|'label'='normal'){
  const selection=window.getSelection();
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
@@ -139,7 +152,10 @@ export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode
  // Prevent nested tables and cross-cell deletion; use the plain representation in a cell.
  if(cell(range.startContainer)!==cell(range.endContainer))return false;
  if(html&&(!cell(range.startContainer)||!/<table[\s>]/i.test(html))){
-  if(document.execCommand('insertHTML',false,html))return true;
+  const keepBoundary=html===rich&&/<\/(?:p|div)>\s*$/i.test(rich)&&atStartOfExistingParagraph(root,range);
+  // This editing-engine marker requests a boundary without adding an empty
+  // paragraph. It is not part of the stored markup.
+  if(document.execCommand('insertHTML',false,keepBoundary?html+'<br class="Apple-interchange-newline">':html))return true;
   const template=document.createElement('template');template.innerHTML=html;
   const last=template.content.lastChild;
   if(last){range.deleteContents();range.insertNode(template.content);range.setStartAfter(last);range.collapse(true);selection.removeAllRanges();selection.addRange(range);return true;}
