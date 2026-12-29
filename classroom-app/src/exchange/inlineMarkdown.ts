@@ -152,7 +152,10 @@ export function blockExchangeMarkdown(source:string,joinStandaloneGaps=false):Ri
    }
    // The reply belongs under A. End this list so the next dialogue keeps its own number.
    const reply=lines[i]?.trimStart();
-   if(ordered&&/^A:\s/.test(item.text)&&reply&&/^B:\s/.test(reply)&&!protectedLines.has(i)){
+   const dialogue=/^A:\s/.test(item.text)&&reply&&/^B:\s/.test(reply);
+   // Leave multi-option sequences A. / B. / C. alone.
+   const comparison=/^A\.\s/.test(item.text)&&reply&&/^B\.\s/.test(reply)&&!/^\s*C\.\s/.test(lines[i+1]??'');
+   if(ordered&&reply&&(dialogue||comparison)&&!protectedLines.has(i)){
     const answer=inline(reply);
     children.push({plain:plain+'\n'+answer.plain,html:'<li>'+html+'<br>'+answer.html+'</li>'});
     i++;break;
