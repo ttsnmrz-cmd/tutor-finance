@@ -183,7 +183,14 @@ try{
  check(getComputedStyle(editor).minHeight==='0px','fixed minimum editor height remains');
  const tall=document.createElement('div');tall.style.cssText='height:1400px;flex-shrink:0';editor.append(tall);
  check(shortFooter.getBoundingClientRect().top>innerHeight,'long editor content must remain accessible below fold');
- check(equalEdges(),'long editor and structure panel must end at the same height');
+ if(shortLayout.getBoundingClientRect().width>620){
+  check(getComputedStyle(structurePanel).position==='sticky','structure is not pinned beside the long editor');
+  window.scrollTo(0,400);
+  await waitFor(()=>window.scrollY>100,'long editor cannot scroll');
+  const pinned=structurePanel.getBoundingClientRect();
+  check(pinned.top>=0&&pinned.bottom<=innerHeight+2,'structure left the viewport while scrolling a long editor');
+  window.scrollTo(0,0);
+ }
  check(equalGaps(),'long editor footer gap differs from header gap');
  tall.remove();
 
