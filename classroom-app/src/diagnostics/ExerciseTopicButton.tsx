@@ -18,6 +18,20 @@ export function ExerciseTopicButton({details,children,...props}:ButtonHTMLAttrib
   function position(){
    const rect=anchor.getBoundingClientRect();
    if(rect.bottom<0||rect.top>innerHeight){setOpen(false);return;}
+   // Keep the title column visible. Fit beside the rendered label, not
+   // beside the full-width clickable row.
+   popup.style.inlineSize='';
+   const label=anchor.querySelector(':scope > span');
+   const labelRight=label?.getBoundingClientRect().right??rect.left;
+   const side=Math.max(rect.left+340,labelRight+16);
+   const free=innerWidth-side-8;
+   if(free>=Math.min(240,popup.offsetWidth)){
+    popup.style.inlineSize=Math.min(popup.offsetWidth,free)+'px';
+    popup.style.maxHeight=Math.min(300,Math.max(40,innerHeight-16))+'px';
+    popup.style.left=side+'px';
+    popup.style.top=Math.max(8,Math.min(rect.top,innerHeight-popup.offsetHeight-8))+'px';
+    return;
+   }
    const below=innerHeight-rect.bottom-12,above=rect.top-12;
    const flipped=below<160&&above>below;
    popup.style.maxHeight=Math.min(300,Math.max(40,flipped?above:below))+'px';

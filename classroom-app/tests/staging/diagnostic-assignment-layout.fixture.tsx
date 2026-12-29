@@ -66,6 +66,13 @@ if(query.has('verify')){
   const hint=await ready(()=>document.querySelector('.dc-topic-hint:popover-open'));
   if(hint.querySelectorAll('li').length!==19||hint.textContent?.includes('I would go')||
      first.getAttribute('aria-describedby')!==hint.id)throw Error('Detailed topics must be a readable list without examples');
+  const popup=hint.getBoundingClientRect(),rowBox=first.getBoundingClientRect();
+  if(popup.left<0||popup.right>innerWidth+1||popup.top<0||popup.bottom>innerHeight+1)
+   throw Error('Topic list must stay within the viewport');
+  if(innerWidth>=1366&&(popup.left<rowBox.left+339||popup.top>=rowBox.bottom))
+   throw Error('Desktop topic list should sit beside the title column, not cover the rows below');
+  if(innerWidth<=390&&popup.top<rowBox.bottom&&popup.bottom>rowBox.top)
+   throw Error('The narrow fallback should not cover its own title');
   window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
   await ready(()=>!document.querySelector('.dc-topic-hint:popover-open')?first:null);
   first.click();
