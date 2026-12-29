@@ -673,7 +673,8 @@ function ppHealthSidebarProblems(data,history,now=Date.now(),plan='unknown',fair
    if(point&&ppHealthNumber(data?.[m.id])===null)m={...m,row:point,state:ppHealthStatus(point,m.kind,now)};
   }
   const problem=ppHealthMetricProblem(data,m,plan,now);
-  if(problem)problems.push(problem);
+  // Stale measurements are visible under Status, not a sidebar alarm.
+  if(problem&&problem.level!=='unknown')problems.push(problem);
   if(ppHealthHistoryIds.includes(m.id)&&ppHealthTrend(m,history,now,1).anomaly)problems.push({level:'warning',label:m.label+' · '+ppAdminTr('Unusual growth','Необычный рост')});
  }
  const fair=data?.observations?.fair_use;
