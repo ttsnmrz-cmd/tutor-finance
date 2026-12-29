@@ -3046,7 +3046,7 @@ try{
  check(packaged.mediaRequests.map(request=>request.widthPercent).join(',')==='45,65','export lost gallery widths');
  assignImportMedia(packaged,packaged.mediaRequests[0],galleryImages[0]);
  check(packaged.galleryImages[0].widthPercent===45,'import lost gallery width');
- // A tall editor should give the structure list all of the stretched panel's space.
+ // A tall editor must not resize the independently scrollable structure list.
  const structurePlan={...plan(base),blocks:Array.from({length:16},(_,i)=>({...base,id:'row'+i,title:'Exercise '+(i+1)}))};
  const noop=()=>{};function StructureFixture(){const [active,setActive]=useState('row0');return React.createElement('div',{className:'mb-authoring'},React.createElement('div',{className:'mb-layout',style:{'--mb-editor-available':'320px'}},React.createElement(MaterialStructure,{plan:structurePlan,active,section:'s',collapsed:new Set(),menu:null,onSelect:b=>setActive(b.id),onMenu:noop,onToggle:noop,onSection:noop,onRename:noop,onEditPrompts:noop,onAddSection:noop,onAddExercise:noop,onCopy:noop,onMove:noop,onDelete:noop,onToggleStudentVisibility:noop,onDrop:noop,onAssignHomework:noop}),React.createElement('section',{className:'mb-editor',style:{minHeight:320}})));}
  if(innerWidth>700){
@@ -3059,8 +3059,10 @@ try{
   check(Math.abs(structureList.scrollTop-before)<=2,'visible structure selection unexpectedly scrolled');
   flushSync(()=>structureRow(12).querySelector('.mb-select-exercise').click());
   check(structureList.scrollTop>before,'offscreen context was not brought into view');
+  const listHeight=structureList.clientHeight;
   holder.querySelector('.mb-editor').style.minHeight='900px';
-  await waitFor(()=>structureList.scrollHeight<=structureList.clientHeight+1,'structure list is capped despite taller panel');
+  await waitFor(()=>holder.querySelector('.mb-editor').getBoundingClientRect().height>=900,'tall editor did not grow');
+  check(Math.abs(structureList.clientHeight-listHeight)<=2&&structureList.scrollHeight>listHeight,'tall editor moved the structure scroll boundary');
  }
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message+' | '+String(e.stack||'').replace(/\s+/g,' ')}
