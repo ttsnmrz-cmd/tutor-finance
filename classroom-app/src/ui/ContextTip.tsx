@@ -4,7 +4,7 @@ import {t} from '../i18n';
 import {classroomTooltipPosition} from './classroomTooltips';
 import './context-tip.css';
 
-export function ContextTip({children,onDismiss,action,anchor}:{children:ReactNode;onDismiss:()=>void;action?:ReactNode;anchor:RefObject<HTMLElement|null>}){
+export function ContextTip({children,onDismiss,anchor}:{children:ReactNode;onDismiss:()=>void;anchor:RefObject<HTMLElement|null>}){
  const tip=useRef<HTMLElement>(null);
  const dismiss=useRef(onDismiss);
  dismiss.current=onDismiss;
@@ -39,7 +39,7 @@ export function ContextTip({children,onDismiss,action,anchor}:{children:ReactNod
  },[anchor]);
  return createPortal(
   <aside ref={tip} className="pp-classroom-control-tooltip pp-context-tip" aria-label={t('onboarding.contextTip')}>
-   <div><p>{children}</p>{action}</div>
+   <p>{children}</p>
    <button className="pp-context-tip-close" type="button" aria-label={t('teacherIntro.close')} onClick={onDismiss}>×</button>
   </aside>,document.body);
 }

@@ -9,9 +9,6 @@
 .pp-context-tip button {
  color:inherit; border:0; background:transparent; font:inherit; cursor:pointer;
 }
-.pp-context-tip .pp-context-tip-action {
- padding:3px 0 0; text-align:start; text-decoration:underline; font-weight:700;
-}
 .pp-context-tip .pp-context-tip-close {
  flex:none; padding:0; min-width:28px; min-height:28px; font-size:18px; line-height:1;
 }
