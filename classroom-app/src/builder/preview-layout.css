@@ -933,7 +933,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-n
 @media(min-width:701px) and (max-width:1180px){
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:nowrap!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-workspace{gap:10px!important;}
- .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body{padding:10px!important;}
 }
 

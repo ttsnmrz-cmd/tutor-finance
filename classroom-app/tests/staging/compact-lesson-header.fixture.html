@@ -121,6 +121,11 @@ try{
   check(toolsRect.top>=heading.bottom&&panel.offsetHeight<=100,'expected two compact rows');
  }
  check(title.title===plan.title&&getComputedStyle(title).textOverflow==='ellipsis'&&getComputedStyle(title).whiteSpace==='nowrap','long title must truncate');
+ if(innerWidth>=701&&innerWidth<=1180){
+  const notes=document.querySelector('.pp-teacher-video-rail>.mb-preview-notes').getBoundingClientRect();
+  const workspace=document.querySelector('.mb-preview-workspace').getBoundingClientRect();
+  check(Math.abs(notes.right-workspace.right)<=2&&Math.abs(notes.bottom-workspace.bottom)<=2,'tablet notes do not fill the rail');
+ }
  bounds();check(title.textContent===plan.title,'title lost');check(hints.getAttribute('aria-label'),'control accessible name missing');const fillers=tools.querySelector('.mb-fillers-toggle');check(fillers.getAttribute('aria-label'),'Fillers accessible name missing');fillers.click();await until(()=>document.querySelector('.mb-filler-card'));fillers.click();await until(()=>document.querySelector('#activity:not(.mb-filler-card)'));const prompts=tools.querySelector('.mb-teacher-prompts-button');prompts.focus();await until(()=>tools.querySelector('.mb-teacher-prompts-popover'));prompts.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await until(()=>!tools.querySelector('.mb-teacher-prompts-popover'));check(!panel.querySelector('.mb-preview-back'),'duplicate Builder');check(document.querySelector('#teacher-header').getClientRects().length,'global shell hidden');
  const prior=hints.checked;hints.click();await until(()=>hints.checked!==prior);panel.querySelector('.pp-lesson-time-button').click();await until(()=>panel.querySelector('.mb-preview-timer').dataset.timerRunning==='true');
  for(const el of [title,path,panel]){el.click();await sleep(20);check(getComputedStyle(tools).display!=='none'&&path.offsetHeight>0,'lesson header collapsed');}
