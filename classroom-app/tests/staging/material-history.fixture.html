@@ -185,8 +185,10 @@ try{
  check(shortFooter.getBoundingClientRect().top>innerHeight,'long editor content must remain accessible below fold');
  if(shortLayout.getBoundingClientRect().width>620){
   check(getComputedStyle(structurePanel).position==='sticky','structure is not pinned beside the long editor');
+  await waitFor(()=>Math.abs(structurePanel.getBoundingClientRect().bottom-innerHeight+10)<=2,'structure stops above viewport bottom');
   window.scrollTo(0,400);
   await waitFor(()=>window.scrollY>100,'long editor cannot scroll');
+  await waitFor(()=>Math.abs(structurePanel.getBoundingClientRect().bottom-innerHeight+10)<=2,'sticky panel height after scroll');
   const pinned=structurePanel.getBoundingClientRect();
   check(pinned.top>=0&&pinned.bottom<=innerHeight+2,'structure left the viewport while scrolling a long editor');
   window.scrollTo(0,0);
