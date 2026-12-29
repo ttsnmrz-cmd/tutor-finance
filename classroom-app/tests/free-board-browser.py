@@ -38,6 +38,12 @@ with sync_playwright() as pw:
             page.evaluate("theme=>document.documentElement.dataset.theme=theme",theme)
             page.locator('textarea').first.fill('\n'.join(lines))
             tools=page.locator('.pp-board-tools button')
+            assert tools.count()==2
+            page.locator('.pp-board-patterns [data-pattern=grid]').click()
+            assert page.locator('.pp-board').get_attribute('data-pattern')=='grid'
+            page.locator('.pp-board-gutter button').first.click()
+            assert page.locator('.pp-tone-menu button').count()==5
+            page.locator('.pp-tone-menu [data-color=blue]').click()
             for full in [False,True]:
                 if full:
                     tools.last.click()
@@ -47,7 +53,20 @@ with sync_playwright() as pw:
                     page.evaluate('document.fonts.ready')
                     page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
                     page.evaluate(check)
+                    assert page.get_by_text('Hello!',exact=True).locator('..').get_attribute('data-tone')=='blue'
                 tools.nth(1).hover()
                 page.locator('[role=tooltip]').wait_for()
                 print(width,theme,full,'OK',flush=True)
             page.close()
+    page=browser.new_page(viewport={"width":1100,"height":920})
+    page.goto("http://127.0.0.1:8778/tests/staging/free-board.fixture.html?preview")
+    page.evaluate("document.documentElement.dataset.theme='light'")
+    page.locator(".pp-board").wait_for()
+    assert page.locator(".mb-preview-text-size,.pp-board-add").count()==0
+    assert page.locator(".pp-board-tools button").count()==2
+    assert page.locator(".mb-student-body").bounding_box()["width"]-page.locator(".pp-board").bounding_box()["width"]<20
+    page.goto("http://127.0.0.1:8778/tests/staging/free-board.fixture.html?live")
+    page.locator(".pp-board-tools button").nth(1).click()
+    page.locator(".pp-board-add input").fill("Extra")
+    page.locator(".pp-board-add input").press("Enter")
+    assert page.get_by_text("Extra",exact=True).is_visible()

@@ -1,3 +1,5 @@
+import {BoardAppearance,ColorDot} from './BoardAppearance';
+import {cardTone} from './boardStyle';
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
 import {IMAGE_MIME_TYPES,MAX_GALLERY_IMAGES} from '../planning/assetLimits';
@@ -37,11 +39,12 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  return <div className="mb-gallery-editor">
  {block.freeBoard&&<>
  <label><input type="checkbox" checked={!!block.boardCheck} onChange={e=>onChange({...block,boardCheck:e.target.checked})}/> {t('board.checkOrder')}</label>
- <label className="mb-field">{block.boardCheck?t('board.solution'):t('board.lines')}<textarea rows={6} value={block.items.map(i=>i.prompt).join('\n')} onChange={e=>onChange({...block,items:e.target.value.split('\n').map(prompt=>({prompt}))})}/></label>
+ <BoardAppearance block={block} onChange={onChange}/>
  <label><input type="checkbox" checked={!!block.boardBackground} onChange={e=>onChange({...block,boardBackground:e.target.checked})}/> {t('board.background')}</label>
  </>}<RequiredMediaNotice block={block} target="gallery"/><div className="mb-gallery-toolbar"><button type="button" onClick={openUpload}>+ {t('gallery.addImages')}</button>{!block.freeBoard&&<label className="mb-field mb-gallery-layout-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label>}</div>
  
  {images.length?<GalleryView scope={scope} images={images} index={current} setIndex={setIndex} onWidthChange={width=>{if(image)onChange({...block,galleryImages:images.map(item=>item.id===image.id?{...item,widthPercent:width}:item)} as Block);}}/>:<EmptyImagePicker onClick={openUpload} disabled={busy}/>}
+ {block.freeBoard&&image&&(!block.boardBackground||current!==0)&&<div className="pp-board-patterns">{t('board.color')}<ColorDot tone={cardTone(image.caption,current,image.boardTone)} index={current} choose={boardTone=>onChange({...block,galleryImages:images.map(i=>i.id===image.id?{...i,boardTone}:i)} as Block)}/></div>}
  {image&&<label className="mb-field">{t('gallery.description')}<textarea rows={2} aria-label={t('gallery.description')} value={image.caption} onChange={e=>onChange({...block,galleryImages:images.map(i=>i.id===image.id?{...i,caption:e.target.value}:i)} as Block)}/></label>}
  {image&&<div className="mb-gallery-editor-actions"><button type="button" onClick={()=>{if(confirm(t('gallery.removeConfirm'))){onChange({...block,galleryImages:images.filter(i=>i.id!==image.id)} as Block);setIndex(Math.max(0,current-1));}}}>{t('gallery.remove')}</button></div>}
  {images.some(item=>!item.storagePath)&&<p className="mb-help">{t('gallery.storageHint')}</p>}

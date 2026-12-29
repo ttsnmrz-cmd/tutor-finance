@@ -4,6 +4,7 @@ import type {Block} from '../planning/model';
 import {classroomImageUrl,type GalleryImage} from './galleryStorage';
 import {LiveAnswerContext,useAnswerIntent,useLiveAnswer,seededShuffle} from './liveAnswers';
 import {FormattedText,formatOf} from './textFormatting';
+import {cardTone} from './boardStyle';
 import {boardOrder} from './boardOrder';
 import {useBoardLayout} from './boardLayout';
 import {ToolIcon} from '../materials/LibraryTools';
@@ -32,7 +33,7 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  const [state,setState]=useLiveAnswer<BoardState>(block.id+':answers',{});
  const submit=useAnswerIntent(block.id);
  const live=useContext(LiveAnswerContext);
- const locked=!!live?.readOnly;
+ const locked=!!live?.readOnly,canAdd=!!live?.liveLesson&&!locked;
  const panel=useRef<HTMLDivElement>(null);
  const [full,setFull]=useState(false),[adding,setAdding]=useState(false);
  const [checked,setChecked]=useState('');
@@ -65,7 +66,7 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
   submit({kind:'set',field:'answers',item:id,value},()=>setState(old=>({...old,[id]:value})));
  }
  function addCard(){
-  if(!draft.trim()||!newSlot||locked)return;
+  if(!draft.trim()||!newSlot||!canAdd)return;
   const offset=(extras.length%6)*.05;
   save(newSlot,{x:.35+offset,y:.35+offset},draft.trim());setDraft('');
  }
@@ -93,25 +94,26 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  <div className="ul-tools"><div className="ul-actions">
  {!locked&&<>
  <button type="button" aria-label={t('common.reset')} title={t('common.reset')} onClick={()=>save('shuffle',{x:0,y:0},undefined,crypto.randomUUID())}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/></svg></button>
- <button type="button" title={t('board.new')} aria-label={t('board.new')} aria-expanded={adding} onClick={()=>setAdding(!adding)}><ToolIcon kind="material"/></button>
+ {canAdd&&<button type="button" title={t('board.new')} aria-label={t('board.new')} aria-expanded={adding} onClick={()=>setAdding(!adding)}><ToolIcon kind="material"/></button>}
  </>}
  {document.fullscreenEnabled&&<button type="button" title={expand} aria-label={expand} onClick={()=>full?document.exitFullscreen():panel.current?.requestFullscreen()}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>}
  </div></div></div>
- {!locked&&adding&&<div className="mb-gallery-toolbar pp-board-add">
+ {canAdd&&adding&&<div className="mb-gallery-toolbar pp-board-add">
  <input autoFocus aria-label={t('board.new')} placeholder={t('board.new')} maxLength={300} value={draft} onChange={e=>setDraft(e.target.value)}
  onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();addCard();}}}/>
  <button type="button" disabled={!draft.trim()||!newSlot} onClick={addCard}>+ {t('board.add')}</button>
  </div>}
  <div className="pp-board-scroll">
- <div ref={board} className="pp-board" role="group" aria-label={t('board.title')} style={{minHeight:layout.height,minWidth:columns*166}}>
+ <div ref={board} className="pp-board" data-pattern={block.boardBackground&&images.length?'plain':block.boardPattern||'dots'} role="group" aria-label={t('board.title')} style={{minHeight:layout.height,minWidth:columns*166}}>
  {block.boardBackground&&images[0]&&<Picture image={images[0]} scope={scope}/>}
  <div className="pp-board-anchors" style={{right:layout.right,bottom:layout.bottom}}>
  {placed.map(({id,text,image,move,active,pos})=>{
   const rank=sequence.indexOf(id);
   const speaker=/^([AB]):\s+/i.exec(text);
-  const gold=speaker?speaker[1].toUpperCase()==='B':Number(id.slice(1))%2===1;
+  const index=Number(id.slice(1));
+  const tone=cardTone(text,index,image?.boardTone??(id.startsWith('t')?block.items[index]?.boardTone:undefined));
   return <button key={id} type="button" disabled={locked} title={t('board.hint')}
-   data-tone={gold?'gold':'purple'} data-result={show&&rank>=0?(cards[rank].id===id?'yes':'no'):undefined}
+   data-tone={tone} data-result={show&&rank>=0?(cards[rank].id===id?'yes':'no'):undefined}
    style={{left:clamp(pos.x)*100+'%',top:clamp(pos.y)*100+'%',zIndex:active?top:move?.z||0}}
    onPointerDown={e=>{
     if(locked||drag.current||e.button!==0)return;

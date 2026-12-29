@@ -17,8 +17,8 @@ export function boardLayout(width:number,height:number,sizes:Size[],columns:numb
  const minimum=Math.ceil(steps.reduce((a,b)=>a+b,0)/Math.max(1,n-1)*.42)+22;
  const offsets=[0];
  for(const step of steps)offsets.push(offsets.at(-1)!+Math.max(step,minimum));
- const needed=Math.max(400,26+offsets[n-1]+bottom+16);
- const vertical=Math.max(1,Math.max(needed,height)-26-bottom);
+ const needed=Math.max(400,20+offsets[n-1]+bottom+16);
+ const vertical=Math.max(1,Math.max(needed,height)-20-bottom);
  const free=vertical-offsets[n-1]-16;
  const positions=sizes.map((s,i)=>{
   const row=Math.floor(i/columns),count=Math.min(columns,sizes.length-row*columns);

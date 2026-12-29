@@ -28,7 +28,7 @@ export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!is
 function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
  if(type==='free_board')return {...block,type:'text',choiceMode:'gallery',freeBoard:true,items:block.items.map(({prompt})=>({prompt}))} as Block;
- if(block.freeBoard){const {freeBoard,boardCheck,boardBackground,...rest}=block;block=rest;}
+ if(block.freeBoard){const {freeBoard,boardCheck,boardPattern,boardBackground,...rest}=block;block=rest;}
  if(isLessonPuzzle(block)){
   const {puzzle,choiceMode,...plain}=block;
   block={...plain,type:'text',items:[]};

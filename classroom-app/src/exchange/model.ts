@@ -1,3 +1,4 @@
+import {tones,patterns} from '../builder/boardStyle.ts';
 import {spotBank} from '../builder/spotDifferences.ts';
 import {unmatchedChoiceGaps} from '../builder/inlineChoiceMarkers.ts';
 import {sharedMessages} from '../i18n/shared-messages.generated.ts';
@@ -64,6 +65,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
   for(const key of ['hiddenFromStudent','reserveForLesson','joinPrevious','freeOrdering','freeBoard','boardCheck','boardBackground','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
+  if(block.boardPattern!==undefined&&!patterns.some(v=>v===block.boardPattern))throw Error(path+': invalid boardPattern');
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
   if(block.spotDifferences!==undefined&&typeof block.spotDifferences!=='boolean')throw Error(path+': invalid spotDifferences');
   if(block.spotDifferences===true){
@@ -87,6 +89,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   if((block.objectives as unknown[]).some(id=>typeof id!=='string'))throw Error(path+'.objectives: expected IDs');
   for(const [i,item] of (block.items as unknown[]).entries()){
    const value=requireFields(item,path+'.items['+i+']',['prompt']);
+   if(value.boardTone!==undefined&&!tones.some(v=>v===value.boardTone))throw Error(path+': invalid boardTone');
    if(value.hintIcon!==undefined&&!validHintIcon(value.hintIcon))throw Error(path+'.items['+i+']: invalid hintIcon');
    if(value.sentenceTiles!==undefined){
     if(!Array.isArray(value.sentenceTiles))throw Error(path+": invalid sentence tiles");
@@ -118,6 +121,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
    if(entries===undefined)continue;
    if(!Array.isArray(entries))throw Error(path+'.'+key+': expected an array');
    entries.forEach(entry=>requireFields(entry,path+'.'+key,[...fields],[],[...numbers]));
+   if(key==='galleryImages'&&entries.some(e=>e.boardTone!==undefined&&!tones.some(v=>v===e.boardTone)))throw Error(path+': invalid boardTone');
    if(fields.some(field=>field==='id'))unique(entries,path+'.'+key);
    if(key==='labelZones'&&entries.some(zone=>zone.x+zone.w>100.000001||zone.y+zone.h>100.000001||zone.w<=0||zone.h<=0||zone.shape!==undefined&&!['oval','rectangle'].includes(zone.shape)))throw Error(path+': invalid image zone geometry');
    if(key==='mediaLinks'&&entries.some(entry=>!/^[A-Za-z0-9_-]{11}$/.test(entry.videoId)))throw Error(path+': invalid YouTube video ID');
