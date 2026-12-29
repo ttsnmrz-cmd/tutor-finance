@@ -7,7 +7,6 @@ import {FormattedText,formatOf} from './textFormatting';
 import {cardTone} from './boardStyle';
 import {boardOrder} from './boardOrder';
 import {useBoardLayout} from './boardLayout';
-import {ToolIcon} from '../materials/LibraryTools';
 import './free-board.css';
 
 type Position={x:number;y:number};
@@ -36,16 +35,15 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  const [state,setState]=useLiveAnswer<BoardState>(block.id+':answers',{});
  const submit=useAnswerIntent(block.id);
  const live=useContext(LiveAnswerContext);
- const locked=!!live?.readOnly,canAdd=!!live?.liveLesson&&!locked;
+ const locked=!!live?.readOnly;
  const panel=useRef<HTMLDivElement>(null);
- const [full,setFull]=useState(false),[adding,setAdding]=useState(false);
+ const [full,setFull]=useState(false);
  const [checked,setChecked]=useState('');
  useEffect(()=>{
   const sync=()=>setFull(document.fullscreenElement===panel.current);
   document.addEventListener('fullscreenchange',sync);
   return ()=>document.removeEventListener('fullscreenchange',sync);
  },[]);
- const [draft,setDraft]=useState('');
  const [floating,float]=useState<(Position&{id:string})|null>(null);
  const drag=useRef<{pointer:number;dx:number;dy:number;round:string}|null>(null);
  const round=state.shuffle?.round||block.id;
@@ -57,8 +55,6 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  block.items.forEach(({prompt},i)=>{if(prompt.trim())cards.push({id:'t'+i,text:prompt});});
  images.forEach((image,i)=>{if(i||!block.boardBackground)cards.push({id:'i'+i,text:image.caption,image});});
  const extras=Object.keys(state).filter(k=>/^a[0-9]{1,2}$/.test(k)&&typeof state[k]?.text==='string').sort();
- const firstSlot=live?.student?20:0;
- const newSlot=Array.from({length:20},(_,i)=>'a'+(firstSlot+i)).find(id=>!state[id]);
  const order=seededShuffle(cards,round,true);
  const columns=Math.min(3,Math.max(1,order.length));
  const rows=Math.ceil(order.length/columns);
@@ -70,11 +66,6 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
   if(locked)return;
   const value={...pos,round:nextRound,z:top,...(id.startsWith('a')?{text}: {})};
   submit({kind:'set',field:'answers',item:id,value},()=>setState(old=>({...old,[id]:value})));
- }
- function addCard(){
-  if(!draft.trim()||!newSlot||!canAdd)return;
-  const offset=(extras.length%6)*.05;
-  save(newSlot,{x:.35+offset,y:.35+offset},draft.trim());setDraft('');
  }
  const placed=order.map(({id,text,image},i)=>{
   const move=state[id],active=floating?.id===id;
@@ -103,17 +94,9 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  {block.instructions&&block.instructions!==block.content&&<FormattedText text={block.instructions} html={formatOf(block,'instructions',block.instructions)}/>}
  {block.content&&<FormattedText text={block.content} html={formatOf(block,'content',block.content)}/>}</div>
  <div className="ul-tools"><div className="ul-actions">
- {!locked&&<>
- <button type="button" aria-label={t('common.reset')} title={t('common.reset')} onClick={()=>save('shuffle',{x:0,y:0},undefined,crypto.randomUUID())}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/></svg></button>
- {canAdd&&<button type="button" title={t('board.new')} aria-label={t('board.new')} aria-expanded={adding} onClick={()=>setAdding(!adding)}><ToolIcon kind="material"/></button>}
- </>}
+ {!locked&&<button type="button" aria-label={t('common.reset')} title={t('common.reset')} onClick={()=>save('shuffle',{x:0,y:0},undefined,crypto.randomUUID())}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/></svg></button>}
  {document.fullscreenEnabled&&<button type="button" title={expand} aria-label={expand} onClick={()=>full?document.exitFullscreen():panel.current?.requestFullscreen()}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>}
  </div></div></div>
- {canAdd&&adding&&<div className="mb-gallery-toolbar pp-board-add">
- <input autoFocus aria-label={t('board.new')} placeholder={t('board.new')} maxLength={300} value={draft} onChange={e=>setDraft(e.target.value)}
- onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();addCard();}}}/>
- <button type="button" disabled={!draft.trim()||!newSlot} onClick={addCard}>+ {t('board.add')}</button>
- </div>}
  <div className="pp-board-scroll" data-photo={ratio?true:undefined}>
  <div ref={board} className="pp-board" data-pattern={block.boardBackground&&images.length?'plain':block.boardPattern||'dots'} role="group" aria-label={t('board.title')} style={{minHeight:layout.height,minWidth:columns*166,...(ratio?{aspectRatio:String(ratio),width:`min(100%, ${ratio*(full?91:76)}dvh)`,height:'auto',flex:'none',marginInline:'auto'}:{})}}>
  {background&&<Picture key={background.id} image={background} scope={scope} onRatio={ratio=>setLoaded({id:background.id,ratio})}/>}

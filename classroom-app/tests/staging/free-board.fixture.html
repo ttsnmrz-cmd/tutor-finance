@@ -25,7 +25,7 @@ if(ratio>0){
 function Fixture(){
  const [material,onChange]=useState(block);
  const [values,set]=useState({});
- const context={liveLesson:location.search.includes('live'),enabled:true,values,readOnly:location.search.includes('locked'),submitIntent:({block,field,item,value})=>{
+ const context={student:location.search.includes('student'),liveLesson:location.search.includes('live'),enabled:true,values,readOnly:location.search.includes('locked'),submitIntent:({block,field,item,value})=>{
   const key=block+':'+field;
   set(old=>({...old,[key]:{...old[key],[item]:value}}));
  }};
