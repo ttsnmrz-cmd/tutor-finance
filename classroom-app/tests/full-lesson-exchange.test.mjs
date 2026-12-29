@@ -710,3 +710,25 @@ test('interrupted Markdown dialogues retain list starts and typed answers after 
   assert.deepEqual(result.items,items);
  }
 });
+
+test('numbered contrast pairs keep periods and the following discussion list on reimport',()=>{
+ const {plan}=parseExchange(raw);
+ const block={...plan.blocks[0],type:'text',items:[],content:'3. A. It rained.\nB. It was raining.\n4. A. It stopped.\nB. It has stopped.\n**Discuss**\n1. When?\n2. Why?'};
+ delete block.editorFormatting;
+ const saved=appendExercises(plan,plan.stages[0].id,[block]);
+ const reopened=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:saved})).plan;
+ for(const lesson of [saved,reopened]){
+  const html=lesson.blocks.at(-1).editorFormatting.content.html;
+  assert.ok(html.includes('<ol start="3"><li>A. It rained.<br>B. It was raining.</li></ol>'),html);
+  assert.ok(html.includes('<ol start="4"><li>A. It stopped.<br>B. It has stopped.</li></ol>'),html);
+  assert.ok(html.includes('<ol><li>When?</li><li>Why?</li></ol>'),html);
+ }
+});
+
+test('three lettered options are not grouped as an A/B pair',()=>{
+ const {plan}=parseExchange(raw);
+ const block={...plan.blocks[0],type:'text',items:[],content:'1. A. Red\nB. Green\nC. Blue'};
+ delete block.editorFormatting;
+ const result=appendExercises(plan,plan.stages[0].id,[block]).blocks.at(-1);
+ assert.equal(result.editorFormatting.content.html,'<ol><li>A. Red</li></ol><br>B. Green<br>C. Blue');
+});
