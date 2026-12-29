@@ -63,7 +63,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
   if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
-  for(const key of ['hiddenFromStudent','reserveForLesson','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
+  for(const key of ['hiddenFromStudent','reserveForLesson','joinPrevious','freeOrdering','freeBoard','boardBackground','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
   if(block.spotDifferences!==undefined&&typeof block.spotDifferences!=='boolean')throw Error(path+': invalid spotDifferences');
   if(block.spotDifferences===true){

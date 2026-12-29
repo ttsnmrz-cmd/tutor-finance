@@ -2,6 +2,13 @@
   // BEGIN GENERATED SHARED MESSAGES
   const sharedMessages = {
     "en": {
+      "board.title": "Free Board",
+      "board.lines": "One card per line",
+      "board.background": "Use first image as background",
+      "board.shuffle": "Shuffle",
+      "board.new": "New card",
+      "board.add": "Add",
+      "board.hint": "Drag a card or move it with arrow keys",
       "cover.title": "Lesson cover",
       "cover.intro": "Introduction",
       "cover.goals": "What will I be able to do after the lesson?",
@@ -1768,6 +1775,13 @@
       "onboarding.continue": "Continue to import"
     },
     "ru": {
+      "board.title": "Свободная доска",
+      "board.lines": "Одна карточка на строку",
+      "board.background": "Первое изображение — фон доски",
+      "board.shuffle": "Перемешать",
+      "board.new": "Новая карточка",
+      "board.add": "Добавить",
+      "board.hint": "Перетащите карточку или переместите стрелками",
       "cover.title": "Обложка урока",
       "cover.intro": "Вступление",
       "cover.goals": "Что я смогу сделать после урока?",
@@ -3534,6 +3548,13 @@
       "onboarding.continue": "Перейти к импорту"
     },
     "pl": {
+      "board.title": "Swobodna tablica",
+      "board.lines": "Jedna karta w wierszu",
+      "board.background": "Pierwszy obraz jako tło",
+      "board.shuffle": "Wymieszaj",
+      "board.new": "Nowa karta",
+      "board.add": "Dodaj",
+      "board.hint": "Przeciągnij kartę lub użyj strzałek",
       "cover.title": "Okładka lekcji",
       "cover.intro": "Wprowadzenie",
       "cover.goals": "Co będę umieć zrobić po lekcji?",

@@ -7,6 +7,7 @@ import type {BuilderExerciseType} from './choiceData';
 export const gameTypes:readonly BuilderExerciseType[]=['game','word_puzzle','spot'];
 const paths:Record<BuilderExerciseType|'group',string>={
  group:'M8 5h8q4 0 5 6l1 6q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-6 5-6z M6 10h4M8 8v4 M15 11h.2M18 9h.2',
+ free_board:'M3 4h8v6H3z M13 13h8v7h-8z M15 3h6v6h-6z M3 14h6v6H3z',
  spot:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3 M5 12q7-10 14 0-7 10-14 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
 
  word_puzzle:'M9 4H5v5a2.5 2.5 0 1 0 0 5v5h5a2.5 2.5 0 1 0 5 0h4v-5a2.5 2.5 0 1 1 0-5V4h-5a2.5 2.5 0 1 0-5 0z',

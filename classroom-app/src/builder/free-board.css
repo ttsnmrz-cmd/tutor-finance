@@ -1,0 +1,9 @@
+.pp-board-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pp-board-tools input{min-width:0;max-width:100%}
+.pp-board{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;background:var(--surface-alt,rgba(128,128,128,.09));height:55vh}
+.pp-board>img{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.pp-board>button{position:absolute;display:block;touch-action:none;user-select:none;cursor:grab;max-width:min(44%,15em);max-height:95%;overflow:auto;white-space:normal;overflow-wrap:anywhere;font:inherit;line-height:1.35;border:1px solid var(--border);border-radius:12px;background:var(--card,#fff);color:var(--ink);padding:10px 14px;box-shadow:var(--shadow)}
+.pp-board>button:active{cursor:grabbing}
+.pp-board>button:disabled{opacity:1;cursor:default}
+.pp-board>button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.pp-board>button img{display:block;width:130px;max-width:100%;height:95px;object-fit:contain;pointer-events:none}

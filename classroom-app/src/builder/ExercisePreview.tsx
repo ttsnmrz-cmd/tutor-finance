@@ -19,6 +19,7 @@ import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,MA
 import {MediaPreview} from './MediaExercise';
 import {OrderingPreview} from './OrderingExercise';
 import {ImageGapPreview,ImageLabelingPreview} from './ImageLabelingExercise';
+import {FreeBoard} from './FreeBoard';
 import {GalleryPreview} from './GalleryExercise';
 import {LettersPreview} from './LettersExercise';
 import {LessonPuzzlePreview} from './LessonPuzzlePreview';
@@ -113,6 +114,7 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  if(isVocabularyList(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<VocabularyListPreview key={block.id} block={block} showTitle={false}/></>;
  if(isImageGap(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageGapPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
  if(isImageLabeling(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageLabelingPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
+ if(isGallery(block)&&block.freeBoard)return <FreeBoard key={block.id} block={block} scope={assetScope}/>;
  if(isGallery(block))return <GalleryPreview key={block.id} block={block} scope={assetScope}/>;
  if(isLessonPuzzle(block))return <LessonPuzzlePreview key={block.id} block={block}/>;
  if(isTypedGap(block))return <TypedGapPreview key={block.id} block={block} teacherHints={teacherHints}/>;

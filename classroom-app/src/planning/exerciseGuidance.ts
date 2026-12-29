@@ -5,6 +5,7 @@ type Pair=readonly [string,string,string];
 type ExerciseGuide={aim:Pair;when:Pair;example:string};
 const guide=(aim:Pair,when:Pair,example:string):ExerciseGuide=>({aim,when,example});
 export const exerciseGuidance:Record<BuilderExerciseType,ExerciseGuide>={
+ free_board:guide(['Arrange cards together.','Расставить карточки вместе.','Wspólne układanie kart.'],['Rebuild a dialogue or group words.','Собрать диалог или сгруппировать слова.','Ułóż dialog lub pogrupuj słowa.'],'Hello! → Hi!'),
  spot:guide(['Compare two pictures and describe differences.','Сравнить две картинки и описать отличия.','Porównanie dwóch obrazków i opis różnic.'],['Mark differences and discuss them by number.','Отмечайте отличия и обсуждайте их по номерам.','Zaznacz różnice i omów je według numerów.'],'Find and describe three differences between A and B.'),
  word_puzzle:guide(['Recall spelling from picture clues.','Вспомнить написание слова по картинке.','Przypomnienie pisowni słowa na podstawie obrazka.'],['Review vocabulary with missing letters or a rebus.','Повторить лексику с пропусками букв или ребусами.','Powtórka słownictwa z brakującymi literami lub rebusem.'],'🤖 r_b_t'),
  game:guide(['Recall vocabulary through interactive play.','Повторение лексики в интерактивной игре.','Utrwalanie słownictwa podczas interaktywnej gry.'],['Use as a planned warm-up or review activity.','Для запланированной разминки или повторения.','Na zaplanowaną rozgrzewkę lub powtórzenie.'],'Bingo: listen and mark the matching words.'),

@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Free Board</title><div id="target"></div><script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {FreeBoard} from '../../src/builder/FreeBoard.tsx';
+import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
+import {addExercise} from '../../src/builder/commands.ts';
+import {builderType} from '../../src/builder/choiceData.ts';
+import {GalleryEditor} from '../../src/builder/GalleryExercise.tsx';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+const {block}=addExercise({blocks:[],stages:[{id:'s'}]},'s','free_board','Board');
+if(builderType(block)!=='free_board')throw Error('wrong exercise type');
+function Fixture(){
+ const [material,onChange]=useState(block);
+ const [values,set]=useState({});
+ const context={enabled:true,values,readOnly:location.search.includes('locked'),submitIntent:({block,field,item,value})=>{
+  const key=block+':'+field;
+  set(old=>({...old,[key]:{...old[key],[item]:value}}));
+ }};
+ return React.createElement(LiveAnswerContext.Provider,{value:context},
+ React.createElement('section',{className:'mb-builder'},
+ React.createElement(GalleryEditor,{block:material,scope:'preview',onChange}),
+ React.createElement(FreeBoard,{block:material,scope:'preview'}),
+ React.createElement('output',null,JSON.stringify(values))));
+}
+createRoot(document.querySelector('#target')).render(React.createElement(Fixture));
+</script></html>

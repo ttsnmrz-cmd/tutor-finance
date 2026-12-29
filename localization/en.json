@@ -1,4 +1,11 @@
 {
+  "board.title": "Free Board",
+  "board.lines": "One card per line",
+  "board.background": "Use first image as background",
+  "board.shuffle": "Shuffle",
+  "board.new": "New card",
+  "board.add": "Add",
+  "board.hint": "Drag a card or move it with arrow keys",
   "cover.title": "Lesson cover",
   "cover.intro": "Introduction",
   "cover.goals": "What will I be able to do after the lesson?",

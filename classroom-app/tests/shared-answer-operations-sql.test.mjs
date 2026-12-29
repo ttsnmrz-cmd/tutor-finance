@@ -100,6 +100,18 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  // database owner; the actual roles cannot call it until explicit activation.
  await db.exec(await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
  await db.exec(transportMigration);
+ const boardSQL=await readFile(new URL('../../legacy/supabase/drafts/20261229_free_board.sql',import.meta.url),'utf8');
+ await db.exec(boardSQL);
+ await db.exec(boardSQL);
+ const board={id:'board',type:'text',choiceMode:'gallery',freeBoard:true,items:[{prompt:'Hi'}]};
+ const boardMove={x:.25,y:.75,round:'board',z:1};
+ const validateBoard=(item,value,block=board)=>db.query('SELECT public.pp384_validate_intent($1,$2)',[block,{block:'board',field:'answers',kind:'set',item,value}]);
+ await validateBoard('t0',boardMove);
+ await validateBoard('a1',{...boardMove,text:'Hello'});
+ await validateBoard('shuffle',boardMove);
+ await assert.rejects(validateBoard('t1',boardMove));
+ await assert.rejects(validateBoard('t0',{...boardMove,x:2}));
+ await assert.rejects(validateBoard('t0',boardMove,{...board,freeBoard:false}));
  const imageGapMigration=await readFile(new URL('../../legacy/supabase/drafts/20261218_image_gap_typing.sql',import.meta.url),'utf8');
  const oldGap={id:'old',type:'text',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{id:'z',answer:'word'}]};
  const validateGap=change=>db.query('SELECT public.pp384_validate_intent($1,$2)',[oldGap,{block:'old',kind:'set',field:'imageGapAnswers',item:'z',value:'word',...change}]);

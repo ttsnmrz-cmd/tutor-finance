@@ -1,4 +1,11 @@
 {
+  "board.title": "Swobodna tablica",
+  "board.lines": "Jedna karta w wierszu",
+  "board.background": "Pierwszy obraz jako tło",
+  "board.shuffle": "Wymieszaj",
+  "board.new": "Nowa karta",
+  "board.add": "Dodaj",
+  "board.hint": "Przeciągnij kartę lub użyj strzałek",
   "cover.title": "Okładka lekcji",
   "cover.intro": "Wprowadzenie",
   "cover.goals": "Co będę umieć zrobić po lekcji?",
