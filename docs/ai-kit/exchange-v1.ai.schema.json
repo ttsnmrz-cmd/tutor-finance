@@ -1247,7 +1247,21 @@
       "description": "Student-facing slide 0. No markup, lesson metadata, notes, keys, personal data or exercise fields.",
       "minProperties": 1,
       "additionalProperties": false,
+      "dependentRequired": {"goalIcons": ["goals"]},
       "properties": {
+        "phrases": {
+          "type": "array", "minItems": 1, "maxItems": 3,
+          "items": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "\\S"}
+        },
+        "goalIcons": {
+          "description": "One icon per goal in the same order.",
+          "type": "array", "minItems": 1, "maxItems": 4,
+          "items": {"enum": ["auto", "none", "chat", "swap", "pin", "book", "target", "headphones", "pencil", "clock", "star", "heart", "globe", "camera", "music", "check", "eye", "flag", "play", "lightbulb", "calendar", "person"]}
+        },
+        "highlight": {
+          "description": "Exact case-sensitive fragment of the lesson title.",
+          "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S"
+        },
         "intro": {
           "type": "string",
           "minLength": 1,
