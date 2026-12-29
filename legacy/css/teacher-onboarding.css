@@ -1,0 +1,91 @@
+/* Teacher welcome and import guide. Keep the document fixed behind the dialog. */
+html:has(dialog.pp-onboard[open]),body:has(dialog.pp-onboard[open]){overflow:hidden}
+dialog.pp-onboard {
+  --tour-line:var(--border-color,#e5dfeb);
+  --tour-soft:var(--accent-soft,#f1ebfa);
+  --tour-accent:#4e2a84;
+  --tour-muted:var(--muted-color,#615d71);
+  margin:auto; padding:18px 24px 12px; width:min(940px,96vw); max-width:96vw;
+  max-height:calc(100dvh - 24px); box-sizing:border-box; overflow:hidden;
+  color:var(--text-color,#1f242d); background:var(--card-bg,#fff);
+  font:16px/1.38 var(--pp-ui-font); border:1px solid var(--tour-line);
+  border-radius:var(--pp-ui-radius-panel,24px);
+}
+html[data-theme=dark] dialog.pp-onboard {
+  --tour-line:var(--border-color,#49455e); --tour-soft:var(--accent-soft,#37304c);
+  --tour-muted:#c8c3d6; --tour-accent:#dcc4ff; background:var(--card-bg,#23212f);
+}
+dialog.pp-onboard[open]{display:flex;flex-direction:column}
+dialog.pp-onboard::backdrop{background:rgb(23 19 39 / 46%)}
+.pp-onboard :is(.top,.bottom,.actions,.methods),#pp-tour-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-onboard .top{justify-content:space-between;flex:none;flex-wrap:nowrap}
+.pp-onboard .bottom{justify-content:flex-end;flex:none;margin-top:8px}
+.pp-onboard h2,.pp-onboard h3{line-height:1.2;font-size:25px;font-weight:700;margin:0}
+.pp-onboard h3{font-size:22px;margin-bottom:16px}
+.pp-onboard p{color:var(--tour-muted);margin:4px 0 10px}
+.pp-onboard hr{margin:18px 0;border:0;border-top:1px solid var(--tour-line)}
+.pp-onboard button,#pp-tour-links button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:8px 14px;border:1px solid transparent;
+  background:transparent;color:inherit;font:600 16px/1.2 var(--pp-ui-font);
+  border-radius:var(--pp-ui-radius-control,12px);cursor:pointer;max-width:100%;
+}
+#pp-tour-links{margin-top:10px}
+.pp-onboard .dismiss{font-size:22px;padding:4px 10px}
+.pp-onboard button:hover,.pp-onboard [aria-pressed=true],.pp-onboard .examples button,#pp-tour-links button{
+  background:var(--tour-soft,var(--accent-soft));color:var(--tour-accent,var(--text-color));
+}
+.pp-onboard .outline,.pp-onboard .methods button{border-color:var(--tour-line)}
+.pp-onboard button.action{background:#4e2a84;color:white}
+.pp-onboard button.action:hover{background:#3e216a}
+.pp-onboard button.action:active{background:#311952}
+.pp-onboard button:disabled{opacity:.55;cursor:wait}
+.pp-onboard button.route{width:176px}
+.pp-onboard :focus-visible,#pp-tour-links button:focus-visible{outline:2px solid var(--pp-ui-focus,#a98fc5);outline-offset:-2px}
+.pp-onboard .tour,.pp-onboard .steps{
+  display:grid;grid-template-columns:minmax(210px,30%) minmax(0,1fr);
+  margin-top:10px;border-block:1px solid var(--tour-line);
+  overflow:auto;overscroll-behavior:contain;min-height:0;
+  scrollbar-width:thin;scrollbar-color:var(--pp-ui-focus,#a98fc5) transparent;
+}
+.pp-onboard .rail{padding:16px 18px 14px 0;border-right:1px solid var(--tour-line)}
+.pp-onboard .rail button.tab{width:100%;margin-bottom:8px;justify-content:flex-start;padding:10px}
+.pp-onboard .tab svg{width:34px;height:34px;flex:none}
+.pp-onboard .panel{min-width:0;padding:18px 0 18px 24px}
+.pp-onboard .methods button,.pp-onboard .examples button{font-size:14px;min-height:32px;padding:6px 10px;border-radius:9px}
+.pp-onboard .examples button{margin:0 6px 6px 0}
+.pp-onboard .examples button:hover,#pp-tour-links button:hover{text-decoration:underline}
+.pp-onboard .examples{font-size:15px}
+.pp-onboard .explain{margin:10px 0 12px;padding-left:12px;border-left:3px solid var(--pp-ui-focus,#a98fc5);color:var(--tour-accent);font-size:15px}
+.pp-onboard .shot{overflow:hidden;border:1px solid var(--tour-line);border-radius:10px;margin:10px 0;aspect-ratio:1000/314}
+.pp-onboard .shot img{display:block;width:138.7%;max-width:none;margin:-15.5% 0 0 -.6%}
+.pp-onboard .rail .shot{aspect-ratio:1.82;margin:18px 0 12px}
+.pp-onboard .rail .shot img{width:200%;margin:-22% 0 0 -1%}
+.pp-onboard .shot.toolbar{width:220px;max-width:100%;aspect-ratio:382/95}
+.pp-onboard .toolbar img{width:100%;margin:-10% 0 0}
+.pp-onboard .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 30px;padding:16px 2px}
+.pp-onboard summary{cursor:pointer;color:var(--tour-accent);font-weight:600;list-style:revert}
+.pp-onboard small{display:block;margin-top:6px}
+.pp-onboard .scene,.pp-onboard details p{background:var(--tour-soft);padding:16px;border-radius:16px;margin:12px 0}
+.pp-onboard .scene div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 0}
+@media(min-width:761px) and (max-height:680px){
+  dialog.pp-onboard{padding:10px 18px 6px;font-size:15px}
+  .pp-onboard :is(.panel,.rail,.steps){padding-block:10px}
+  .pp-onboard .rail button.tab{margin:0;padding:6px}
+  .pp-onboard :is(h3,p,.explain,.rail .shot,hr){margin-block:4px 7px}
+  .pp-onboard .steps{gap:8px 20px}
+  .pp-onboard .steps .builder{aspect-ratio:4}
+  .pp-onboard .examples{font-size:14px}
+}
+@media(max-width:760px){
+  dialog.pp-onboard{padding:12px 16px}
+  .pp-onboard h2{font-size:20px}
+  .pp-onboard .tour{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .pp-onboard .rail{display:contents}
+  .pp-onboard .rail button.tab{flex-direction:column;gap:4px;padding:6px 1px;font-size:13px;margin:0}
+  .pp-onboard .panel,.pp-onboard .examples{grid-column:1/-1}
+  .pp-onboard .panel{padding:10px 0}
+  .pp-onboard .examples{order:2}
+  .pp-onboard .rail .shot{aspect-ratio:4}
+  .pp-onboard .steps{grid-template-columns:1fr;gap:14px}
+}

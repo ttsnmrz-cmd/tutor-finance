@@ -62,6 +62,7 @@ const supabaseClient = createClient(
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'||(window.currentUser&&session?.user?.id!==window.currentUser.id)){
+    window.ppOnboarding?.reset();
     window.ppTeacherIntro?.close();
     document.getElementById('tab-settings')?.dispatchEvent(new Event('pp-account-reset'));
   }
@@ -896,6 +897,7 @@ function setupTeacherSettings(){
 }
 const openTeacherSettings=setupTeacherSettings();
 function switchTab(t,options={}){
+  if(t!=='materials')window.ppOnboarding?.cancelNavigation();
   if(t==='materials' && options.history!==false && !document.getElementById('tab-materials')?.classList.contains('hidden')){
     if(!window.dispatchEvent(new Event('profiprofit:return-material-library',{cancelable:true})))return;
   }
@@ -2192,6 +2194,7 @@ async function loginTeacher(){
     renderDay();
     renderStudents();
     openHomeworkLink();
+    window.ppOnboarding?.firstVisit(!students.length && !lessons.length && !groups.length && !payments.length);
     }finally{release();}
 
   }catch(e){
@@ -3914,7 +3917,7 @@ async function initApp(){
 
     if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(!session){
-      window.currentUser=null;window.ppTeacherRules?.reset();
+      window.ppOnboarding?.reset();window.currentUser=null;window.ppTeacherRules?.reset();
       resetIntegratedMaterials();
       showTeacherLanding();
       return;
@@ -3975,6 +3978,7 @@ async function initApp(){
     renderStudents();
     if(initialTab!=='materials')await switchTab(getTabFromPath(),{replace:true});
     openHomeworkLink();
+    window.ppOnboarding?.firstVisit(!students.length && !lessons.length && !groups.length && !payments.length);
 
   }catch(e){
 
@@ -4271,6 +4275,7 @@ if(document.readyState === 'loading'){
 
 
 function openHelp(){
+  window.ppOnboarding?.help();
   document.getElementById('profile-menu')?.classList.add('hidden');
   document.getElementById('profile-menu-button')?.setAttribute('aria-expanded','false');
   const modal=document.getElementById('help-modal');
