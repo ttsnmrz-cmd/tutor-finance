@@ -49,19 +49,19 @@ export function Review({user,rows,change,record,finish}:{user:string;rows:Row[];
   change(next);
  }
  return <div className="dc-main">
-  <fieldset disabled={busy||!!saved}>
+  <fieldset className="dc-review-selection" disabled={busy||!!saved}>
    <label>{t('diagnostic.title')}<input autoFocus maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label>
    {rows.map((r,i)=><div key={r.id}><div className="dc-line">
-    <button className="dc-row" title={r.source} aria-expanded={preview?.id===r.id} onClick={()=>view(r)}><span>{i+1}. {r.title}</span></button>
+    <button className="dc-row" title={r.title+' · '+r.source} aria-expanded={preview?.id===r.id} onClick={()=>view(r)}><span>{i+1}. {r.title}</span></button>
     <button aria-label={t('diagnostic.catalog.up')} disabled={!i} onClick={()=>swap(i,i-1)}>↑</button>
     <button aria-label={t('structure.moveDown')} disabled={i===rows.length-1} onClick={()=>swap(i,i+1)}>↓</button>
     <button aria-label={t('diagnostic.remove')} onClick={()=>change(rows.filter(row=>row!==r))}>×</button>
    </div>
-   {preview?.id===r.id&&<div className="pp-student-tests">
-    <small>{r.source}</small>
+   {preview?.id===r.id&&<div className="pp-diagnostic-teacher-preview dc-review-preview"><div className="pp-student-tests">
+    <small className="dc-review-source">{r.source}</small>
     {preview.exercise?<div className="pp-tests-body" inert><DiagnosticExerciseView exercise={preview.exercise} inert valueFor={()=>''} onChange={()=>{}}/></div>
-     :<p>{t(preview.failed?'diagnostic.studentFailed':'common.loading')}</p>}
-   </div>}
+     :<p className="pp-tests-body">{t(preview.failed?'diagnostic.studentFailed':'common.loading')}</p>}
+   </div></div>}
    </div>)}
   </fieldset>
   {saved&&<p>{t('diagnostic.saved')}</p>}

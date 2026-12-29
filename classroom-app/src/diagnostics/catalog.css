@@ -41,6 +41,13 @@
  inline-size:20px;block-size:20px;aspect-ratio:1;flex:none
 }
 [data-classroom-root] .dc-library.dc-review{grid-template-columns:minmax(0,1fr)}
+/* The review has a nested grid. Do not let a long topic label size its tracks. */
+[data-classroom-root] .dc-review,
+[data-classroom-root] .dc-review :is(.dc-main,.dc-review-selection){min-inline-size:0;grid-template-columns:minmax(0,1fr)}
+[data-classroom-root] .dc-review .dc-line>button:not(.dc-row){flex:none;min-inline-size:32px;justify-content:center}
+[data-classroom-root] .dc-review-preview{margin-block:4px 8px;overflow-wrap:anywhere}
+[data-classroom-root] .dc-review-preview .dc-review-source{display:block;padding:12px 16px 0;color:var(--text-secondary)}
+
 [data-classroom-root] .dc-line{display:flex;align-items:center;min-width:0;gap:4px}
 [data-classroom-root] .dc-library .dc-line button{
  background:transparent;border:0;min-width:0;min-height:36px;padding:4px;gap:6px;font-weight:400

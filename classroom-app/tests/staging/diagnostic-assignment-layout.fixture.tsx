@@ -1,0 +1,66 @@
+import {createRoot} from 'react-dom/client';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {DiagnosticMaterials} from '../../src/diagnostics/DiagnosticMaterials';
+import {LibraryContext} from '../../src/materials/LibraryTree';
+import {setLanguage} from '../../src/i18n';
+import {setProfiProfitSupabase} from '../../src/supabase';
+import example from '../fixtures/diagnostics/english.json';
+import '../../src/materials/library-tools.css';
+import '../../../legacy/css/design-system.css';
+
+const topics=Array.from({length:20},(_,index)=>({...example.test.topics[0],id:'topic-'+index,number:String(index+1),title:'Grammar topic '+(index+1)+' with a deliberately long description'}));
+const inline={id:'inline',number:'1',prompt:'Choose the correct option.',topicIds:topics.map(topic=>topic.id),units:[{
+ id:'inline-1',number:'1a',prompt:'If I __ sooner, I could finish today.',kind:'inline-choice',
+ options:['start','started','had started','would start'].map(label=>({id:label,label})),key:{provenance:'teacher-verified',accepted:['started']}
+}]};
+const source={...example,test:{...example.test,topics,exercises:[inline,{...inline,id:'second',number:'2'}]}};
+const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'sample-student',name:'Synthetic student'}],error:null})};
+setProfiProfitSupabase({
+ from:(table:string)=>{if(table!=='students')throw Error('Unexpected table');return students;},
+ rpc:async(name:string,args:{p_action:string;p_id:string;p_payload:unknown})=>{
+  if(name==='diagnostic_catalog')return {data:{materials:[{id:'sample-test',...source.test}],nodes:[],editable:true},error:null};
+  if(name==='diagnostic_teacher'&&args.p_action==='get')return {data:{id:'sample-test',revision:1,package:source},error:null};
+  throw Error('Fixture is read-only: '+name+' '+args.p_action);
+ },
+} as unknown as SupabaseClient);
+
+const query=new URLSearchParams(location.search);
+const lang=query.get('lang');
+if(lang==='ru'||lang==='pl')setLanguage(lang);else setLanguage('en');
+document.documentElement.dataset.theme=query.get('theme')==='dark'?'dark':'light';
+const host=document.querySelector<HTMLElement>('#root')!;
+const layout=document.createElement('div'),tree=document.createElement('aside'),content=document.createElement('section');
+layout.className='ul-layout';layout.style.setProperty('--tree-width','250px');
+tree.className='ul-tree';content.className='ul-content';layout.append(tree,content);host.append(layout);
+createRoot(content).render(<LibraryContext.Provider value={{expanded:[],toggle:()=>{},reveal:()=>{},slot:tree}}>
+ <DiagnosticMaterials user="sample-teacher"/>
+</LibraryContext.Provider>);
+
+if(query.has('verify')){
+ const result=document.createElement('output');result.id='result';result.textContent='PENDING';host.after(result);
+ const ready=async <T,>(read:()=>T|null):Promise<T>=>{
+  for(let tries=0;tries<120;tries++){
+   const value=read();if(value)return value;
+   await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  throw Error('Timed out waiting for assignment UI');
+ };
+ const find=(selector:string)=>host.querySelector<HTMLButtonElement>(selector);
+ const reviewFits=()=>{
+  const review=host.querySelector('.dc-review')!;
+  const right=review.getBoundingClientRect().right;
+  return document.documentElement.scrollWidth<=innerWidth+1&&
+   Array.from(review.querySelectorAll('.dc-line>button')).every(control=>control.getBoundingClientRect().right<=right+1);
+ };
+ void (async()=>{
+  (await ready(()=>find('.ul-tools button.dc-primary'))).click();
+  (await ready(()=>find('.dc-list .dc-row'))).click();
+  (await ready(()=>find('.dc-bar .dc-primary:not(:disabled)'))).click();
+  const row=await ready(()=>find('.dc-review .dc-row'));
+  if(!reviewFits())throw Error('Long title pushes the review controls outside the viewport');
+  row.click();
+  const option=await ready(()=>find('.dc-review .pp-tests-inline-choice .mb-inline-answer-option'));
+  if(!reviewFits()||getComputedStyle(option).display!=='inline-block')throw Error('Expanded inline choices overflow or stack independently');
+  result.textContent='PASS diagnostic assignment layout';
+ })().catch(error=>{result.textContent='FAIL '+error.message;});
+}
