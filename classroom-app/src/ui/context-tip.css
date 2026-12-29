@@ -13,4 +13,13 @@
  flex:none; padding:0; min-width:28px; min-height:28px; font-size:18px; line-height:1;
 }
 .pp-context-tip button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
-.pp-context-tip .pp-context-tour-next { padding:4px 1px 0; text-decoration:underline; font-weight:700; }
+.pp-context-tip .pp-context-tour-next {
+ margin-top:6px; min-height:32px; padding:4px 10px;
+ border:1px solid var(--pp-tooltip-ink); border-radius:6px;
+ color:var(--pp-tooltip-bg); background:var(--pp-tooltip-ink);
+ font-weight:700;
+}
+.pp-context-tip .pp-context-tour-next:hover {
+ color:var(--pp-tooltip-ink); background:var(--pp-tooltip-bg);
+}
+.pp-context-tip .pp-context-tour-next:focus-visible { outline-color:var(--pp-tooltip-ink); }
