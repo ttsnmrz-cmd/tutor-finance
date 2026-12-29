@@ -1766,5 +1766,7 @@
   "onboarding.contextTip": "Wskazówka",
   "onboarding.demoIntro": "Zobacz gotową lekcję: od okładki po interaktywne ćwiczenia.",
   "onboarding.demoPreview": "Zobacz lekcję demo",
-  "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia."
+  "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia.",
+  "onboarding.demoPrompts": "Zwroty: gotowe wypowiedzi na lekcję.",
+  "onboarding.demoHints": "Żarówka: podpowiedzi do odpowiedzi."
 }

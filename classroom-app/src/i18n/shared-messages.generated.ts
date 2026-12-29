@@ -1768,7 +1768,9 @@ export const sharedMessages = {
     "onboarding.contextTip": "Tip",
     "onboarding.demoIntro": "Explore a ready-made lesson, from its cover to interactive exercises.",
     "onboarding.demoPreview": "Preview demo lesson",
-    "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise."
+    "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise.",
+    "onboarding.demoPrompts": "Prompts: ready-to-use classroom phrases.",
+    "onboarding.demoHints": "Light bulb: hints for the answers."
   },
   "ru": {
     "cover.title": "Обложка урока",
@@ -3538,7 +3540,9 @@ export const sharedMessages = {
     "onboarding.contextTip": "Подсказка",
     "onboarding.demoIntro": "Посмотрите готовый демоурок: от обложки до интерактивных упражнений.",
     "onboarding.demoPreview": "Посмотреть демоурок",
-    "onboarding.demoNavigation": "Листайте урок стрелками. Чтобы перейти сразу к нужному упражнению, нажмите на шкалу."
+    "onboarding.demoNavigation": "Листайте урок стрелками. Чтобы перейти сразу к нужному упражнению, нажмите на шкалу.",
+    "onboarding.demoPrompts": "Фразы: готовые реплики для урока.",
+    "onboarding.demoHints": "Лампочка: подсказки к ответам."
   },
   "pl": {
     "cover.title": "Okładka lekcji",
@@ -5308,7 +5312,9 @@ export const sharedMessages = {
     "onboarding.contextTip": "Wskazówka",
     "onboarding.demoIntro": "Zobacz gotową lekcję: od okładki po interaktywne ćwiczenia.",
     "onboarding.demoPreview": "Zobacz lekcję demo",
-    "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia."
+    "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia.",
+    "onboarding.demoPrompts": "Zwroty: gotowe wypowiedzi na lekcję.",
+    "onboarding.demoHints": "Żarówka: podpowiedzi do odpowiedzi."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

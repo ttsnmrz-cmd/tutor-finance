@@ -4,19 +4,19 @@ import {t} from '../i18n';
 import {classroomTooltipPosition} from './classroomTooltips';
 import './context-tip.css';
 
-export function ContextTip({children,onDismiss,anchor}:{children:ReactNode;onDismiss:()=>void;anchor:RefObject<HTMLElement|null>}){
+export function ContextTip({children,onDismiss,anchor,anchorSelector,preferBelow=false}:{children:ReactNode;onDismiss:()=>void;anchor:RefObject<HTMLElement|null>;anchorSelector?:string;preferBelow?:boolean}){
  const tip=useRef<HTMLElement>(null);
  const dismiss=useRef(onDismiss);
  dismiss.current=onDismiss;
  useLayoutEffect(()=>{
-  const panel=tip.current,node=anchor.current;
+  const panel=tip.current,node=anchorSelector?anchor.current?.querySelector(anchorSelector):anchor.current;
   if(!panel||!node)return;
   const place=()=>{
    const r=node.getBoundingClientRect();
    const visible=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
    panel.style.visibility=visible?'visible':'hidden';
    if(!visible)return;
-   const {side,left,top}=classroomTooltipPosition(r,panel.offsetWidth,panel.offsetHeight,innerWidth,innerHeight,false);
+   const {side,left,top}=classroomTooltipPosition(r,panel.offsetWidth,panel.offsetHeight,innerWidth,innerHeight,false,preferBelow);
    panel.dataset.side=side;
    panel.style.left=left+'px';
    panel.style.top=top+'px';
@@ -36,7 +36,7 @@ export function ContextTip({children,onDismiss,anchor}:{children:ReactNode;onDis
    window.removeEventListener('scroll',place,true);
    window.removeEventListener('keydown',key);
   };
- },[anchor]);
+ },[anchor,anchorSelector,preferBelow]);
  return createPortal(
   <aside ref={tip} className="pp-classroom-control-tooltip pp-context-tip" aria-label={t('onboarding.contextTip')}>
    <p>{children}</p>

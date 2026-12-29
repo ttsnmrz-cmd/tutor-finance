@@ -13,3 +13,5 @@
  flex:none; padding:0; min-width:28px; min-height:28px; font-size:18px; line-height:1;
 }
 .pp-context-tip button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.pp-context-tip-line { display:block; }
+.pp-context-tip-line + .pp-context-tip-line { margin-top:4px; }

@@ -1766,5 +1766,7 @@
   "onboarding.contextTip": "Tip",
   "onboarding.demoIntro": "Explore a ready-made lesson, from its cover to interactive exercises.",
   "onboarding.demoPreview": "Preview demo lesson",
-  "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise."
+  "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise.",
+  "onboarding.demoPrompts": "Prompts: ready-to-use classroom phrases.",
+  "onboarding.demoHints": "Light bulb: hints for the answers."
 }
