@@ -79,16 +79,21 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  const placed=order.map(({id,text,image},i)=>{
   const move=state[id],active=floating?.id===id;
   const pos=active?floating:move?.round===round?move:layout.positions[i]??{x:0,y:0};
-  return {id,text,image,move,active,pos};
+  const bounds=layout.positions[i];
+  return {id,text,image,move,active,pos,ax:pos.x*(bounds?.dx??1),ay:pos.y*(bounds?.dy??1)};
+
  });
- const sequence=boardOrder(placed.filter(c=>!c.id.startsWith('a')).map(c=>({id:c.id,x:c.pos.x,y:c.pos.y})),rows);
+ // Reading order compares actual top-left corners even when widths differ.
+ const spanY=Math.max(1,...layout.positions.map(p=>p.dy));
+ const sequence=boardOrder(placed.filter(c=>!c.id.startsWith('a')).map(c=>({id:c.id,x:c.ax,y:c.ay/spanY})),rows);
  const signature=JSON.stringify([round,sequence,placed.map(c=>c.move?.z)]);
  const show=block.boardCheck&&checked===signature&&!floating;
  const score=sequence.filter((id,i)=>cards[i].id===id).length;
  function point(e:React.PointerEvent<HTMLButtonElement>){
   const area=e.currentTarget.parentElement!.getBoundingClientRect(),d=drag.current!;
-  return {x:clamp((e.clientX-area.left-d.dx)/Math.max(1,area.width)),
-          y:clamp((e.clientY-area.top-d.dy)/Math.max(1,area.height))};
+  const rect=e.currentTarget.getBoundingClientRect();
+  return {x:clamp((e.clientX-area.left-d.dx)/Math.max(1,area.width-rect.width)),
+          y:clamp((e.clientY-area.top-d.dy)/Math.max(1,area.height-rect.height))};
  }
  const expand=full?t('board.collapse'):t('board.expand');
  return <div ref={panel} className="pp-board-panel">
@@ -112,15 +117,15 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  <div className="pp-board-scroll" data-photo={ratio?true:undefined}>
  <div ref={board} className="pp-board" data-pattern={block.boardBackground&&images.length?'plain':block.boardPattern||'dots'} role="group" aria-label={t('board.title')} style={{minHeight:layout.height,minWidth:columns*166,...(ratio?{aspectRatio:String(ratio),width:`min(100%, ${ratio*(full?91:76)}dvh)`,height:'auto',flex:'none',marginInline:'auto'}:{})}}>
  {background&&<Picture key={background.id} image={background} scope={scope} onRatio={ratio=>setLoaded({id:background.id,ratio})}/>}
- <div className="pp-board-anchors" style={{right:layout.right,bottom:layout.bottom}}>
- {placed.map(({id,text,image,move,active,pos})=>{
+ <div className="pp-board-anchors">
+ {placed.map(({id,text,image,move,active,pos,ax,ay})=>{
   const rank=sequence.indexOf(id);
   const speaker=/^([AB]):\s+/i.exec(text);
   const index=Number(id.slice(1));
   const tone=cardTone(text,index,image?.boardTone??(id.startsWith('t')?block.items[index]?.boardTone:undefined));
   return <button key={id} type="button" disabled={locked} title={t('board.hint')}
    data-tone={tone} data-result={show&&rank>=0?(cards[rank].id===id?'yes':'no'):undefined}
-   style={{left:clamp(pos.x)*100+'%',top:clamp(pos.y)*100+'%',zIndex:active?top:move?.z||0}}
+   style={{left:ax,top:ay,zIndex:active?top:move?.z||0}}
    onPointerDown={e=>{
     if(locked||drag.current||e.button!==0)return;
     const rect=e.currentTarget.getBoundingClientRect();

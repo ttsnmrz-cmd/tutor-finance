@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 
 type Size={width:number;height:number};
-const empty={height:400,right:24,bottom:24,positions:[] as {x:number;y:number}[]};
+const empty={height:400,positions:[] as {x:number;y:number;dx:number;dy:number}[]};
 
 // Leave space for the overhanging number (14 px) and up to 8 px
 // of vertical scatter on either side of a row.
@@ -26,9 +26,11 @@ export function boardLayout(width:number,height:number,sizes:Size[],columns:numb
   const slack=Math.max(0,cell-s.width-24);
   const left=cell*(i%columns)+(cell-s.width)/2+Math.sin(7*i+2)*Math.min(slack*.4,24);
   const y=offsets[row]+8+Math.cos(5*i+1)*8+free*(row+.5)/n;
-  return {x:Math.min(1,Math.max(0,left/span)),y:y/vertical};
+  // Normalize each anchor against its own travel, not the largest card.
+  const dx=Math.max(1,width-11-s.width),dy=Math.max(1,Math.max(needed,height)-11-s.height);
+  return {x:(13+Math.min(span,Math.max(0,left)))/dx,y:(9+y)/dy,dx,dy};
  });
- return {height:needed,right,bottom,positions};
+ return {height:needed,positions};
 }
 
 export function useBoardLayout(columns:number,layoutKey:string){
@@ -39,7 +41,8 @@ export function useBoardLayout(columns:number,layoutKey:string){
   if(!root)return;
   const cards=Array.from(root.querySelectorAll<HTMLButtonElement>('.pp-board-anchors > button'));
   const measure=()=>{
-   const next=boardLayout(root.clientWidth,root.clientHeight,cards.map(el=>({width:el.offsetWidth,height:el.offsetHeight})),columns);
+   const rect=root.getBoundingClientRect();
+   const next=boardLayout(rect.width,rect.height,cards.map(el=>el.getBoundingClientRect()),columns);
    setLayout(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
   };
   measure();

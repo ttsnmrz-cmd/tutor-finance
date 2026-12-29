@@ -79,3 +79,24 @@ with sync_playwright() as pw:
         assert abs(rect['width']/rect['height']-ratio)<.01
         assert page.locator('.pp-board-anchors button').first.evaluate("e=>getComputedStyle(e).fontSize")=='17px'
         print('Background OK',ratio)
+    # Each edge is reachable even with a wider, taller neighbour.
+    page.set_viewport_size({'width':1280,'height':1400})
+    for suffix in ['', '?ratio=1.5']:
+        page.goto('http://127.0.0.1:8778/tests/staging/free-board.fixture.html'+suffix)
+        page.locator('textarea').first.fill('Waterloo Bridge\nCovent Garden Market and the Royal Opera House in London\nHyde Park')
+        if suffix:
+            page.locator('[data-photo]').wait_for()
+        board=page.locator('.pp-board')
+        board.scroll_into_view_if_needed()
+        card=page.get_by_text('Waterloo Bridge',exact=True).locator('..')
+        for right,bottom in [(True,True),(False,True),(False,False),(True,False)]:
+            card.hover()
+            page.mouse.down()
+            bounds=board.bounding_box()
+            page.mouse.move(bounds['x']+(bounds['width'] if right else 0),bounds['y']+(bounds['height'] if bottom else 0))
+            page.mouse.up()
+            r=card.bounding_box()
+            badge=card.locator('.pp-board-number').bounding_box()
+            assert abs((r['x']+r['width']-bounds['width'] if right else badge['x'])-bounds['x'])<=1
+            assert abs((r['y']+r['height']-bounds['height'] if bottom else badge['y'])-bounds['y'])<=1
+        print('Four corners OK',suffix)

@@ -11,7 +11,7 @@
 .pp-board-scroll{overflow:auto;border:1px solid var(--line);border-radius:14px}
 .pp-board{position:relative;isolation:isolate;background:radial-gradient(var(--dots) 1px,transparent 1.25px) 7px 7px/19px 19px,color-mix(in srgb,var(--paper) 93%,#703bea);height:100%;container-type:inline-size}
 .pp-board>img{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.pp-board-anchors{position:absolute;top:20px;left:24px}
+.pp-board-anchors{position:absolute;inset:11px 0 0 11px}
 .pp-board .pp-board-anchors>button{--accent:var(--purple);--badge:#fff;--stroke:#a583d6;--tint:10%;position:absolute;display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab;width:max-content;max-width:min(36ch,calc((100cqw - 44px)/3 - 32px));min-width:100px;height:auto;max-height:none;min-height:40px;box-sizing:border-box;white-space:normal;overflow:visible;font:inherit;font-size:17px;font-weight:650;line-height:1.24;text-align:center;border:1.5px solid var(--stroke);border-radius:15px;background:color-mix(in srgb,var(--accent) var(--tint),var(--paper));color:inherit;padding:6px 14px;box-shadow:0 4px 9px #30204b1c}
 .pp-board .pp-board-anchors>button[data-tone=gold]{--badge:#282536}
 .pp-board-number{position:absolute;top:-12px;left:-12px;border-radius:24px;padding:0 5px;min-width:26px;height:26px;box-sizing:border-box;line-height:26px;background:var(--accent);color:var(--badge);font-size:15px;font-weight:800;box-shadow:0 2px 5px #30204b26}
