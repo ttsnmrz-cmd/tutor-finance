@@ -1,3 +1,4 @@
+import {beforeMaterialUpload} from '../ui/materialTips';
 import {isAuthRetryableFetchError} from '@supabase/supabase-js';
 import {MEDIA_MIME_TYPES as allowed,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
@@ -42,6 +43,7 @@ export async function validateMedia(file:File){if(!allowed.has(file.type))throw 
 type ImportUploadOptions={id:string;onTarget:(path:string)=>void};
 export async function uploadMedia(file:File,attempt?:ImportUploadOptions):Promise<MediaEntry>{
  await validateMedia(file);
+ await beforeMaterialUpload();
  let auth=await supabase.auth.getUser();
  if(isAuthRetryableFetchError(auth.error)){
   await new Promise(resolve=>setTimeout(resolve,300));

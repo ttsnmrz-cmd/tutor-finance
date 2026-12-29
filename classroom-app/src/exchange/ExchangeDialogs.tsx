@@ -1,3 +1,4 @@
+import {materialTips} from '../ui/materialTips';
 import {CoverSlide} from '../builder/LessonCover';
 import {mediaRequestAccept} from './model';
 import {importAudioLink,type MediaLink} from '../builder/mediaStorage';
@@ -76,7 +77,7 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
  const [error,setError]=useState<ImportFailure>();
  const [progress,setProgress]=useState('');
  const [report,setReport]=useState('');
- useEffect(()=>{dialog.current?.showModal();dialog.current?.querySelector('textarea')?.focus({preventScroll:true});},[]);
+ useEffect(()=>{dialog.current?.showModal();dialog.current?.querySelector('textarea')?.focus({preventScroll:true});void materialTips();},[]);
  const blocks=(value?.kind==='lesson'?value.plan.blocks:value?.blocks||[]) as ExchangeBlock[];
  const findAsset=useMemo(()=>{
   if(!value||kind!=='lesson'||!plan)return;
