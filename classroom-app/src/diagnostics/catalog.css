@@ -112,8 +112,8 @@
 }
 [data-classroom-root] .ul-node .dc-folder-rename svg{inline-size:16px;block-size:16px}
 @media(hover:hover) and (pointer:fine){
- [data-classroom-root] .ul-node .dc-folder-rename{opacity:0}
- [data-classroom-root] .ul-node .dc-folder-rename:is(:hover,:focus-visible){opacity:1}
+ [data-classroom-root] :is(.ul-node .dc-folder-rename,.dc-library .dc-line .dc-row-trash){opacity:0}
+ [data-classroom-root] :is(.ul-node .dc-folder-rename,.dc-library .dc-line .dc-row-trash):is(:hover,:focus-visible){opacity:1}
 }
 @media(pointer:coarse){
  [data-classroom-root] .ul-node .dc-folder-rename{inline-size:44px;block-size:44px}

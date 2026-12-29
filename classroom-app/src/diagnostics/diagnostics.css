@@ -173,7 +173,7 @@ html[data-theme] #teacher-app #native-student-detail .pp-progress-tab-row .nativ
 [data-classroom-root] .pp-diagnostic-teacher-preview{border:1px solid var(--border-color);border-radius:var(--pp-panel-radius,12px);min-width:0;background:var(--card-bg)}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-student-tests{max-height:none;display:block}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-tests-body{overflow:visible;padding:16px}
-[data-classroom-root] .pp-diagnostic-teacher-preview fieldset.pp-diagnostic-exercise-view{border:0;padding:0;gap:12px;min-width:0}
+[data-classroom-root] .pp-diagnostic-teacher-preview fieldset.pp-diagnostic-exercise-view{border:0;padding:0;gap:16px;min-width:0}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-tests-option{padding-block:3px}
 [data-classroom-root] .pp-diagnostic-teacher-preview textarea{border:1px solid var(--border-color);border-radius:8px;color:inherit;background:var(--card-bg);padding:8px;font:inherit}
 [data-classroom-root] .pp-diagnostic-selected-editor{border-top:1px solid var(--border-color);padding-block-start:12px}

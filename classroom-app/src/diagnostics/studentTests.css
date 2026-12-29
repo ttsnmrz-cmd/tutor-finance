@@ -131,7 +131,13 @@ html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-previe
 }
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta [role=status]{margin-inline-start:0}
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-step-nav{grid-area:3/1/4/-1}
-:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset{--pp-diagnostic-reading-size:clamp(17px,1.45vw,22px);font-size:var(--pp-diagnostic-reading-size)}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset{--pp-diagnostic-reading-size:var(--pp-diagnostic-preview-size,clamp(17px,1.45vw,22px));font-size:var(--pp-diagnostic-reading-size)}
+/* Keep the teacher's reference preview compact without changing learner typography. */
+.pp-diagnostic-teacher-preview{
+ --pp-diagnostic-preview-size:clamp(16px,1.25vw,18px);--pp-reading-line:1.6
+}
+.pp-diagnostic-teacher-preview .pp-tests-inline-choice .mb-inline-answer-option{margin-block:2px}
+.pp-diagnostic-teacher-preview .pp-tests-inline-choice .mb-inline-slash{margin-inline:2px}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset>legend{font-size:clamp(15px,1.2vw,18px);font-weight:600;line-height:1.25}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body :is(.pp-tests-instruction,.pp-tests-inline-gaps){font-size:var(--pp-diagnostic-reading-size);line-height:var(--pp-reading-line,1.5)}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body .pp-tests-number{font-weight:400;font-variant-numeric:tabular-nums}
