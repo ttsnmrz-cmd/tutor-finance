@@ -99,11 +99,11 @@ try{
  check(bars.length===2&&bars[0].matches(':first-child')&&bars[1].matches(':last-child'),'expected navigation above and below the exercise');
  const cover=await until(()=>document.querySelector('#activity .pp-cover[data-lesson-slide="0"]'));
  check(cover.querySelector('h2').textContent===plan.title&&!cover.querySelector('.pp-cover-hero strong'),'cover title or metadata');
- check(bars.every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&!bar.querySelector('[aria-current=step]')),'cover navigation controls missing');
+ check(bars.every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&bar.querySelector('.pp-cover-segment[aria-current=step]')&&!bar.querySelector('.mb-preview-progress [aria-current=step]')),'cover navigation controls missing');
  check(bars[0].querySelector('.mb-navigation-arrow').disabled,'cover previous must be disabled');
  bars[0].querySelectorAll('.mb-navigation-arrow')[1].click();
  await until(()=>!document.querySelector('#activity .pp-cover')&&document.querySelector('#activity [aria-current=step]'));
- check([...document.querySelectorAll('#activity>.mb-lesson-navigation')].every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&bar.querySelector('[aria-current=step]')),'navigation controls missing');
+ check([...document.querySelectorAll('#activity>.mb-lesson-navigation')].every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&bar.querySelector('.mb-preview-progress [aria-current=step]')&&!bar.querySelector('.pp-cover-segment[aria-current=step]')),'navigation controls missing');
  document.querySelector('#activity .mb-navigation-arrow').click();
  await until(()=>document.querySelector('#activity .pp-cover[data-lesson-slide="0"]'));
  document.querySelectorAll('#activity .mb-navigation-arrow')[1].click();
