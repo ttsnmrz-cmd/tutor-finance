@@ -1768,5 +1768,17 @@
   "onboarding.demoPreview": "Preview demo lesson",
   "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise.",
   "onboarding.demoPrompts": "Prompts: ready-to-use classroom phrases.",
-  "onboarding.demoHints": "Light bulb: hints for the answers."
+  "onboarding.demoHints": "Light bulb: hints for the answers.",
+  "onboarding.demoNext": "Next",
+  "onboarding.demoMenu": "Menu: go to another section.",
+  "onboarding.demoMaterials": "Materials: return to the lesson list.",
+  "onboarding.demoFollow": "Follow me: show the learner the same exercise in a live lesson.",
+  "onboarding.demoGames": "Games: open a short activity.",
+  "onboarding.demoTimer": "Timer: start or pause the clock.",
+  "onboarding.demoStart": "Start lesson: choose a lesson from your calendar.",
+  "onboarding.demoBuilder": "Builder: go back to editing the lesson.",
+  "onboarding.demoNotes": "Notes: open your teacher notes.",
+  "onboarding.demoText100": "100%: default text size.",
+  "onboarding.demoText120": "120%: increase the text size.",
+  "onboarding.demoText140": "140%: largest text size."
 }

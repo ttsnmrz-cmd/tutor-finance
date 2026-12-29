@@ -1768,5 +1768,17 @@
   "onboarding.demoPreview": "Посмотреть демоурок",
   "onboarding.demoNavigation": "Листайте урок стрелками. Чтобы перейти сразу к нужному упражнению, нажмите на шкалу.",
   "onboarding.demoPrompts": "Фразы: готовые реплики для урока.",
-  "onboarding.demoHints": "Лампочка: подсказки к ответам."
+  "onboarding.demoHints": "Лампочка: подсказки к ответам.",
+  "onboarding.demoNext": "Дальше",
+  "onboarding.demoMenu": "Меню: перейти в другой раздел.",
+  "onboarding.demoMaterials": "Материалы: вернуться к списку уроков.",
+  "onboarding.demoFollow": "За мной: на живом уроке ученик видит то же упражнение.",
+  "onboarding.demoGames": "Игры: открыть короткую активность.",
+  "onboarding.demoTimer": "Таймер: запустить или поставить на паузу отсчёт.",
+  "onboarding.demoStart": "Начать урок: выбрать занятие из календаря.",
+  "onboarding.demoBuilder": "Конструктор: вернуться к редактированию урока.",
+  "onboarding.demoNotes": "Заметки: открыть записи преподавателя.",
+  "onboarding.demoText100": "100%: обычный размер текста.",
+  "onboarding.demoText120": "120%: увеличить текст.",
+  "onboarding.demoText140": "140%: самый крупный текст."
 }

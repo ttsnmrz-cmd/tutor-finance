@@ -4,12 +4,12 @@ import {t} from '../i18n';
 import {classroomTooltipPosition} from './classroomTooltips';
 import './context-tip.css';
 
-export function ContextTip({children,onDismiss,anchor,anchorSelector,preferBelow=false}:{children:ReactNode;onDismiss:()=>void;anchor:RefObject<HTMLElement|null>;anchorSelector?:string;preferBelow?:boolean}){
+export function ContextTip({children,onDismiss,anchor,preferBelow=false,action}:{children:ReactNode;onDismiss:()=>void;anchor:RefObject<HTMLElement|null>;preferBelow?:boolean;action?:ReactNode}){
  const tip=useRef<HTMLElement>(null);
  const dismiss=useRef(onDismiss);
  dismiss.current=onDismiss;
  useLayoutEffect(()=>{
-  const panel=tip.current,node=anchorSelector?anchor.current?.querySelector(anchorSelector):anchor.current;
+  const panel=tip.current,node=anchor.current;
   if(!panel||!node)return;
   const place=()=>{
    const r=node.getBoundingClientRect();
@@ -36,10 +36,10 @@ export function ContextTip({children,onDismiss,anchor,anchorSelector,preferBelow
    window.removeEventListener('scroll',place,true);
    window.removeEventListener('keydown',key);
   };
- },[anchor,anchorSelector,preferBelow]);
+ },[anchor,preferBelow]);
  return createPortal(
   <aside ref={tip} className="pp-classroom-control-tooltip pp-context-tip" aria-label={t('onboarding.contextTip')}>
-   <p>{children}</p>
+   <div><p>{children}</p>{action}</div>
    <button className="pp-context-tip-close" type="button" aria-label={t('teacherIntro.close')} onClick={onDismiss}>×</button>
   </aside>,document.body);
 }

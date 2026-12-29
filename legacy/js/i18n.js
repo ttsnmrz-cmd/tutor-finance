@@ -1771,7 +1771,19 @@
       "onboarding.demoPreview": "Preview demo lesson",
       "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise.",
       "onboarding.demoPrompts": "Prompts: ready-to-use classroom phrases.",
-      "onboarding.demoHints": "Light bulb: hints for the answers."
+      "onboarding.demoHints": "Light bulb: hints for the answers.",
+      "onboarding.demoNext": "Next",
+      "onboarding.demoMenu": "Menu: go to another section.",
+      "onboarding.demoMaterials": "Materials: return to the lesson list.",
+      "onboarding.demoFollow": "Follow me: show the learner the same exercise in a live lesson.",
+      "onboarding.demoGames": "Games: open a short activity.",
+      "onboarding.demoTimer": "Timer: start or pause the clock.",
+      "onboarding.demoStart": "Start lesson: choose a lesson from your calendar.",
+      "onboarding.demoBuilder": "Builder: go back to editing the lesson.",
+      "onboarding.demoNotes": "Notes: open your teacher notes.",
+      "onboarding.demoText100": "100%: default text size.",
+      "onboarding.demoText120": "120%: increase the text size.",
+      "onboarding.demoText140": "140%: largest text size."
     },
     "ru": {
       "cover.title": "Обложка урока",
@@ -3543,7 +3555,19 @@
       "onboarding.demoPreview": "Посмотреть демоурок",
       "onboarding.demoNavigation": "Листайте урок стрелками. Чтобы перейти сразу к нужному упражнению, нажмите на шкалу.",
       "onboarding.demoPrompts": "Фразы: готовые реплики для урока.",
-      "onboarding.demoHints": "Лампочка: подсказки к ответам."
+      "onboarding.demoHints": "Лампочка: подсказки к ответам.",
+      "onboarding.demoNext": "Дальше",
+      "onboarding.demoMenu": "Меню: перейти в другой раздел.",
+      "onboarding.demoMaterials": "Материалы: вернуться к списку уроков.",
+      "onboarding.demoFollow": "За мной: на живом уроке ученик видит то же упражнение.",
+      "onboarding.demoGames": "Игры: открыть короткую активность.",
+      "onboarding.demoTimer": "Таймер: запустить или поставить на паузу отсчёт.",
+      "onboarding.demoStart": "Начать урок: выбрать занятие из календаря.",
+      "onboarding.demoBuilder": "Конструктор: вернуться к редактированию урока.",
+      "onboarding.demoNotes": "Заметки: открыть записи преподавателя.",
+      "onboarding.demoText100": "100%: обычный размер текста.",
+      "onboarding.demoText120": "120%: увеличить текст.",
+      "onboarding.demoText140": "140%: самый крупный текст."
     },
     "pl": {
       "cover.title": "Okładka lekcji",
@@ -5315,7 +5339,19 @@
       "onboarding.demoPreview": "Zobacz lekcję demo",
       "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia.",
       "onboarding.demoPrompts": "Zwroty: gotowe wypowiedzi na lekcję.",
-      "onboarding.demoHints": "Żarówka: podpowiedzi do odpowiedzi."
+      "onboarding.demoHints": "Żarówka: podpowiedzi do odpowiedzi.",
+      "onboarding.demoNext": "Dalej",
+      "onboarding.demoMenu": "Menu: przejdź do innej sekcji.",
+      "onboarding.demoMaterials": "Materiały: wróć do listy lekcji.",
+      "onboarding.demoFollow": "Podążaj za mną: uczeń widzi to samo ćwiczenie podczas lekcji na żywo.",
+      "onboarding.demoGames": "Gry: otwórz krótką aktywność.",
+      "onboarding.demoTimer": "Minutnik: włącz lub wstrzymaj odliczanie.",
+      "onboarding.demoStart": "Rozpocznij lekcję: wybierz zajęcia z kalendarza.",
+      "onboarding.demoBuilder": "Kreator: wróć do edycji lekcji.",
+      "onboarding.demoNotes": "Notatki: otwórz notatki nauczyciela.",
+      "onboarding.demoText100": "100%: domyślny rozmiar tekstu.",
+      "onboarding.demoText120": "120%: powiększ tekst.",
+      "onboarding.demoText140": "140%: największy tekst."
     }
   };
   // END GENERATED SHARED MESSAGES
