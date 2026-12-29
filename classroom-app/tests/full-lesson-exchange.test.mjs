@@ -704,6 +704,8 @@ test('interrupted Markdown dialogues retain list starts and typed answers after 
  for(const lesson of [saved,reopened]){
   const result=lesson.blocks.at(-1),html=result.editorFormatting.content.html;
   assert.deepEqual(html.match(/<ol[^>]*>/g),['<ol start="5">','<ol start="6">']);
+  assert.ok(html.includes('<li>A: It ____ cold.<br>B: Yesterday.</li>'),html);
+  assert.ok(html.includes('<li>A: It ____ warm.<br>B: Today.</li>'),html);
   assert.equal(html.match(/____/g).length,2);
   assert.deepEqual(result.items,items);
  }

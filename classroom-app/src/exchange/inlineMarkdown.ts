@@ -150,6 +150,13 @@ export function blockExchangeMarkdown(source:string,joinStandaloneGaps=false):Ri
    if(joinStandaloneGaps&&ordered&&!/_{2,}/.test(item.text)&&!protectedLines.has(i)&&/^\s*_{2,}\s*$/.test(lines[i]??'')){
     const marker=lines[i].trim();plain+=' '+marker;html+=' '+marker;i++;
    }
+   // The reply belongs under A. End this list so the next dialogue keeps its own number.
+   const reply=lines[i]?.trimStart();
+   if(ordered&&/^A:\s/.test(item.text)&&reply&&/^B:\s/.test(reply)&&!protectedLines.has(i)){
+    const answer=inline(reply);
+    children.push({plain:plain+'\n'+answer.plain,html:'<li>'+html+'<br>'+answer.html+'</li>'});
+    i++;break;
+   }
    const nested=listItem(lines[i]??'');
    if(depth<8&&nested&&nested.indent>indent&&!protectedLines.has(i)){
     const child=readList(i,nested,depth+1);
