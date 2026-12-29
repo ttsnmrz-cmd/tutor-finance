@@ -700,8 +700,8 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 /* Short authoring exercises fit above the footer. Longer content grows naturally. */
 .mb-authoring>.mb-layout{min-height:var(--mb-editor-available,0px);align-items:stretch}
 .mb-authoring>.mb-layout>.mb-editor{min-height:0;align-self:stretch;box-sizing:border-box}
-.mb-authoring>.mb-layout>.mb-structure{min-height:0;max-height:none;align-self:stretch;position:relative;top:auto;box-sizing:border-box}
-/* Use the actual stretched panel height; list content must not enlarge the grid row. */
+.mb-authoring>.mb-layout>.mb-structure{min-height:0;height:clamp(180px,var(--mb-editor-available,65dvh),calc(100dvh - 20px));align-self:start;position:sticky;top:10px;box-sizing:border-box}
+/* The structure can scroll independently, even when the editor grows past the viewport. */
 .mb-authoring .mb-structure-list{min-height:0;max-height:none;flex:1 1 0;overflow:auto;contain:size}
 .mb-authoring{--mb-authoring-panel-gap:20px}
 .mb-authoring>.mb-builder-toolbar{margin-bottom:var(--mb-authoring-panel-gap)!important}
@@ -712,7 +712,7 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 }
 @container builder (max-width:620px){
  .mb-authoring>.mb-layout{min-height:0}
- .mb-authoring>.mb-layout>.mb-structure{max-height:280px}
+ .mb-authoring>.mb-layout>.mb-structure{height:auto;max-height:280px;align-self:stretch;position:static;top:auto}
  .mb-authoring .mb-structure-list{max-height:220px;flex:1 1 auto;contain:none}
 }
 
