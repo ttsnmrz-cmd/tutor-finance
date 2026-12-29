@@ -65,11 +65,14 @@ with sync_playwright() as pw:
     assert page.locator(".mb-preview-text-size,.pp-board-add").count()==0
     assert page.locator(".pp-board-tools button").count()==2
     assert page.locator(".mb-student-body").bounding_box()["width"]-page.locator(".pp-board").bounding_box()["width"]<20
-    page.goto("http://127.0.0.1:8778/tests/staging/free-board.fixture.html?live")
-    page.locator(".pp-board-tools button").nth(1).click()
-    page.locator(".pp-board-add input").fill("Extra")
-    page.locator(".pp-board-add input").press("Enter")
-    assert page.get_by_text("Extra",exact=True).is_visible()
+    labels = "buttons => buttons.map(b => b.getAttribute('aria-label'))"
+    expected = page.locator(".pp-board-tools button").evaluate_all(labels)
+    for role in ["teacher", "student"]:
+        page.goto(f"http://127.0.0.1:8778/tests/staging/free-board.fixture.html?live&{role}")
+        page.locator(".pp-board").wait_for()
+        assert page.locator(".pp-board-tools button").evaluate_all(labels) == expected, role
+        assert page.locator(".pp-board-add").count() == 0
+        print(role, "matches preview")
     for ratio in [2/3,1,16/9]:
         page.goto(f'http://127.0.0.1:8778/tests/staging/free-board.fixture.html?ratio={ratio}')
         page.locator('textarea').first.fill('London\nCovent Garden Market\nHyde Park')
