@@ -505,10 +505,9 @@
 /* Expand the hit target without changing the color, thickness or spacing of the track. */
 .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress{overflow:visible!important;}
 .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress:not(:has(>.pp-pace-overlay)){clip-path:inset(-18px -4px);}
-.mb-builder.mb-student-preview .mb-preview-progress>button::after{content:'';position:absolute;inset:-16px 0;}
 .mb-builder.mb-student-preview .mb-preview-footer>:is(.mb-student-previous,.mb-student-next){position:relative;z-index:1;}
-.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-lesson-navigation>.mb-preview-progress:has(>.pp-pace-overlay)>button::after{
- inset-block:-27px -4px;
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-lesson-navigation>.mb-preview-progress:has(>.pp-pace-overlay){
+ --pp-progress-hit-start:-27px;--pp-progress-hit-end:-4px;
 }
 .mb-builder.mb-student-preview .mb-preview-progress>button:hover,.mb-builder.mb-student-preview .mb-preview-progress>button:focus-visible{outline:2px solid #4e2a84!important;outline-offset:3px;}
 .mb-builder.mb-student-preview .mb-preview-progress>button[aria-current=step]{outline:1px solid #4e2a84;outline-offset:2px;}

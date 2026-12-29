@@ -9,7 +9,7 @@ import {retainDiagnosticAudio,type AudioIndex} from './audioIndex';
 import {useTrashMove} from '../materials/MaterialTrash';
 import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {t,useLanguage} from '../i18n';
-import {NavigationArrow} from '../builder/ExercisePreview';
+import {DiagnosticNavigation} from './DiagnosticNavigation';
 import {ExchangeActionIcon} from '../ui/ExchangeActionIcon';
 import type {Catalog} from './catalog';
 import {editQuestion} from './questionText';
@@ -137,14 +137,8 @@ function Editor({studentPreview,onReturn,onList,initialExercise,test,settingsOpe
     const ids=[...new Set(units.length?units.flatMap(unit=>unitById.get(unit.id)?.topicIds??inherited):inherited)];
     return ids.map(id=>topicNames.get(id)).filter((name):name is string=>!!name);
   };
-  const exerciseNavigation=(bottom=false)=>test.exercises.length>0?(<nav className={"pp-tests-step-nav pp-diagnostic-teacher-nav"+(bottom?" pp-tests-step-nav-bottom":"")} aria-label={t('diagnostic.exercises')}>
-            <NavigationArrow direction="previous" disabled={activeIndex<=0} onClick={()=>selectExercise(test.exercises[activeIndex-1].id)}/>
-            <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+test.exercises.length}>
-              {test.exercises.map((exercise,index)=><button type="button" key={exercise.id} className={index===activeIndex?'current':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+exercise.number} title={t('diagnostic.exercise')+' '+exercise.number} onClick={()=>selectExercise(exercise.id)}/>)}
-            </div>
-            <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{test.exercises.length}</span>
-            <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
-          </nav>):null;
+  const exerciseNavigation=(bottom=false)=><DiagnosticNavigation exercises={test.exercises}
+    activeIndex={activeIndex} navigate={selectExercise} bottom={bottom} teacher/>;
   return <>
     {studentPreview&&currentExercise&&<StudentPreview test={test} initialIndex={activeIndex} audio={audio} onReturn={onReturn} onList={onList}/>}
     {settingsOpen&&<section className="pp-diagnostic-section pp-diagnostic-topics-panel">
