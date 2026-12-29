@@ -146,6 +146,7 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
 /* Solid surfaces keep the artwork visible around the cards, including bubble tails. */
 .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:#fff}
 [data-theme="dark"] .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:var(--card)}
+[data-theme="dark"] .pp-cover .pp-bubbles>span{background-color:#302340;border:2px solid #b69bdf;color:#eadfff}
 
 /* Let the artwork use the space above the goals without driving slide height. */
 .pp-cover-hero>picture{display:contents}
