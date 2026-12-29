@@ -74,10 +74,10 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
    if(list.scrollHeight<=list.clientHeight+1)return;
    const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);
    const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;
-   const first=rows[Math.max(0,index-2)].getBoundingClientRect(),last=rows[Math.min(rows.length-1,index+2)].getBoundingClientRect(),selected=rows[index].getBoundingClientRect();
+   const first=rows[Math.max(0,index-2)].getBoundingClientRect(),selected=rows[index].getBoundingClientRect();
    const top=list.getBoundingClientRect().top+list.clientTop,bottom=top+list.clientHeight;
-   // Do not move a list which already shows the selected exercise and its neighbors.
-   if(first.top>=top-2&&last.bottom<=bottom+2)return;
+   // An explicit click on a visible row should not shift the exercise list.
+   if(selected.top>=top-2&&selected.bottom<=bottom+2)return;
    // Otherwise place the selection third, clamping naturally near the end. On a
    // very short viewport, prioritize keeping the selected row itself visible.
    list.scrollTop+=Math.max(first.top-top-2,selected.bottom-bottom+2);
