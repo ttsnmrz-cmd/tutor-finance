@@ -1,3 +1,5 @@
+@import '../ui/exercise-preview-tokens.css';
+
 /* One-click text color and highlight controls. */
 .mb-builder .mb-format-toolbar button.mb-format-color{display:inline-flex;align-items:center;justify-content:center;min-width:39px;min-height:36px;cursor:pointer;border:0;background:transparent;color:#4E2A84;font:700 22px/1 inherit}
 .mb-builder .mb-format-toolbar button.mb-format-color.highlight{color:#D99B26}
@@ -165,7 +167,7 @@ html[data-theme="dark"] .mb-builder .mb-order-row.mb-drop-after::after{backgroun
 }
 
 /* Share the existing inline-choice reading interval with boxed exercise items. */
-.mb-builder{--pp-item-half-space:.28em;--pp-item-space:calc(2 * var(--pp-item-half-space));--pp-box-space:max(12px,.75em);}
+.mb-builder{--pp-item-half-space:var(--pp-exercise-preview-inline-space,.28em);--pp-item-space:calc(2 * var(--pp-item-half-space));--pp-box-space:max(12px,.75em);}
 /* Inline choice controls participate in line layout as full boxes. Preserve
    normal text rhythm, with roughly half an em of clear space between
    controls on consecutive lines. Do not insert extra paragraph breaks. */

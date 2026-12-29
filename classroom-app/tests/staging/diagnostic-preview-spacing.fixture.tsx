@@ -7,7 +7,7 @@ const names=['may already be waiting','might already be waiting','can to be wait
 const options=names.map((label,i)=>({id:String(i),label}));
 const unit=(id:string,prompt:string)=>({id,number:id,prompt,kind:'inline-choice' as const,options,choiceCount:2});
 const units=[unit('1','The visitors __ (2).'),unit('2','The visitors __ by now (2).'),unit('3','The visitors __ (42).'),unit('4','The visitors __.')];
-const selected={id:'preview-options',number:'1',prompt:'Choose the correct option.',units};
+const selected={id:'preview-options',number:'1',prompt:'Study guide 1. Choose the correct option.',units};
 const root=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector('#result')!;
 const query=new URLSearchParams(location.search);
@@ -22,12 +22,15 @@ try{
   const blocks=section.querySelectorAll('.pp-tests-inline-gaps');
   const occurrences=[...blocks].map(block=>block.textContent?.match(/\(2\)/g)?.length);
   if(occurrences.join(',')!=='1,1,1,1')throw Error('Each question must show one choice count: '+occurrences);
+  if(section.querySelector('.pp-tests-instruction strong')?.textContent!=='Choose the correct option.'||
+     section.querySelector('.pp-tests-instruction')?.textContent?.includes('Study guide 1'))
+   throw Error('Use one exercise title and a bold instruction');
   if(!blocks[2].textContent?.includes('(42)'))throw Error('An unrelated authored number was changed');
  }
  const teacher=root.querySelector('.pp-diagnostic-teacher-preview fieldset')!;
  const student=root.querySelector('#pp-student-tests-dialog fieldset')!;
  const teacherSize=parseFloat(getComputedStyle(teacher).fontSize),studentSize=parseFloat(getComputedStyle(student).fontSize);
- if(teacherSize>18||teacherSize>=studentSize)throw Error('Only teacher preview should use a smaller font');
+ if(teacherSize!==17||teacherSize>studentSize)throw Error('Only teacher preview should use a smaller font');
  const option=teacher.querySelector('.mb-inline-answer-option')!;
  if(parseFloat(getComputedStyle(option).marginBlockStart)<2)throw Error('Wrapped inline options need vertical spacing');
  output.textContent='PASS diagnostic preview spacing and choice counts';

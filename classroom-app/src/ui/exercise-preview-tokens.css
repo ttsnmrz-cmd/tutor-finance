@@ -1,0 +1,6 @@
+/* Standard exercise reading metrics. Keep app controls and accessibility scales separate. */
+:root{
+ --pp-exercise-preview-font:17px;
+ --pp-exercise-preview-line:2;
+ --pp-exercise-preview-inline-space:.28em
+}

@@ -1,3 +1,5 @@
+@import '../ui/exercise-preview-tokens.css';
+
 /* Shared preview: one layout for both roles, no student-specific overrides. */
 .mb-builder.mb-student-preview{display:flex!important;flex-direction:column!important;min-width:0}
 .mb-builder.mb-student-preview .mb-preview-top{align-items:stretch!important;margin-top:0!important;margin-left:0!important;margin-right:0!important}
@@ -159,7 +161,7 @@
 .mb-builder.mb-student-preview .mb-student-body,
 .mb-builder.mb-student-preview .mb-student-content,
 .mb-builder.mb-student-preview .mb-combined-element{
- font-size:17px!important;line-height:var(--pp-reading-line,1.5)!important;
+ font-size:var(--pp-exercise-preview-font,17px)!important;line-height:var(--pp-reading-line,1.5)!important;
 }
 .mb-builder.mb-student-preview .mb-student-content p,
 .mb-builder.mb-student-preview .mb-combined-element p{
@@ -1150,7 +1152,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 
 /* Shared reading rhythm: only authored exercise content, not app chrome.
    Inline controls reserve their own height and margins in normal line layout. */
-.mb-builder{--pp-reading-line:2;--pp-answer-row-gap:.5em;}
+.mb-builder{--pp-reading-line:var(--pp-exercise-preview-line,2);--pp-answer-row-gap:.5em;}
 .mb-builder.mb-student-preview .mb-student-body :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-exercise-instructions,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-student-items,.mb-order-row,.mb-choice-answer,.mb-tf-statement,.mb-column-token,.mb-sentence-token,.mb-sentence-slot,.mb-match-card,.mb-preview-instruction),
 .mb-builder.mb-student-preview .mb-student-body :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-exercise-instructions,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-student-items,.mb-order-row,.mb-choice-answer,.mb-tf-statement,.mb-column-token,.mb-sentence-token,.mb-sentence-slot,.mb-match-card,.mb-preview-instruction) :is(p,li,ol,ul,div:not([class]):not([data-callout]),td,th){line-height:var(--pp-reading-line)!important;}
 .mb-builder.mb-student-preview .mb-student-body :is(.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text) :is(p,li){margin-block:0!important;}
