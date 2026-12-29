@@ -1631,7 +1631,7 @@
       "teacherIntro.questionSubject": "Question about ProfiProfit plans",
       "teacherIntro.tipsOpen": "Tips for preparing materials",
       "teacherIntro.tipsTitle": "Create lightweight, easy-to-use materials",
-      "teacherIntro.tipsIntro": "A few tips before you upload your first lesson.",
+      "teacherIntro.tipsIntro": "A few tips before you upload an image, audio or video for the first time.",
       "teacherIntro.tips.text": "Use text for exercises",
       "teacherIntro.tips.textBody": "Type or paste exercises instead of uploading screenshots of textbook pages. Text takes up less space and is easier to edit.",
       "teacherIntro.tips.image": "Choose images that help",
@@ -1765,7 +1765,11 @@
       "onboarding.verify": "Upload the file or paste the AI response. Click Validate to check if ProfiProfit can read the lesson. Ask the AI to fix any errors.",
       "onboarding.last": "4. Click Import",
       "onboarding.draft": "A draft opens in the builder. Review the activities and answers, make changes and save your lesson.",
-      "onboarding.continue": "Continue to import"
+      "onboarding.continue": "Continue to import",
+      "onboarding.contextTip": "Tip",
+      "onboarding.demoIntro": "Explore a ready-made lesson, from its cover to interactive exercises.",
+      "onboarding.demoPreview": "Preview demo lesson",
+      "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise."
     },
     "ru": {
       "cover.title": "Обложка урока",
@@ -3397,7 +3401,7 @@
       "teacherIntro.questionSubject": "Вопрос о планах ProfiProfit",
       "teacherIntro.tipsOpen": "Как подготовить материалы",
       "teacherIntro.tipsTitle": "Создавайте лёгкие и удобные материалы",
-      "teacherIntro.tipsIntro": "Несколько рекомендаций перед загрузкой первого урока.",
+      "teacherIntro.tipsIntro": "Несколько советов перед первой загрузкой изображения, аудио или видео.",
       "teacherIntro.tips.text": "Текст вместо скриншотов",
       "teacherIntro.tips.textBody": "Добавляйте задания текстом, а не скриншотами страниц учебника. Текст занимает меньше места, и его проще редактировать.",
       "teacherIntro.tips.image": "Только нужные изображения",
@@ -3531,7 +3535,11 @@
       "onboarding.verify": "Загрузите файл или вставьте ответ ИИ. Нажмите «Проверить», чтобы узнать, сможет ли ProfiProfit прочитать урок. Если есть ошибки, попросите ИИ их исправить.",
       "onboarding.last": "4. Нажмите «Импортировать»",
       "onboarding.draft": "В конструкторе откроется черновик. Просмотрите задания и ответы, при необходимости внесите изменения и сохраните урок.",
-      "onboarding.continue": "Перейти к импорту"
+      "onboarding.continue": "Перейти к импорту",
+      "onboarding.contextTip": "Подсказка",
+      "onboarding.demoIntro": "Посмотрите готовый демоурок: от обложки до интерактивных упражнений.",
+      "onboarding.demoPreview": "Посмотреть демоурок",
+      "onboarding.demoNavigation": "Листайте урок стрелками. Чтобы перейти сразу к нужному упражнению, нажмите на шкалу."
     },
     "pl": {
       "cover.title": "Okładka lekcji",
@@ -5163,7 +5171,7 @@
       "teacherIntro.questionSubject": "Pytanie o plany ProfiProfit",
       "teacherIntro.tipsOpen": "Jak przygotować materiały",
       "teacherIntro.tipsTitle": "Twórz lekkie i wygodne w użyciu materiały",
-      "teacherIntro.tipsIntro": "Kilka wskazówek przed przesłaniem pierwszej lekcji.",
+      "teacherIntro.tipsIntro": "Kilka wskazówek przed przesłaniem pierwszego obrazu, nagrania audio lub filmu.",
       "teacherIntro.tips.text": "Tekst zamiast zrzutów ekranu",
       "teacherIntro.tips.textBody": "Wpisuj lub wklejaj treść zadań zamiast przesyłać zrzuty ekranu ze stron podręcznika. Tekst zajmuje mniej miejsca i łatwiej go edytować.",
       "teacherIntro.tips.image": "Tylko potrzebne ilustracje",
@@ -5297,7 +5305,11 @@
       "onboarding.verify": "Wczytaj plik lub wklej odpowiedź AI. Kliknij „Sprawdź”, aby upewnić się, że ProfiProfit odczyta lekcję. Poproś AI o poprawienie błędów.",
       "onboarding.last": "4. Kliknij „Importuj”",
       "onboarding.draft": "W kreatorze otworzy się szkic. Sprawdź ćwiczenia i odpowiedzi, wprowadź zmiany i zapisz lekcję.",
-      "onboarding.continue": "Przejdź do importu"
+      "onboarding.continue": "Przejdź do importu",
+      "onboarding.contextTip": "Wskazówka",
+      "onboarding.demoIntro": "Zobacz gotową lekcję: od okładki po interaktywne ćwiczenia.",
+      "onboarding.demoPreview": "Zobacz lekcję demo",
+      "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia."
     }
   };
   // END GENERATED SHARED MESSAGES

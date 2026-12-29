@@ -1628,7 +1628,7 @@
   "teacherIntro.questionSubject": "Pytanie o plany ProfiProfit",
   "teacherIntro.tipsOpen": "Jak przygotować materiały",
   "teacherIntro.tipsTitle": "Twórz lekkie i wygodne w użyciu materiały",
-  "teacherIntro.tipsIntro": "Kilka wskazówek przed przesłaniem pierwszej lekcji.",
+  "teacherIntro.tipsIntro": "Kilka wskazówek przed przesłaniem pierwszego obrazu, nagrania audio lub filmu.",
   "teacherIntro.tips.text": "Tekst zamiast zrzutów ekranu",
   "teacherIntro.tips.textBody": "Wpisuj lub wklejaj treść zadań zamiast przesyłać zrzuty ekranu ze stron podręcznika. Tekst zajmuje mniej miejsca i łatwiej go edytować.",
   "teacherIntro.tips.image": "Tylko potrzebne ilustracje",
@@ -1762,5 +1762,9 @@
   "onboarding.verify": "Wczytaj plik lub wklej odpowiedź AI. Kliknij „Sprawdź”, aby upewnić się, że ProfiProfit odczyta lekcję. Poproś AI o poprawienie błędów.",
   "onboarding.last": "4. Kliknij „Importuj”",
   "onboarding.draft": "W kreatorze otworzy się szkic. Sprawdź ćwiczenia i odpowiedzi, wprowadź zmiany i zapisz lekcję.",
-  "onboarding.continue": "Przejdź do importu"
+  "onboarding.continue": "Przejdź do importu",
+  "onboarding.contextTip": "Wskazówka",
+  "onboarding.demoIntro": "Zobacz gotową lekcję: od okładki po interaktywne ćwiczenia.",
+  "onboarding.demoPreview": "Zobacz lekcję demo",
+  "onboarding.demoNavigation": "Użyj strzałek, aby przejrzeć lekcję. Kliknij pasek postępu, aby przejść do wybranego ćwiczenia."
 }

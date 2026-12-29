@@ -1628,7 +1628,7 @@
   "teacherIntro.questionSubject": "Question about ProfiProfit plans",
   "teacherIntro.tipsOpen": "Tips for preparing materials",
   "teacherIntro.tipsTitle": "Create lightweight, easy-to-use materials",
-  "teacherIntro.tipsIntro": "A few tips before you upload your first lesson.",
+  "teacherIntro.tipsIntro": "A few tips before you upload an image, audio or video for the first time.",
   "teacherIntro.tips.text": "Use text for exercises",
   "teacherIntro.tips.textBody": "Type or paste exercises instead of uploading screenshots of textbook pages. Text takes up less space and is easier to edit.",
   "teacherIntro.tips.image": "Choose images that help",
@@ -1762,5 +1762,9 @@
   "onboarding.verify": "Upload the file or paste the AI response. Click Validate to check if ProfiProfit can read the lesson. Ask the AI to fix any errors.",
   "onboarding.last": "4. Click Import",
   "onboarding.draft": "A draft opens in the builder. Review the activities and answers, make changes and save your lesson.",
-  "onboarding.continue": "Continue to import"
+  "onboarding.continue": "Continue to import",
+  "onboarding.contextTip": "Tip",
+  "onboarding.demoIntro": "Explore a ready-made lesson, from its cover to interactive exercises.",
+  "onboarding.demoPreview": "Preview demo lesson",
+  "onboarding.demoNavigation": "Use the arrows to go through the lesson, or click the progress bar to jump to an exercise."
 }
