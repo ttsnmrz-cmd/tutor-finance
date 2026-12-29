@@ -693,3 +693,18 @@ test('inline marker IDs match by name, including formatted text and remapped les
  items[0].inlineChoiceId='recap-1';
  assert.match(warning().join(),/Gap 2/);
 });
+
+test('interrupted Markdown dialogues retain list starts and typed answers after reopening',()=>{
+ const {plan}=parseExchange(raw);
+ const items=['was','is'].map(expected=>({prompt:expected,expected}));
+ const block={...plan.blocks[0],type:'gaps',choiceMode:'typed',content:'5. A: It ____ cold.\nB: Yesterday.\n6. A: It ____ warm.\nB: Today.',items};
+ delete block.editorFormatting;
+ const saved=appendExercises(plan,plan.stages[0].id,[block]);
+ const reopened=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:saved})).plan;
+ for(const lesson of [saved,reopened]){
+  const result=lesson.blocks.at(-1),html=result.editorFormatting.content.html;
+  assert.deepEqual(html.match(/<ol[^>]*>/g),['<ol start="5">','<ol start="6">']);
+  assert.equal(html.match(/____/g).length,2);
+  assert.deepEqual(result.items,items);
+ }
+});

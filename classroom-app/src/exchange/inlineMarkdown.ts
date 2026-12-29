@@ -78,10 +78,10 @@ export function inlineExchangeMarkdown(source:string,mode:'full'|'emphasis'='ful
 
 
 // Structural syntax is deliberately limited to the editor's existing HTML dialect.
-type LineItem={indent:number;ordered:boolean;text:string};
+type LineItem={indent:number;start?:number;text:string};
 const listItem=(line:string):LineItem|undefined=>{
  const m=/^([ \t]*)([-+*]|\d{1,6}\.)[ \t]+(.+)$/.exec(line);
- return m?{indent:m[1].replace(/\t/g,'    ').length,ordered:/^\d/.test(m[2]),text:m[3]}:undefined;
+ return m?{indent:m[1].replace(/\t/g,'    ').length,start:m[2].endsWith('.')?Number(m[2].slice(0,-1)):undefined,text:m[3]}:undefined;
 };
 const inline=(text:string):RichEntry=>inlineExchangeMarkdown(text)??{plain:text,html:escapeHtml(text)};
 
@@ -137,11 +137,12 @@ export function blockExchangeMarkdown(source:string,joinStandaloneGaps=false):Ri
  }
  const out:RichEntry[]=[];let pending:string[]=[],structural=false,inlineChanged=false;
  const flush=()=>{if(pending.length){const value=pending.join('\n'),rich=inlineExchangeMarkdown(value);out.push(rich??{plain:value,html:escapeHtml(value)});inlineChanged||=!!rich;pending=[];}};
- function readList(start:number,indent:number,ordered:boolean,depth:number):{entry:RichEntry;next:number}{
+ function readList(start:number,first:LineItem,depth:number):{entry:RichEntry;next:number}{
+  const {indent}=first,ordered=first.start!==undefined;
   let i=start;const children:RichEntry[]=[];
   while(i<lines.length&&!protectedLines.has(i)){
    const item=listItem(lines[i]);
-   if(!item||item.indent!==indent||item.ordered!==ordered)break;
+   if(!item||item.indent!==indent||(item.start!==undefined)!==ordered)break;
    const task=!ordered?/^\[([ xX])\][ \t]+(.+)$/.exec(item.text):null;
    const content=inline(task?(task[1]===' '?'☐ ':'☑ ')+task[2]:item.text);let plain=content.plain,html=content.html;i++;
    // A standalone answer marker immediately following a numbered prompt is
@@ -151,13 +152,14 @@ export function blockExchangeMarkdown(source:string,joinStandaloneGaps=false):Ri
    }
    const nested=listItem(lines[i]??'');
    if(depth<8&&nested&&nested.indent>indent&&!protectedLines.has(i)){
-    const child=readList(i,nested.indent,nested.ordered,depth+1);
+    const child=readList(i,nested,depth+1);
     plain+='\n'+child.entry.plain;html+=child.entry.html;i=child.next;
    }
    children.push({plain,html:'<li>'+html+'</li>'});
   }
   const tag=ordered?'ol':'ul';
-  return {entry:{plain:children.map(c=>c.plain).join('\n'),html:'<'+tag+'>'+children.map(c=>c.html).join('')+'</'+tag+'>'},next:i};
+  const attr=first.start!==undefined&&first.start!==1?` start="${first.start}"`:'';
+  return {entry:{plain:children.map(c=>c.plain).join('\n'),html:'<'+tag+attr+'>'+children.map(c=>c.html).join('')+'</'+tag+'>'},next:i};
  }
  for(let i=0;i<lines.length;){
   const line=lines[i];
@@ -203,7 +205,7 @@ export function blockExchangeMarkdown(source:string,joinStandaloneGaps=false):Ri
   }
   const item=listItem(line);
   if(item&&item.indent<=3){
-   flush();const list=readList(i,item.indent,item.ordered,0);out.push(list.entry);structural=true;i=list.next;continue;
+   flush();const list=readList(i,item,0);out.push(list.entry);structural=true;i=list.next;continue;
   }
   pending.push(line);i++;
  }
