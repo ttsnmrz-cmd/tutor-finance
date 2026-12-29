@@ -8,7 +8,7 @@ import {isLessonPuzzle,MAX_PUZZLE_CARDS,validPuzzleCard,withPuzzleCards} from '.
 import {isGame,validConfig,gameConfig} from '../builder/plannedGame.ts';
 import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
-import {blockTypes, type Block, type LessonCover, type Plan} from '../planning/model.ts';
+import {blockTypes, coverIcons, type Block, type LessonCover, type Plan} from '../planning/model.ts';
 import {answerIndex, answerIndices, builderType, withChoiceKeys, type ChoiceItem} from '../builder/choiceData.ts';
 
 export type MediaRequest = {
@@ -211,19 +211,32 @@ function checkPrivateData(value:unknown){
 
 // The cover is student-visible before the first activity. Keep a closed,
 // plain-text contract instead of forwarding arbitrary plan metadata.
-function lessonCover(value:unknown,blocks:ExchangeBlock[]):LessonCover{
+function lessonCover(value:unknown,blocks:ExchangeBlock[],title:string):LessonCover{
  function text(field:string,value:unknown,limit:number){
   if(typeof value!=='string'||!value.trim()||Array.from(value.trim()).length>limit||value.includes('\0'))
    throw Error('plan.lessonCover.'+field+': expected 1–'+limit+' characters');
   return value.trim();
  }
- if(!record(value)||!Object.keys(value).length||Object.keys(value).some(key=>!['intro','goals','image'].includes(key)))
-  throw Error('plan.lessonCover: expected intro, goals or image');
+ if(!record(value)||!Object.keys(value).length||Object.keys(value).some(key=>!['intro','goals','image','phrases','goalIcons','highlight'].includes(key)))
+  throw Error('plan.lessonCover: expected only supported cover fields');
  const cover:LessonCover={};
  if('intro' in value)cover.intro=text('intro',value.intro,300);
  if('goals' in value){
   if(!Array.isArray(value.goals)||!value.goals.length||value.goals.length>4)throw Error('plan.lessonCover.goals: expected 1–4 goals');
   cover.goals=value.goals.map(goal=>text('goals',goal,120));
+ }
+ if('goalIcons' in value){
+  if(!cover.goals||!Array.isArray(value.goalIcons)||value.goalIcons.length!==cover.goals.length||
+     value.goalIcons.some(icon=>!coverIcons.includes(icon)))throw Error('plan.lessonCover.goalIcons: expected one supported icon per goal');
+  cover.goalIcons=value.goalIcons;
+ }
+ if('phrases' in value){
+  if(!Array.isArray(value.phrases)||!value.phrases.length||value.phrases.length>3)throw Error('plan.lessonCover.phrases: expected 1–3 phrases');
+  cover.phrases=value.phrases.map(phrase=>text('phrases',phrase,60));
+ }
+ if('highlight' in value){
+  cover.highlight=text('highlight',value.highlight,120);
+  if(!title.includes(cover.highlight))throw Error('plan.lessonCover.highlight: expected exact text from lesson title');
  }
  if('image' in value){
   const image=requireFields(value.image,'plan.lessonCover.image',['id','name']);
@@ -261,7 +274,7 @@ export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
   unique(objectives,'objectives');
   validateBlocks(plan.blocks as unknown[],locale,input.kind);
   if('lessonCoverAsset' in plan)throw Error('plan.lessonCoverAsset: private attachments are not portable');
-  if('lessonCover' in plan)plan.lessonCover=lessonCover(plan.lessonCover,plan.blocks as ExchangeBlock[]);
+  if('lessonCover' in plan)plan.lessonCover=lessonCover(plan.lessonCover,plan.blocks as ExchangeBlock[],String(plan.title));
   if((plan.blocks as Block[]).some(block=>!stages.some(stage=>stage.id===block.stage)||block.objectives.some(id=>!objectives.some(objective=>objective.id===id))))throw Error('An exercise refers to an unknown section or objective');
  }else throw Error('Unknown exchange kind');
  const blocks=(input.kind==='lesson'?(input.plan as Plan).blocks:input.blocks) as (Block&{exchangeFiles?:Record<string,{base64:string}>})[];
@@ -417,7 +430,13 @@ export function portableExchange(content:{kind:'lesson';plan:Plan}|{kind:'exerci
  const exchange:Exchange=structuredClone({format:'profiprofit-exchange',version:1,...content});
  if(exchange.kind==='lesson'){
   delete exchange.plan.lessonCoverAsset;
-  if(exchange.plan.lessonCover!==undefined)exchange.plan.lessonCover=lessonCover(exchange.plan.lessonCover,exchange.plan.blocks);
+  const {lessonCover:cover,title,blocks}=exchange.plan;
+  // A rename outside the cover editor can invalidate a previously selected title fragment.
+  if(cover?.highlight&&!title.includes(cover.highlight)){
+   delete cover.highlight;
+   if(!Object.keys(cover).length)delete exchange.plan.lessonCover;
+  }
+  if(exchange.plan.lessonCover!==undefined)exchange.plan.lessonCover=lessonCover(exchange.plan.lessonCover,blocks,title);
  }
  for(const block of exchange.kind==='lesson'?exchange.plan.blocks:exchange.blocks){
   if(isGame(block)&&block.game.sources){

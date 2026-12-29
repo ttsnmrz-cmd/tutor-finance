@@ -267,3 +267,10 @@ Classroom control hints are opt-in. Teachers see hints on Prompts, Hints, Follow
 Use flat homework-style rows with a thin separator, a bold 17px borderless title that toggles the section, a draggable title area, practice action and trailing ellipsis. Keep the practice label on one line. Use a single divider between sections and a subtle tint on even word rows. Word labels become editable on activation, with a visible focus outline. Keep keyboard focus visible. The title accepts Up/Down. Use Ordering drag feedback with a text-only color change at the source, translucent title and insertion line. No hover underline or movement commands in the menu. Place a borderless Add word action after the last word of each expanded group. Replace the action with an aligned entry row and Enter and Esc hints during input. Stack the fields on narrow screens. Disable reordering during search. The scroll area contains the groups only.
 
 In My Vocabulary, show each group’s total word count in parentheses after its title, including collapsed and empty groups. Count words once per group regardless of their meanings, selection or search filter.
+
+### Lesson cover
+
+Use the existing cover editor and live preview. Goal cards use the theme card surface, outline symbols and violet accents. Speech bubbles are optional authored content. The gold stroke marks the chosen title text and has no button semantics. Keep the student slide free of editor controls. Stack the hero and goals when the available container narrows.
+
+Slide zero fills the available page between navigation bars. Decorative day and night backgrounds follow the active theme, behind the title, optional teacher image and goal cards. Long content can extend the page.
+In light mode, goal cards and speech bubbles use solid white surfaces. In dark mode they keep the theme card surface. Bubble tails inherit the same fill.

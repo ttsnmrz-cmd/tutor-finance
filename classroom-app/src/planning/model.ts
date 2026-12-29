@@ -4,7 +4,11 @@ export type Objective={id:string;text:string;criterion:string};
 export type Item={prompt:string;boardTone?:import('../builder/boardStyle').BoardTone;hintIcon?:string;options?:string[];expected?:string;gapSize?:'short'|'long'|'multiline'};
 export type Block={freeBoard?:boolean;boardCheck?:boolean;boardPattern?:typeof import('../builder/boardStyle').patterns[number];boardBackground?:boolean;matchingPictures?:boolean;id:string;stage:string;title:string;teacherNote?:string;hiddenFromStudent?:boolean;reserveForLesson?:boolean;reserveRevealedForLesson?:boolean;freeOrdering?:boolean;type:'text'|'questions'|'matching'|'true_false'|'gaps'|'video'|'ranking'|'writing';instructions:string;content:string;items:Item[];objectives:string[];role:'presentation'|'practice'|'assessment';scope:'lesson'|'homework'|'reserve';minutes:number};
 export type Stage={id:string;name:string;purpose:string;minutes:number;notes:string;reflection:boolean;homework:boolean};
+export const coverIcons=['auto', 'none', 'chat', 'swap', 'pin', 'book', 'target', 'headphones', 'pencil', 'clock', 'star', 'heart', 'globe', 'camera', 'music', 'check', 'eye', 'flag', 'play', 'lightbulb', 'calendar', 'person'] as const;
 export type LessonCover={
+ phrases?:string[];
+ goalIcons?:string[];
+ highlight?:string;
  intro?:string;
  goals?:string[];
  image?:{id:string;name:string;alt?:string};

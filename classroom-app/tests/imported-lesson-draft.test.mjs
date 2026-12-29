@@ -151,3 +151,24 @@ test('rejects invalid or misplaced covers and private image references',()=>{
  const block={...source.plan.blocks[0],lessonCover:{intro:'Oops'}};
  assert.throws(()=>parseExchange(JSON.stringify({version:1,format:source.format,kind:'exercises',blocks:[block]})),/lessonCover/);
 });
+
+test('cover design survives import and export, dropping only stale title accents on rename',()=>{
+ const source=JSON.parse(raw);
+ const design={phrases:['Shall we…?', 'How about…?'],goals:['Suggest a plan','Agree on a time','Meet up'],goalIcons:['chat','auto','none'],highlight:'Shine'};
+ source.plan.title='Rain or Shine?';
+ source.plan.lessonCover=design;
+ const plan=importedPlan(parseExchange(JSON.stringify(source)).plan);
+ const exported=()=>parseExchange(JSON.stringify(portableExchange({kind:'lesson',plan}))).plan.lessonCover;
+ assert.deepEqual(exported(),design);
+ plan.title='A rainy day';
+ const {highlight,...rest}=design;
+ assert.deepEqual(exported(),rest);
+ assert.equal(plan.lessonCover.highlight,highlight);
+ plan.lessonCover={highlight};
+ assert.equal(exported(),undefined);
+ for(const invalid of [{phrases:[]},{phrases:[' ']},{phrases:['x'.repeat(61)]},{phrases:['1','2','3','4']},
+  {highlight:'shine'},{goalIcons:['auto']},{goals:['one'],goalIcons:['chat','star']},{goals:['one'],goalIcons:['untrusted']} ]){
+  source.plan.lessonCover=invalid;
+  assert.throws(()=>parseExchange(JSON.stringify(source)),/lessonCover/);
+ }
+});

@@ -90,3 +90,10 @@ with_image=copy.deepcopy(lesson)
 with_image['plan']['lessonCover']['image']={'id':'sky','name':'sky.png','alt':'Sky'}
 e,p=check(with_image,'lesson')
 assert not e and 'plan.lessonCover: attach sky.png' in p
+design=copy.deepcopy(lesson)
+design['plan']['lessonCover'].update(phrases=['Shall we…?'],highlight=design['plan']['title'][:4],goals=['Make plans'],goalIcons=['chat'])
+assert not check(design)[0]
+rejected('cover title mismatch',design,lambda d:d['plan']['lessonCover'].update(highlight='Not present in title'))
+rejected('cover icon count',design,lambda d:d['plan']['lessonCover'].update(goalIcons=['auto','none']))
+rejected('cover icon name',design,lambda d:d['plan']['lessonCover'].update(goalIcons=['unknown']))
+rejected('cover phrase count',design,lambda d:d['plan']['lessonCover'].update(phrases=['a','b','c','d']))

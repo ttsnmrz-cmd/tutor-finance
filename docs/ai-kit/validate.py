@@ -35,7 +35,12 @@ def check(data, purpose=None):
     if purpose=='exercises' and any(b['scope']=='homework' for b in blocks):err('$','use homework package')
     if not unique([b['id'] for b in blocks]):err('blocks','duplicate/empty block ID')
     if plan:
-        image=plan.get('lessonCover',{}).get('image')
+        cover=plan.get('lessonCover',{})
+        if 'highlight' in cover and cover['highlight'].strip() not in plan['title']:
+            err('plan.lessonCover.highlight','expected exact text from title')
+        if 'goalIcons' in cover and len(cover['goalIcons'])!=len(cover.get('goals',[])):
+            err('plan.lessonCover.goalIcons','expected one icon per goal')
+        image=cover.get('image')
         if image:
             if any(r['id'].strip()==image['id'] for b in blocks for r in b.get('mediaRequests',[])):
                 err('plan.lessonCover.image.id','duplicate media request ID')
