@@ -118,7 +118,7 @@ function ppAdminDetails(t,full){
  const fractionalThreshold=t.storage_alert_bytes%1048576!==0;
  const storage=ppAdminField(form,window.ppSharedMessage('admin.storageAllocated'),ppAdminInput('number',t.storage_alert_bytes==null?'':String(Number(t.storage_alert_bytes)/1048576),{min:fractionalThreshold?1/1048576:1,max:1000000,step:fractionalThreshold?'any':1}));
  // Only a null override follows the plan. A manual 500 MB stays manual.
- const suggested=()=>plan.value==='paid'?'10240':plan.value==='demo'||trial?.value?'500':'';
+ const suggested=()=>plan.value==='paid'?'10240':plan.value==='custom'?'':plan.value==='free'||plan.value==='demo'||trial?.value?'500':'';
  let manual=t.storage_alert_default===true?'':storage.value;
 
  function syncPlan(){

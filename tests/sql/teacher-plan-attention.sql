@@ -29,7 +29,20 @@ begin
   assert (state->>'trial_ends_on')::date=current_date+2;
   perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002"}',true);
   state := public.get_platform_access_state()->'plan_state';
-  assert state='{"plan":"free","storage_bytes":null,"storage_alert_bytes":null,"trial_ends_on":null}'::jsonb;
+  assert state->>'plan'='free';
+  assert (state->>'storage_alert_bytes')::bigint=500*1048576;
+  assert state=public.get_my_plan_state();
   assert (public.get_my_plan_state()->>'storage_bytes')::numeric=public.get_my_storage_bytes();
+end $$;
+reset role;
+update public.platform_teacher_controls set plan='custom',trial_ends_on=current_date+1
+ where teacher_id in ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
+set local role authenticated;
+do $$
+begin
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001"}',true);
+  assert (public.get_my_plan_state()->>'storage_alert_bytes')::bigint=120000;
+  perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002"}',true);
+  assert public.get_my_plan_state()->'storage_alert_bytes'='null'::jsonb;
 end $$;
 rollback;
