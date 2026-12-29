@@ -1,5 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>#518 Reserve Follow</title><div id="target"></div><output id="result">PENDING</output>
 <script type="module">
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-layout.css';
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
@@ -14,6 +16,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,message,timeout=9000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(35);}throw Error(message);}
 const check=(condition,message)=>{if(!condition)throw Error(message);};
 if(role){
+ document.documentElement.dataset.theme='light';
  setLanguage('en');
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  function App(){
@@ -59,6 +62,26 @@ if(role){
   await until(()=>current(teacher)==='first'&&current(student)==='first'&&follow(),'both live views did not hydrate');
   follow().click();
   await until(()=>follow()?.getAttribute('aria-pressed')==='true','could not enable Follow');
+  const cover=f=>doc(f).querySelector('.pp-cover-segment');
+  const onCover=f=>!!doc(f).querySelector('#activity[data-cover-open]');
+  check(doc(teacher).querySelector('.mb-preview-progress').offsetWidth>120,'track compressed');
+  cover(teacher).click();
+  await until(()=>onCover(student),'Follow did not open cover');
+  check(doc(student).querySelectorAll('.pp-cover-segment[aria-current="step"]').length===2,'cover indicators missing');
+  step(teacher,0).click();
+  await until(()=>!onCover(student)&&current(student)==='first','first exercise not restored');
+  follow().click();
+  await until(()=>follow()?.getAttribute('aria-pressed')==='false','Follow still enabled');
+  check(doc(teacher).querySelector('.mb-preview-progress').offsetWidth>120,'track compressed');
+  cover(teacher).click();
+  await until(()=>doc(teacher).querySelector('.mb-bring-here'),'Bring here unavailable');
+  check(!onCover(student),'cover followed with Follow off');
+  doc(teacher).querySelector('.mb-bring-here').click();
+  await until(()=>onCover(student),'Bring here did not open cover');
+  const previousDoc=doc(student);student.contentWindow.location.reload();
+  await until(()=>doc(student)!==previousDoc&&onCover(student),'cover lost on reload');
+  step(teacher,0).click();
+  await until(()=>!onCover(student),'cover did not close');
   step(teacher,1).click();
   await until(()=>current(teacher)==='skip','teacher could not visit pending reserve');
   await sleep(250);
@@ -92,7 +115,7 @@ if(role){
   student.contentWindow.applyFixturePlan(studentPlan(teacherPlan));
   await until(()=>doc(student).querySelectorAll('.mb-preview-progress button').length===10,'second material update missing');
   check(current(student)==='third','stale reveal command overrode newer navigation');
-  result.textContent='PASS automatic Bring after reveal, early event, Follow across skip, superseding navigation';
+  result.textContent='PASS cover Follow, Bring here, reload, automatic Bring after reveal, early event, Follow across skip, superseding navigation';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
