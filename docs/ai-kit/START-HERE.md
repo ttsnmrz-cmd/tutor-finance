@@ -8,20 +8,20 @@
 - Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
 - Резерв оставь на месте вне Homework: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. Скрыт до открытия.
 - Урок → format, version, kind="lesson", plan. Домашку выдай отдельно.
-- plan.lessonCover опционален (≥1 поле, без разметки, ключей, заметок, минут). intro ≤300, goals 1–4×120, phrases 1–3×60, highlight ≤120 дословно из plan.title, image (разрешённый файл, уникальный id [A-Za-z0-9_-] до 64, name без пути ≤160, alt опционален ≤160, не копируй заголовок). goalIcons по порядку, один на цель из auto,none,chat,swap,pin,book,target,headphones,pencil,clock,star,heart,globe,camera,music,check,eye,flag,play,lightbulb,calendar,person.
+- Всегда создавай plan.lessonCover для ученика без разметки, ответов и минут. intro ≤300 — ситуация или вопрос, goals 1–4×120 — конкретные умения из заданий, phrases 1–3×60 — реплики по теме, highlight ≤120 из plan.title дословно. goalIcons по одному на цель (chat,swap,pin,book,target,clock,star,globe,pencil,auto). image только по запросу (файл, уникальный id [A-Za-z0-9_-] ≤64, name без пути ≤160, alt ≤160).
 
 exercises без stage, lesson block.stage = plan.stages[i].id. role: presentation, practice (включая разминку), assessment.
 
 Упражнения
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"When does it start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
+{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Chat","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"Fine!"},{"prompt":"When?","expected":"At ten."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Order your day.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
 ```
 
 Пример урока
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"lessonCover":{"intro":"Share your morning routine."},"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**\n||I wash my face.\nThen I eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
+{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"lessonCover":{"intro":"How do you start your day?","goals":["Describe two morning habits."],"goalIcons":["chat"],"phrases":["What do you do first?"],"highlight":"Daily"},"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"Morning","instructions":"","content":"**Describe two morning habits.**\n||I wash my face.\nThen I eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
 ```
 
 ## Правила
@@ -36,6 +36,6 @@ exercises без stage, lesson block.stage = plan.stages[i].id. role: presentati
 
 ## Проверка
 
-1. Проверь JSON парсером или вручную. Не выдумывай результаты.
+1. Проверь JSON и обложку урока. Не выдумывай результаты.
 2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и плитки. Исправляй только ошибочные поля.
 3. Верни полный .json UTF-8 или блок JSON без комментариев и многоточий. При обрыве восстанови. Если тесно, резерв отдельно (kind="exercises"). Медиа и разметка вне JSON.

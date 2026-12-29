@@ -4,6 +4,22 @@
   "kind": "lesson",
   "plan": {
     "schemaVersion": 1,
+    "lessonCover": {
+      "intro": "What’s in the gift box?",
+      "goals": [
+        "Name seven gifts.",
+        "Spell their names."
+      ],
+      "goalIcons": [
+        "chat",
+        "pencil"
+      ],
+      "phrases": [
+        "What’s inside?",
+        "It’s a toy!"
+      ],
+      "highlight": "подарки"
+    },
     "readiness": "draft",
     "title": "Новогодние подарки",
     "cefr": "A1",
