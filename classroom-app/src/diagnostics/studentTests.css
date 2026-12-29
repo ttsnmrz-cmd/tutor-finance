@@ -138,7 +138,7 @@ html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-previe
 .pp-diagnostic-teacher-preview{
  --pp-diagnostic-preview-size:var(--pp-exercise-preview-font,17px);--pp-reading-line:var(--pp-exercise-preview-line,2)
 }
-.pp-diagnostic-teacher-preview .pp-tests-inline-choice .mb-inline-answer-option{margin-block:var(--pp-exercise-preview-inline-space,.28em)}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice .mb-inline-answer-option{margin-block:var(--pp-exercise-preview-inline-space,.28em)}
 .pp-diagnostic-teacher-preview .pp-tests-inline-choice .mb-inline-slash{margin-inline:2px}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset>legend{font-size:clamp(15px,1.2vw,18px);font-weight:600;line-height:1.25}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body :is(.pp-tests-instruction,.pp-tests-inline-gaps){font-size:var(--pp-diagnostic-reading-size);line-height:var(--pp-reading-line,1.5)}

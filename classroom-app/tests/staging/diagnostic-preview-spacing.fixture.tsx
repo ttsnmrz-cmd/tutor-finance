@@ -33,5 +33,11 @@ try{
  if(teacherSize!==17||teacherSize>studentSize)throw Error('Only teacher preview should use a smaller font');
  const option=teacher.querySelector('.mb-inline-answer-option')!;
  if(parseFloat(getComputedStyle(option).marginBlockStart)<2)throw Error('Wrapped inline options need vertical spacing');
+ const wrapRow=student.querySelector<HTMLElement>('.pp-tests-inline-gaps')!;
+ wrapRow.style.maxInlineSize='250px';
+ const rows=[...wrapRow.querySelectorAll('.mb-inline-answer-option')]
+  .map(button=>button.getBoundingClientRect()).sort((a,b)=>a.top-b.top);
+ if(rows.length!==3||rows.slice(1).some((row,i)=>row.top-rows[i].bottom<6))
+  throw Error('Learner options touching after wrapping: '+rows.map(row=>[row.top,row.bottom]));
  output.textContent='PASS diagnostic preview spacing and choice counts';
 }catch(error){output.textContent='FAIL '+(error as Error).message;}
