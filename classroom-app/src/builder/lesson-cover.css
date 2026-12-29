@@ -142,3 +142,7 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
 }
 .pp-cover-page>.pp-cover>.pp-cover-hero{flex:1 0 auto}
 .pp-cover-page .pp-cover-goals li{border:1px solid var(--line);box-sizing:border-box}
+
+/* Solid surfaces keep the artwork visible around the cards, including bubble tails. */
+.pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:#fff}
+[data-theme="dark"] .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:var(--card)}

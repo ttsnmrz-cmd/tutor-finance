@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><style>*{box-sizing:border-box}</style><title>Free Board</title><div id="target"></div><script type="module">
+import React,{useState} from 'react';
+import {installClassroomTooltips} from '../../src/ui/classroomTooltips.ts';
+installClassroomTooltips();
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import '../../src/builder/preview-layout.css';
+import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
+import {FreeBoard} from '../../src/builder/FreeBoard.tsx';
+import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
+import {addExercise} from '../../src/builder/commands.ts';
+import {builderType} from '../../src/builder/choiceData.ts';
+import {GalleryEditor} from '../../src/builder/GalleryExercise.tsx';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+const {block}=addExercise({blocks:[],stages:[{id:'s'}]},'s','free_board','Board');
+if(builderType(block)!=='free_board')throw Error('wrong exercise type');
+const ratio=Number(new URLSearchParams(location.search).get("ratio"));
+if(ratio>0){
+ const canvas=document.createElement("canvas");canvas.width=Math.round(900*ratio);canvas.height=900;
+ const entry={id:crypto.randomUUID(),caption:"",name:"Test background"};
+ await saveLocalImages("preview",[{entry,blob:await new Promise(resolve=>canvas.toBlob(resolve))}]);
+ Object.assign(block,{galleryImages:[entry],boardBackground:true});
+}
+function Fixture(){
+ const [material,onChange]=useState(block);
+ const [values,set]=useState({});
+ const context={liveLesson:location.search.includes('live'),enabled:true,values,readOnly:location.search.includes('locked'),submitIntent:({block,field,item,value})=>{
+  const key=block+':'+field;
+  set(old=>({...old,[key]:{...old[key],[item]:value}}));
+ }};
+ return React.createElement(LiveAnswerContext.Provider,{value:context},
+ React.createElement('section',{className:'mb-builder'},
+ React.createElement(GalleryEditor,{block:material,scope:'preview',onChange}),
+ React.createElement(FreeBoard,{block:material,scope:'preview'}),
+ React.createElement('output',{hidden:true},JSON.stringify(values))));
+}
+const plan={title:'Preview',blocks:[{...block,items:['London','Tower Bridge','Hyde Park'].map(prompt=>({prompt}))}],stages:[{id:'s',name:'Practice'}],objectives:[],duration:30};
+createRoot(document.querySelector('#target')).render(location.search.includes('preview')?React.createElement(ExercisePreview,{plan,assetScope:'preview',selected:block.id,scopeKey:'test:preview-workspace:board',onBack:()=>{}}):React.createElement(Fixture));
+</script></html>

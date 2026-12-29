@@ -71,6 +71,8 @@ def check(data, purpose=None):
             if key in b and not allowed:err(path,'unexpected '+key+' for mode')
         if mode in ('inline','single','sentence','letters','columns','free_columns') or typ in ('matching','true_false','gaps','ranking'):
             if not items:err(path,'missing items')
+        elif mode=='gallery' and b.get('freeBoard'):
+            if any(not it['prompt'].strip() for it in items):err(path,'empty board card')
         elif items:err(path,'items must be [] for this mode')
         if mode in ('inline','single'):
             for i,it in enumerate(items):
@@ -136,7 +138,14 @@ def check(data, purpose=None):
                 if len(matches)!=1 or matches[0] not in images:err(path,'missing matching picture')
                 ids.extend(matches)
             if not unique(ids):err(path,'duplicate matching picture')
-        if mode=='gallery' and not any(r['target']=='gallery' for r in requests):err(path,'gallery request required')
+        board=mode=='gallery' and b.get('freeBoard')
+        if not board and (any(k in b for k in ('freeBoard','boardCheck','boardPattern','boardBackground')) or any('boardTone' in it for it in items)):err(path,'board settings require Free Board')
+        if mode=='gallery':
+            photos=sum(r['target']=='gallery' for r in requests)
+            if board:
+                if b.get('boardBackground') and not photos:err(path,'board background image required')
+                if len(items)+photos-int(bool(b.get('boardBackground')))<1:err(path,'board cards required')
+            elif not photos:err(path,'gallery request required')
         if typ=='video' and not (any(r['target']=='media' for r in requests) or b.get('mediaLinks') or b.get('externalMedia')):err(path,'media source required')
         if b.get('spotDifferences'):
             if sum(r['target']=='label' and r['kind']=='image' for r in requests)!=1:err(path,'one composite A/B picture required')

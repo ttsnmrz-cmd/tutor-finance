@@ -44,3 +44,10 @@ test('slide fills the page without clipping overflow and has both artwork varian
   assert.equal(readFileSync(new URL('../src/builder/'+name,import.meta.url)).toString('ascii',8,12),'WEBP');
  }
 });
+test('goals and speech bubbles use white in light mode and theme cards in dark mode',()=>{
+ const css=read('lesson-cover.css');
+ const surfaces='.pp-cover :is(.pp-cover-goals li,.pp-bubbles>span)';
+ assert.ok(css.includes(surfaces+'{background-color:#fff}'));
+ assert.ok(css.includes('[data-theme="dark"] '+surfaces+'{background-color:var(--card)}'));
+ assert.match(css,/\.pp-bubbles>span::after\{[^}]*background:inherit/);
+});

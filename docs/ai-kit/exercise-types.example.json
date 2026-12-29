@@ -4,6 +4,35 @@
   "kind": "exercises",
   "blocks": [
     {
+      "id": "free-board",
+      "type": "text",
+      "choiceMode": "gallery",
+      "freeBoard": true,
+      "boardCheck": true,
+      "boardPattern": "dots",
+      "title": "At the shop",
+      "instructions": "",
+      "content": "**Put the dialogue in order.**",
+      "items": [
+        {
+          "prompt": "Can I help you?",
+          "boardTone": "green"
+        },
+        {
+          "prompt": "Yes, how much is this hat?",
+          "boardTone": "blue"
+        },
+        {
+          "prompt": "It is ten pounds.",
+          "boardTone": "green"
+        }
+      ],
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 2
+    },
+    {
       "id": "reading",
       "type": "text",
       "title": "Anna's morning",

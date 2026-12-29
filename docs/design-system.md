@@ -273,3 +273,4 @@ In My Vocabulary, show each group’s total word count in parentheses after its 
 Use the existing cover editor and live preview. Goal cards use the theme card surface, outline symbols and violet accents. Speech bubbles are optional authored content. The gold stroke marks the chosen title text and has no button semantics. Keep the student slide free of editor controls. Stack the hero and goals when the available container narrows.
 
 Slide zero fills the available page between navigation bars. Decorative day and night backgrounds follow the active theme, behind the title, optional teacher image and goal cards. Long content can extend the page.
+In light mode, goal cards and speech bubbles use solid white surfaces. In dark mode they keep the theme card surface. Bubble tails inherit the same fill.

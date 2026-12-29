@@ -230,6 +230,7 @@
         "prompt"
       ],
       "properties": {
+        "boardTone": {"enum": ["purple","gold","green","blue","rose"]},
         "prompt": {
           "type": "string"
         },
@@ -493,6 +494,10 @@
         "joinPrevious": {
           "type": "boolean"
         },
+        "freeBoard": {"type": "boolean"},
+        "boardCheck": {"type": "boolean"},
+        "boardBackground": {"type": "boolean"},
+        "boardPattern": {"enum": ["dots","grid","ruled","plain"]},
         "freeOrdering": {
           "type": "boolean"
         },

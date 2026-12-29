@@ -3,6 +3,7 @@ import type {SharedMessageId} from '../i18n/shared-messages.generated';
 
 // Only system-owned exercise type labels enter this mapping. Never translate authored titles.
 export const exerciseTypeMessageIds:Readonly<Record<string,SharedMessageId>>={
+  "Free Board": "board.title",
   "Bingo": "games.bingo",
   "Spot the difference": "imageLabels.spot",
   "Word Puzzle": "puzzle.lesson",
