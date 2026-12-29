@@ -1,0 +1,53 @@
+"""Run against Vite with a local Chromium executable as argument."""
+import sys
+from playwright.sync_api import sync_playwright
+
+lines = ['Hello!', 'Can I help you find something for your trip to the mountains?',
+         'Yes, please.', 'Do you have this warm waterproof jacket in a slightly larger size?',
+         'Size eight.', 'What about this one? Would you like to try it on?',
+         'Where is the changing room?', 'Over there.', 'What do you think?',
+         'It looks great on you, and it will keep you warm even in the middle of winter.',
+         'Perfect!', 'Then I’ll take it. Thank you very much for helping me today.']
+check = """() => {
+ const cards = [...document.querySelectorAll('.pp-board-anchors>button')];
+ const boxes = cards.map(c=>{
+  const r=c.getBoundingClientRect(), b=c.querySelector('.pp-board-number').getBoundingClientRect();
+  for(const el of [c,c.querySelector('.pp-board-copy')]){
+   if(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||
+      /scroll|auto/.test(getComputedStyle(el).overflow))throw Error('overflow '+el.textContent);
+  }
+  return {x:b.left,y:b.top,r:r.right,d:r.bottom};
+ });
+ if(boxes.length!==12)throw Error('missing cards');
+ for(const [i,a] of boxes.entries())for(const b of boxes.slice(i+1)){
+  if(a.x<b.r&&a.r>b.x&&a.y<b.d&&a.d>b.y)throw Error('overlap '+i);
+ }
+ const root=document.documentElement;
+ const scroll=document.querySelector('.pp-board-scroll');
+ if(root.scrollWidth>root.clientWidth||scroll.scrollWidth>scroll.clientWidth+1)throw Error('horizontal scroll');
+ if(new Set(cards.map(el=>el.offsetWidth)).size<2)throw Error('fixed width');
+ return boxes.length;
+}"""
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox'])
+    for width in [1366,768]:
+        for theme in ['light','dark']:
+            page=browser.new_page(viewport={'width':width,'height':950})
+            page.set_default_timeout(4000)
+            page.goto('http://127.0.0.1:8778/tests/staging/free-board.fixture.html')
+            page.evaluate("theme=>document.documentElement.dataset.theme=theme",theme)
+            page.locator('textarea').first.fill('\n'.join(lines))
+            tools=page.locator('.pp-board-tools button')
+            for full in [False,True]:
+                if full:
+                    tools.last.click()
+                    page.wait_for_function('!!document.fullscreenElement')
+                for i in range(4):
+                    if i: tools.first.click()
+                    page.evaluate('document.fonts.ready')
+                    page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+                    page.evaluate(check)
+                tools.nth(1).hover()
+                page.locator('[role=tooltip]').wait_for()
+                print(width,theme,full,'OK',flush=True)
+            page.close()

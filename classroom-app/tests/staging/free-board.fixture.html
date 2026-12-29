@@ -1,5 +1,7 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Free Board</title><div id="target"></div><script type="module">
+<!doctype html><html lang="en"><meta charset="utf-8"><style>*{box-sizing:border-box}</style><title>Free Board</title><div id="target"></div><script type="module">
 import React,{useState} from 'react';
+import {installClassroomTooltips} from '../../src/ui/classroomTooltips.ts';
+installClassroomTooltips();
 import {createRoot} from 'react-dom/client';
 import {FreeBoard} from '../../src/builder/FreeBoard.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
@@ -21,7 +23,7 @@ function Fixture(){
  React.createElement('section',{className:'mb-builder'},
  React.createElement(GalleryEditor,{block:material,scope:'preview',onChange}),
  React.createElement(FreeBoard,{block:material,scope:'preview'}),
- React.createElement('output',null,JSON.stringify(values))));
+ React.createElement('output',{hidden:true},JSON.stringify(values))));
 }
 createRoot(document.querySelector('#target')).render(React.createElement(Fixture));
 </script></html>
