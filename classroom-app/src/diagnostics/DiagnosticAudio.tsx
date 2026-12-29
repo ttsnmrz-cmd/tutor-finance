@@ -99,7 +99,7 @@ export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
     {file&&<TeacherRecording path={file.path}/>}
     <div className="pp-diagnostic-actions">
       {file&&<span className="pp-diagnostic-meta" title={file.name}>{file.name}</span>}
-      <button ref={toggle} type="button" aria-expanded={open} onClick={()=>open?close():setOpen(true)}>
+      <button ref={toggle} type="button" className={!open&&!file?'pp-diagnostic-add-audio':undefined} aria-expanded={open} onClick={()=>open?close():setOpen(true)}>
         {open?t('common.cancel'):file?t('diagnostic.audio.replace'):t('diagnostic.audio.add')}
       </button>
       {file&&!open&&<button type="button" onClick={()=>change()}>{t('diagnostic.audio.remove')}</button>}

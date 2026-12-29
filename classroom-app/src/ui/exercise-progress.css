@@ -1,0 +1,8 @@
+/* A transparent vertical target, independent of the visible track thickness. */
+.pp-exercise-progress{--pp-progress-hit-padding:16px;--pp-progress-hit-size:34px}
+.pp-exercise-progress>button{position:relative;cursor:pointer}
+.pp-exercise-progress>button::after{
+ content:'';position:absolute;inset-inline:0;
+ inset-block:var(--pp-progress-hit-start,calc(-1 * var(--pp-progress-hit-padding))) var(--pp-progress-hit-end,calc(-1 * var(--pp-progress-hit-padding)));
+}
+.pp-exercise-progress>button:disabled{cursor:default}

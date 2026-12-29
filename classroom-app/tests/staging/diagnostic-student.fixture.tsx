@@ -195,6 +195,9 @@ try{
   const steps=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-heading .pp-tests-step-track>button'));
   check(host.querySelectorAll('.pp-tests-step-nav-bottom .pp-tests-step-track>button').length===2,'Bottom navigation mirrors the header');
   check(steps.length===2&&steps[0].getAttribute('aria-current')==='step','One clickable segment per exercise');
+  check(steps[0].parentElement?.classList.contains('pp-exercise-progress'),'Diagnostic track should reuse ExerciseProgress');
+  const trackHit=steps[1].getBoundingClientRect();
+  check(document.elementFromPoint(trackHit.left+trackHit.width/2,trackHit.top+trackHit.height/2-12)===steps[1],'The transparent target above the thin line reaches the intended step');
   host.querySelector<HTMLButtonElement>('.pp-tests-step-nav-bottom .pp-tests-step-track>button:nth-child(2)')!.click();
   await until(()=>host.querySelector('.pp-tests-step-track>button.passed')&&host.querySelector('.pp-tests-step-track>button:nth-child(2)[aria-current=step]'));
   (await until(()=>host.querySelector<HTMLButtonElement>('.pp-tests-step-nav-bottom .mb-student-previous'))).click();

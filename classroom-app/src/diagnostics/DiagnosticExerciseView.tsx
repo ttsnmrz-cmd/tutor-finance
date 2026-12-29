@@ -2,7 +2,7 @@ import {Fragment,useId,type ReactNode} from 'react';
 import {t,useLanguage} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
 import {gapCount,hasInlineTextGaps,type Unit as AuthorUnit,type Exercise as AuthorExercise} from './model';
-import {diagnosticPromptHtml} from './promptFormatting';
+import {diagnosticDisplayPrompt,diagnosticPromptHtml,hasDiagnosticChoiceHint} from './promptFormatting';
 import {isBinaryChoice} from './binaryChoice';
 import './studentTests.css';
 
@@ -28,7 +28,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  const count=(unit:Unit)=>Math.max(1,unit.choiceCount??1);
  const selectedOptions=(unit:Unit)=>valueFor(unit).split(',').filter(Boolean);
  const multi=(unit:Unit)=>count(unit)>1;
- const countMark=(unit:Unit)=>multi(unit)?<span className="pp-diagnostic-choice-count"> ({count(unit)})</span>:null;
+ const countMark=(unit:Unit,authored=false)=>multi(unit)&&!authored?<span className="pp-diagnostic-choice-count"> ({count(unit)})</span>:null;
  function toggle(unit:Unit,id:string){
   const selected=selectedOptions(unit);
   if(!multi(unit)){update(unit.id,selected.includes(id)?'':id);return;}
@@ -47,13 +47,13 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  function optionButton(unit:Unit,option:{id:string;label:string}){
   return <button key={option.id} type="button" className="mb-inline-answer-option" aria-pressed={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined} onClick={()=>toggle(unit,option.id)}>{option.label}</button>;
  }
- function inlineChoice(unit:Unit){
+ function inlineChoice(unit:Unit,authored=false){
   const answer=valueFor(unit);
   return <span className="mb-inline-group pp-tests-inline-choice" role="group" aria-label={t('inlineChoice.choose')+' '+unit.number} data-missing={flagMissing&&!answer.trim()}>
    {unit.options?.map((option,index)=><span className="pp-tests-inline-choice-item" key={option.id}>
     {index>0&&<span className="mb-inline-slash" aria-hidden="true"> / </span>}
     {optionButton(unit,option)}
-   </span>)}{countMark(unit)}
+   </span>)}{countMark(unit,authored)}
   </span>;
  }
  // Display punctuation is presentation-only; preserve source identifiers and existing punctuation.
@@ -63,11 +63,14 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   return /^\d+(?:\.\d+)*$/.test(local)?local+'.':local;
  };
  function gapText(prompt:string,units:Unit[],number?:string,compact=false){
+  const fragments=prompt.split(/_{2,}/g);
   return <><p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
    <FormattedText text={prompt} html={diagnosticPromptHtml(prompt,false)} gaps renderGap={index=>{
     const unit=units[index];
     if(!unit)return '__';
-    if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit);
+    if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit,
+     hasDiagnosticChoiceHint(fragments[index+1]??'',count(unit),true)||
+     fragments.length===2&&hasDiagnosticChoiceHint(prompt,count(unit)));
     const value=valueFor(unit);
     return <span className="mb-typed-answer"><input className={compact?'pp-tests-compact-gap':undefined} aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flagMissing&&!value.trim()} title={unit.prompt}
      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
@@ -79,10 +82,10 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   const answer=valueFor(unit);
   if(unit.kind==='text'&&gapCount(unit.prompt)===1&&!/[\r\n]/.test(unit.prompt))
    return annotated(gapText(unit.prompt,[unit],unit.number,true),[unit],unit.id,undefined,true);
-  if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>,[unit],unit.id);
+  if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit,hasDiagnosticChoiceHint(unit.prompt,count(unit)))}</p>,[unit],unit.id);
   const binary=isBinaryChoice(unit);
   return annotated(<div className={binary?'pp-tests-binary':undefined} data-missing={flagMissing&&!answer.trim()}>
-   <p className={unit.kind==='choice'?'pp-tests-choice-prompt':undefined}><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.kind==='choice'?<strong>{unit.prompt}</strong>:unit.prompt}{unit.options?.length?countMark(unit):null}</p>
+   <p className={unit.kind==='choice'?'pp-tests-choice-prompt':undefined}><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.kind==='choice'?<strong>{unit.prompt}</strong>:unit.prompt}{unit.options?.length?countMark(unit,hasDiagnosticChoiceHint(unit.prompt,count(unit))):null}</p>
    {binary
     ?<div className="pp-tests-inline-choice pp-tests-pair" role="group" aria-label={unit.prompt}>
       {unit.options?.map(option=>optionButton(unit,option))}
@@ -95,6 +98,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
       {writtenKeys([unit])}</>}
   </div>,[unit],unit.id,undefined,true);
  }
+ const instruction=diagnosticDisplayPrompt(selected.prompt,selected.number);
  let offset=0;
  const sentenceFields=selected.sentences?.map(sentence=>{
   const end=offset+gapCount(sentence.prompt);
@@ -106,7 +110,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  return <fieldset key={selected.id} className="pp-diagnostic-exercise-view" inert={inert}>
     <legend>{t('diagnostic.exercise')} {selected.number}</legend>
     {hasInlineTextGaps(selected)&&!selected.sentences?<>{audio}{teacher?annotated(gapText(selected.prompt,selected.units),selected.units,selected.id):gapText(selected.prompt,selected.units)}</>:<>
-     {selected.prompt&&<p className="pp-tests-instruction"><FormattedText text={selected.prompt} html={diagnosticPromptHtml(selected.prompt)}/></p>}
+     {instruction&&<p className="pp-tests-instruction"><FormattedText text={instruction} html={diagnosticPromptHtml(instruction)}/></p>}
      {audio}
      {sentenceFields??selected.units.map(unitField)}
     </>}

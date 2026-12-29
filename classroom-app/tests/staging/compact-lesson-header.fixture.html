@@ -84,6 +84,9 @@ try{
  check(radius(tools.querySelector('.mb-teacher-prompts-button'))===(unified?'8px':'12px'),'Preview text button radius');
  check(radius(tools.querySelector('.mb-fillers-toggle'))==='8px','Compact icon radius changed');
  check(!title.querySelector('button')&&getComputedStyle(title).cursor!=='pointer','title should be static');
+ const track=await until(()=>document.querySelector('.pp-exercise-progress.mb-preview-progress[data-teacher-progress]'));
+ const mascot=await until(()=>track.querySelector('.pp-pace-overlay[data-pace-style=snail] .pp-pace-track-marker'));
+ check(mascot.getBoundingClientRect().width>0,'Teacher pace snail was lost');
  const header=document.querySelector('#teacher-header').getBoundingClientRect();
  const lesson=panel.getBoundingClientRect(),exercise=document.querySelector('#activity').getBoundingClientRect();
  if(unified)check(exercise.top>=header.bottom&&exercise.top-header.bottom<=24,'desktop exercise overlaps or drifts from header');
