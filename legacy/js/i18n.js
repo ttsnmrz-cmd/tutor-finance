@@ -2,6 +2,10 @@
   // BEGIN GENERATED SHARED MESSAGES
   const sharedMessages = {
     "en": {
+      "board.checkOrder": "Check order",
+      "board.solution": "Enter one line per card in the correct order. Optional speaker labels: A: and B:. Images follow text.",
+      "board.expand": "Full screen",
+      "board.collapse": "Exit full screen",
       "board.title": "Free Board",
       "board.lines": "One card per line",
       "board.background": "Use first image as background",
@@ -1775,6 +1779,10 @@
       "onboarding.continue": "Continue to import"
     },
     "ru": {
+      "board.checkOrder": "Проверять порядок",
+      "board.solution": "Введите реплики в правильном порядке, по одной на строку. Можно обозначить роли A: и B:. Картинки идут после текста.",
+      "board.expand": "На весь экран",
+      "board.collapse": "Выйти из полноэкранного режима",
       "board.title": "Свободная доска",
       "board.lines": "Одна карточка на строку",
       "board.background": "Первое изображение — фон доски",
@@ -3548,6 +3556,10 @@
       "onboarding.continue": "Перейти к импорту"
     },
     "pl": {
+      "board.checkOrder": "Sprawdź kolejność",
+      "board.solution": "Wpisz karty w poprawnej kolejności, po jednej w wierszu. Opcjonalne role A: i B:. Obrazy są po tekście.",
+      "board.expand": "Pełny ekran",
+      "board.collapse": "Zamknij pełny ekran",
       "board.title": "Swobodna tablica",
       "board.lines": "Jedna karta w wierszu",
       "board.background": "Pierwszy obraz jako tło",

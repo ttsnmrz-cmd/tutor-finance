@@ -1,4 +1,8 @@
 {
+  "board.checkOrder": "Sprawdź kolejność",
+  "board.solution": "Wpisz karty w poprawnej kolejności, po jednej w wierszu. Opcjonalne role A: i B:. Obrazy są po tekście.",
+  "board.expand": "Pełny ekran",
+  "board.collapse": "Zamknij pełny ekran",
   "board.title": "Swobodna tablica",
   "board.lines": "Jedna karta w wierszu",
   "board.background": "Pierwszy obraz jako tło",

@@ -36,7 +36,8 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  const openUpload=()=>{setError('');setUpload(true);};
  return <div className="mb-gallery-editor">
  {block.freeBoard&&<>
- <label className="mb-field">{t('board.lines')}<textarea rows={6} value={block.items.map(i=>i.prompt).join('\n')} onChange={e=>onChange({...block,items:e.target.value.split('\n').map(prompt=>({prompt}))})}/></label>
+ <label><input type="checkbox" checked={!!block.boardCheck} onChange={e=>onChange({...block,boardCheck:e.target.checked})}/> {t('board.checkOrder')}</label>
+ <label className="mb-field">{block.boardCheck?t('board.solution'):t('board.lines')}<textarea rows={6} value={block.items.map(i=>i.prompt).join('\n')} onChange={e=>onChange({...block,items:e.target.value.split('\n').map(prompt=>({prompt}))})}/></label>
  <label><input type="checkbox" checked={!!block.boardBackground} onChange={e=>onChange({...block,boardBackground:e.target.checked})}/> {t('board.background')}</label>
  </>}<RequiredMediaNotice block={block} target="gallery"/><div className="mb-gallery-toolbar"><button type="button" onClick={openUpload}>+ {t('gallery.addImages')}</button>{!block.freeBoard&&<label className="mb-field mb-gallery-layout-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label>}</div>
  
