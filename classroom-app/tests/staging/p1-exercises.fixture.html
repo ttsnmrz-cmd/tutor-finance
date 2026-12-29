@@ -1770,7 +1770,7 @@ try{
  check(learner&&!learner.querySelector('.mb-focus-toggle,.mb-preview-heading-row h1'),'student lesson heading must be compact');
  check(learner.querySelectorAll('.mb-student-card .mb-preview-progress').length===2,'two student navigation bars within exercise card');
  check(learner.querySelectorAll('.mb-student-next').length===2&&learner.querySelectorAll('.mb-student-previous').length===2,'student navigation above and below exercise');
- check([...learner.querySelectorAll('.mb-lesson-navigation')].every(nav=>nav.children[0].classList.contains('mb-student-previous')&&nav.children[1].classList.contains('mb-preview-progress')&&nav.children[2].classList.contains('mb-student-next')),'student progress must sit between both pairs of navigation arrows');
+ check([...learner.querySelectorAll('.mb-lesson-navigation')].every(nav=>nav.querySelector(':scope > .mb-student-previous + .pp-cover-segment + .mb-preview-progress + .mb-student-next')),'both student bars must show cover and exercise progress between arrows');
  check(learner.querySelector('.mb-student-body').nextElementSibling.querySelector('.mb-student-next'),'student Next must follow exercise body');
  check(learner.querySelector('.mb-preview-instruction')?.textContent===m2.title,'exercise title lost');
  const textSize=learner.querySelector('.mb-preview-text-size');const body=learner.querySelector('.mb-student-body');const section=body.querySelector('.mb-combined-element');const nav=learner.querySelector('.mb-navigation-arrow');const initialSize=parseFloat(getComputedStyle(section).fontSize),navSize=getComputedStyle(nav).fontSize;

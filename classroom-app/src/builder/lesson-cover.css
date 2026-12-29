@@ -146,6 +146,7 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
 /* Solid surfaces keep the artwork visible around the cards, including bubble tails. */
 .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:#fff}
 [data-theme="dark"] .pp-cover :is(.pp-cover-goals li,.pp-bubbles>span){background-color:var(--card)}
+[data-theme="dark"] .pp-cover .pp-bubbles>span{background-color:#302340;border:2px solid #b69bdf;color:#eadfff}
 
 /* Let the artwork use the space above the goals without driving slide height. */
 .pp-cover-hero>picture{display:contents}
@@ -192,3 +193,14 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
  .pp-cover .pp-bubbles>span:nth-child(2){transform:rotate(-1deg)}
  .pp-cover .pp-bubbles>span:nth-child(3){transform:rotate(-1.5deg)}
 }
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment){
+ grid-template-columns:36px 32px minmax(0,1fr) 36px!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment)>.mb-preview-progress{grid-column:3!important}
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment)>.mb-student-next,
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment)>.mb-student-next{grid-column:4!important}
+.mb-builder.mb-student-preview .mb-lesson-navigation>.pp-cover-segment{grid-area:1/2;display:grid;place-items:center;position:relative;flex:0 0 32px;width:32px;min-width:0;height:32px;padding:0 0 6px;background:transparent;color:inherit;border:0;cursor:pointer}
+.pp-cover-segment:after{content:"";position:absolute;inset:auto 2px 2px;height:4px;border-radius:4px;background:var(--line,#ddd)}
+.pp-cover-segment[aria-current=step]{color:var(--purple,#683e97)!important}
+.pp-cover-segment:is(:hover,[aria-current=step]):after{background:currentColor}
