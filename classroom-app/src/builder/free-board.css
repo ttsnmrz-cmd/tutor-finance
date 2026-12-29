@@ -68,3 +68,8 @@
 .pp-board-scroll[data-photo]{display:flex;flex-direction:column;justify-content:safe center;border:0}
 .pp-board-scroll[data-photo]>.pp-board{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
 .pp-board-scroll[data-photo]>.pp-board>img{inset:0;border-radius:inherit}
+/* Keep the edge visible even where a pale photo meets the page. */
+.pp-board-scroll{box-shadow:0 2px 6px #30204b24}
+.pp-board-scroll[data-photo]{padding:6px;box-shadow:none;box-sizing:border-box}
+.pp-board-scroll[data-photo]>.pp-board{box-shadow:0 0 0 1px #37245133,0 2px 6px #30204b38}
+[data-theme=dark] .pp-board-scroll[data-photo]>.pp-board{box-shadow:0 0 0 1px #ffffff38,0 2px 6px #0006}
