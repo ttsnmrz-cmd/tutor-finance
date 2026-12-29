@@ -500,7 +500,14 @@
 .mb-builder.mb-student-preview :is(.mb-check-actions,.mb-inline-check)>button:hover:not(:disabled),.mb-builder.mb-student-preview button.mb-image-label-check:hover:not(:disabled){background:#3d2169!important;border-color:#3d2169!important;}
 .mb-builder.mb-student-preview :is(.mb-check-actions,.mb-inline-check)>button:disabled,.mb-builder.mb-student-preview button.mb-image-label-check:disabled{opacity:.5!important;cursor:not-allowed;}
 .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress>button{padding:0!important;border:0!important;min-height:0!important;cursor:pointer;position:relative;box-shadow:none!important;}
-.mb-builder.mb-student-preview .mb-preview-progress>button::after{content:'';position:absolute;inset:-8px 0;}
+/* Expand the hit target without changing the color, thickness or spacing of the track. */
+.mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress{overflow:visible!important;}
+.mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress:not(:has(>.pp-pace-overlay)){clip-path:inset(-18px -4px);}
+.mb-builder.mb-student-preview .mb-preview-progress>button::after{content:'';position:absolute;inset:-16px 0;}
+.mb-builder.mb-student-preview .mb-preview-footer>:is(.mb-student-previous,.mb-student-next){position:relative;z-index:1;}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-lesson-navigation>.mb-preview-progress:has(>.pp-pace-overlay)>button::after{
+ inset-block:-27px -4px;
+}
 .mb-builder.mb-student-preview .mb-preview-progress>button:hover,.mb-builder.mb-student-preview .mb-preview-progress>button:focus-visible{outline:2px solid #4e2a84!important;outline-offset:3px;}
 .mb-builder.mb-student-preview .mb-preview-progress>button[aria-current=step]{outline:1px solid #4e2a84;outline-offset:2px;}
 
