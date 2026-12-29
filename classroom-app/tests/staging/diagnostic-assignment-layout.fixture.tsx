@@ -8,12 +8,13 @@ import example from '../fixtures/diagnostics/english.json';
 import '../../src/materials/library-tools.css';
 import '../../../legacy/css/design-system.css';
 
-const topics=Array.from({length:20},(_,index)=>({...example.test.topics[0],id:'topic-'+index,number:String(index+1),title:'Grammar topic '+(index+1)+' with a deliberately long description'}));
-const inline={id:'inline',number:'1',prompt:'Choose the correct option.',topicIds:topics.map(topic=>topic.id),units:[{
+const topicNames=['Second conditional','Past simple vs Present perfect'];
+const topics=Array.from({length:20},(_,index)=>({...example.test.topics[0],id:'topic-'+index,number:String(index+1),title:topicNames[index]??'Grammar topic '+(index+1)+' with a deliberately long description'}));
+const inline={id:'inline',number:'1',prompt:'Choose the correct option.',topicIds:topics.filter((_,index)=>index!==1).map(topic=>topic.id),units:[{
  id:'inline-1',number:'1a',prompt:'If I __ sooner, I could finish today.',kind:'inline-choice',
  options:['start','started','had started','would start'].map(label=>({id:label,label})),key:{provenance:'teacher-verified',accepted:['started']}
 }]};
-const source={...example,test:{...example.test,topics,exercises:[inline,{...inline,id:'second',number:'2'}]}};
+const source={...example,test:{...example.test,topics,exercises:[inline,{...inline,id:'second',number:'2',topicIds:topics.slice(1).map(topic=>topic.id)}]}};
 const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'sample-student',name:'Synthetic student'}],error:null})};
 setProfiProfitSupabase({
  from:(table:string)=>{if(table!=='students')throw Error('Unexpected table');return students;},
@@ -57,10 +58,16 @@ if(query.has('verify')){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   find('.ul-tools button.dc-primary')!.click();
   await ready(()=>host.querySelector('.dc-list input[type=checkbox]'));
-  (await ready(()=>find('.dc-list .dc-row'))).click();
+  const first=await ready(()=>find('.dc-list .dc-row'));
+  if(first.textContent!=='Second conditional'||
+     find('.dc-list .dc-line:nth-child(2) .dc-row')?.textContent!=='Past simple vs Present perfect')
+   throw Error('The exercise list must show short, distinct topic headings');
+  first.click();
   (await ready(()=>find('.dc-bar .dc-primary:not(:disabled)'))).click();
   const row=await ready(()=>find('.dc-review .dc-row'));
   if(!reviewFits())throw Error('Long title pushes the review controls outside the viewport');
+  if(row.textContent!=='1. Second conditional'||(row.title?.length??0)>100)
+   throw Error('The review row must not concatenate the full topic list');
   row.click();
   const option=await ready(()=>find('.dc-review .pp-tests-inline-choice .mb-inline-answer-option'));
   if(!reviewFits()||getComputedStyle(option).display!=='inline-block')throw Error('Expanded inline choices overflow or stack independently');

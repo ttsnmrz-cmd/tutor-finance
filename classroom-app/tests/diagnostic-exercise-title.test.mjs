@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {exerciseTitle} from '../src/diagnostics/exerciseTitle.ts';
+import {catalogTree,emptyLayout} from '../src/diagnostics/catalogTree.ts';
 
 test('catalog names follow effective topics and preserve source content',()=>{
  const material={title:'English grammar book',topics:[
@@ -32,4 +33,21 @@ test('legacy format-only topic can use a short rule heading',()=>{
  const exercise={number:'1.2',prompt:'Complete the sentences.',topicIds:['one'],units:[{}]};
  const material={title:'Book',topics:[{id:'one',title:'Multiple choice',rule:'Past perfect simple vs continuous'}]};
  assert.equal(exerciseTitle(material,exercise),'Past perfect simple vs continuous');
+});
+
+test('a mixed exercise gets one short title without hiding later topics from search',()=>{
+ const topics=['Second conditional','Would, could and might','A later searchable topic'].map((title,i)=>({id:'topic-'+i,title}));
+ const exercise={id:'mixed',number:'1',prompt:'Choose the correct option.',topicIds:topics.map(topic=>topic.id),units:[{}]};
+ const material={id:'source',title:'Grammar review',language:'en',catalogId:'fixture',topics,exercises:[exercise]};
+ assert.equal(exerciseTitle(material,exercise),'Second conditional');
+ assert.ok(catalogTree({materials:[material],nodes:[],editable:true},'en',emptyLayout)
+   .items('exercises')[0].search.includes('A later searchable topic'));
+});
+
+test('a single oversized topic is shortened without listing other topic names',()=>{
+ const title='A deliberately long grammar topic with several different examples and explanatory notes beyond the available line';
+ const exercise={prompt:'Choose the correct option.',topicIds:['long'],units:[{}]};
+ const result=exerciseTitle({title:'Book',topics:[{id:'long',title}]},exercise);
+ assert.ok(result.length<=72&&result.endsWith('…'));
+ assert.ok(title.startsWith(result.slice(0,-1)+' '));
 });
