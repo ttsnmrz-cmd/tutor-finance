@@ -127,3 +127,18 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
  .pp-cover-page .pp-bubbles{padding-inline:0;gap:8px}
  .pp-cover-page .pp-bubbles>span{padding:3px 8px}
 }
+
+/* Let the slide fill the space between the two bars. Tall content can still scroll. */
+.pp-cover-page{display:flex;flex-direction:column}
+.pp-cover-frame>.pp-cover-page{min-height:max(0px,calc(100dvh - 172px))}
+@media(max-width:700px){.pp-cover-frame>.pp-cover-page{min-height:max(0px,calc(100dvh - 216px))}}
+.pp-cover-page>.pp-cover{
+ flex:1 0 auto;display:flex;flex-direction:column;
+ background-image:linear-gradient(to bottom,transparent 55%,rgba(255,255,255,.32)),url('./cover-day.webp');
+ background-size:100% 100%;background-position:center;
+}
+[data-theme="dark"] .pp-cover-page>.pp-cover{
+ background-image:linear-gradient(to bottom,transparent 55%,rgba(20,16,36,.4)),url('./cover-night.webp');
+}
+.pp-cover-page>.pp-cover>.pp-cover-hero{flex:1 0 auto}
+.pp-cover-page .pp-cover-goals li{border:1px solid var(--line);box-sizing:border-box}

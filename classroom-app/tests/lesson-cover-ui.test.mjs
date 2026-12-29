@@ -34,3 +34,13 @@ test('cover editor uses the lesson layout and compact expanding inputs',()=>{
  assert.match(css,/ol:has\(>li:nth-child\(4\)\).*repeat\(2,minmax/);
  assert.doesNotMatch(css,/\.pp-cover-editor-preview \.pp-cover-hero/);
 });
+test('slide fills the page without clipping overflow and has both artwork variants',()=>{
+ const css=read('lesson-cover.css');
+ assert.match(css,/\.pp-cover-page>\.pp-cover\{\s*flex:1 0 auto/);
+ assert.match(css,/\.pp-cover-page\{[^}]*overflow:auto/);
+ for(const variant of ['day','night']){
+  const name='cover-'+variant+'.webp';
+  assert.ok(css.includes(name));
+  assert.equal(readFileSync(new URL('../src/builder/'+name,import.meta.url)).toString('ascii',8,12),'WEBP');
+ }
+});
