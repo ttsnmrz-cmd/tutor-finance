@@ -192,6 +192,7 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
  .pp-cover .pp-bubbles>span:nth-child(2){transform:rotate(-1deg)}
  .pp-cover .pp-bubbles>span:nth-child(3){transform:rotate(-1.5deg)}
 }
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment),
 .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-lesson-navigation:has(>.pp-cover-segment){
  grid-template-columns:36px 32px minmax(0,1fr) 36px!important;
 }

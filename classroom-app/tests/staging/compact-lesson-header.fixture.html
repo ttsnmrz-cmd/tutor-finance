@@ -100,6 +100,7 @@ try{
  const cover=await until(()=>document.querySelector('#activity .pp-cover[data-lesson-slide="0"]'));
  check(cover.querySelector('h2').textContent===plan.title&&!cover.querySelector('.pp-cover-hero strong'),'cover title or metadata');
  check(bars.every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&bar.querySelector('.pp-cover-segment[aria-current=step]')&&!bar.querySelector('.mb-preview-progress [aria-current=step]')),'cover navigation controls missing');
+ check(bars.every(bar=>bar.querySelector(".mb-preview-progress").offsetWidth>=bar.clientWidth-180),"cover must leave all remaining width for progress");
  check(bars[0].querySelector('.mb-navigation-arrow').disabled,'cover previous must be disabled');
  bars[0].querySelectorAll('.mb-navigation-arrow')[1].click();
  await until(()=>!document.querySelector('#activity .pp-cover')&&document.querySelector('#activity [aria-current=step]'));
