@@ -40,7 +40,18 @@
 [data-classroom-root] .pp-diagnostic-materials :is(.dc-row,.ul-actions button,.pp-diagnostic-toolbar-icon,.pp-diagnostic-hints)>svg{
  inline-size:20px;block-size:20px;aspect-ratio:1;flex:none
 }
+[data-classroom-root] .pp-diagnostic-materials .ul-title>div{align-items:center}
+[data-classroom-root] .pp-diagnostic-materials .ul-title>div>small{
+ font-weight:650;line-height:1;font-variant-numeric:tabular-nums
+}
 [data-classroom-root] .dc-library.dc-review{grid-template-columns:minmax(0,1fr)}
+/* The review has a nested grid. Do not let a long topic label size its tracks. */
+[data-classroom-root] .dc-review,
+[data-classroom-root] .dc-review :is(.dc-main,.dc-review-selection){min-inline-size:0;grid-template-columns:minmax(0,1fr)}
+[data-classroom-root] .dc-review .dc-line>button:not(.dc-row){flex:none;min-inline-size:32px;justify-content:center}
+[data-classroom-root] .dc-review-preview{margin-block:4px 8px;overflow-wrap:anywhere}
+[data-classroom-root] .dc-review-preview .dc-review-source{display:block;padding:12px 16px 0;color:var(--text-secondary)}
+
 [data-classroom-root] .dc-line{display:flex;align-items:center;min-width:0;gap:4px}
 [data-classroom-root] .dc-library .dc-line button{
  background:transparent;border:0;min-width:0;min-height:36px;padding:4px;gap:6px;font-weight:400
@@ -51,7 +62,6 @@
 [data-classroom-root] .dc-list{min-width:0}
 [data-classroom-root] .dc-line{border-bottom:1px solid var(--border-color);padding:4px 0}
 [data-classroom-root] .dc-row svg{color:var(--pp-violet-state-fg)}
-[data-classroom-root] .dc-row i{margin-left:auto;font-style:normal;font-size:1.35em}
 [data-classroom-root] .dc-library [draggable=true] button{cursor:grab}
 [data-classroom-root] .dc-library [data-drop]{outline:2px solid var(--pp-violet-state-fg);outline-offset:-2px;background:var(--pp-violet-active-bg)}
 [data-classroom-root] .dc-library [data-drop=before]{outline:0;box-shadow:inset 0 2px var(--pp-violet-state-fg)}
@@ -68,3 +78,46 @@
 }
 [data-classroom-root] .dc-library .dc-main input::placeholder{color:var(--muted);opacity:1}
 [data-classroom-root] .dc-library .dc-row svg{color:var(--purple)}
+
+/* The topic list is in the top layer so the catalog cannot clip it. */
+.dc-topic-hint[popover]{
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;
+ inline-size:max-content;max-inline-size:min(390px,calc(100vw - 16px));overflow:auto;
+ padding:8px 12px;color:var(--text-color,var(--ink,#21182e));background:var(--card-bg,var(--card,#fff));
+ border:1px solid var(--border-color,var(--line,#ded6ea));border-radius:var(--pp-ui-radius-control,12px);
+ font:normal .875rem/1.35 var(--pp-ui-font,system-ui);overflow-wrap:anywhere;overscroll-behavior:contain
+}
+.dc-topic-hint ul{padding-inline-start:18px;margin:0;list-style:disc}
+.dc-topic-hint li+li{margin-block-start:5px}
+
+[data-classroom-root] .ul-trash .ml-trash-icon[data-diagnostic-trash-drop]{
+ background:var(--pp-violet-active-bg,var(--soft));color:var(--pp-violet-state-fg,var(--purple));
+ outline:2px solid currentColor;outline-offset:-2px
+}
+
+[data-classroom-root] .dc-library .dc-line .dc-row-trash{
+ flex:none;justify-content:center;min-inline-size:36px;color:var(--text-secondary,var(--muted))
+}
+[data-classroom-root] .dc-library .dc-line .dc-row-trash:is(:hover,:focus-visible):enabled{
+ color:var(--red-text,#ad3d44)
+}
+@media(pointer:coarse){
+ [data-classroom-root] .dc-library .dc-line .dc-row-trash{min-inline-size:44px;min-block-size:44px}
+}
+
+[data-classroom-root] .ul-node .dc-folder-rename{
+ flex:none;display:grid;place-items:center;inline-size:30px;block-size:30px;padding:0;
+ border:0;border-radius:var(--pp-ui-radius-control,12px);background:transparent;
+ color:var(--pp-violet-state-fg,var(--purple));cursor:pointer
+}
+[data-classroom-root] .ul-node .dc-folder-rename svg{inline-size:16px;block-size:16px}
+@media(hover:hover) and (pointer:fine){
+ [data-classroom-root] .ul-node .dc-folder-rename{opacity:0}
+ [data-classroom-root] .ul-node .dc-folder-rename:is(:hover,:focus-visible){opacity:1}
+}
+@media(pointer:coarse){
+ [data-classroom-root] .ul-node .dc-folder-rename{inline-size:44px;block-size:44px}
+}
+[data-classroom-root] .ul-node .dc-folder-rename:is(:hover,:focus-visible):enabled{
+ background:var(--pp-violet-hover-bg,var(--soft))
+}

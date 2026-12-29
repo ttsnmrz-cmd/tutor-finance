@@ -11,6 +11,7 @@ export function usePreference<T>(key:string,fallback:T){
 export const LibraryContext=createContext<{
  expanded:string[];toggle:(id:string)=>void;reveal:(ids:string[])=>void;
  slot:HTMLElement|null;
+ trashTarget?:HTMLButtonElement|null;
 }|null>(null);
 
 export function LibraryNode({id,title,active,select,children,checkbox,menu,events={},disabled,icon,expand,collapsed}:{

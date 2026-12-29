@@ -5,10 +5,12 @@ import {createPortal} from 'react-dom';
 import {LibraryNode,LibraryContext} from '../materials/LibraryTree';
 import {LibraryTools,titleOnOverflow,ToolIcon,ItemMenu,confirmFolder} from '../materials/LibraryTools';
 import type {TrashPayload} from '../materials/trash';
+import {TrashIcon} from '../materials/MaterialTrash';
 import {aspects,type Branch,type Catalog} from './catalog';
 import {catalogTree,emptyLayout,insertAt,type Folder,type Layout,type Row} from './catalogTree';
 import type {SavedDiagnostic} from './teacherApi';
 import {Review} from './Review';
+import {ExerciseTopicButton} from './ExerciseTopicButton';
 import {ListState} from '../ui/ListState';
 import './catalog.css';
 
@@ -40,6 +42,7 @@ export function DiagnosticBreadcrumbs({location,inTest,disabled,onMaterials,navi
  </nav>;
 }
 
+const exerciseDragType='application/x-profiprofit-diagnostic-exercise';
 const toggle=(ids:string[],id:string)=>ids.includes(id)?ids.filter(k=>k!==id):[...ids,id];
 const names=()=>({
  tests:t('diagnostic.catalog.tests'),custom:t('diagnostic.catalog.custom'),exercises:t('diagnostic.exercises'),
@@ -78,11 +81,41 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  const tests=root(current.id)==='tests';
  const labels=names();
  const label=(f:Folder)=>layout.names?.[f.id]||f.title||labels[f.id as keyof typeof labels];
+ const heading=current.id==='exercises'?t('diagnostic.catalog.all'):label(current);
  const location:CatalogLocation={language,folders:trail(current.id).map(f=>({id:f.id,title:label(f)}))};
  const selected=new Set(selection?.map(r=>r.id));
  const matches=items(current.id).filter(r=>[r.title,r.source,r.search].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  if(byName)matches.sort((a,b)=>a.title.localeCompare(b.title));
  const treeId=(id:string)=>'diagnostics:'+language+':'+id;
+ const trashTarget=context?.trashTarget;
+ const dragRow=drag&&!drag.folder&&drag.root==='exercises'?matches.find(row=>row.id===drag.id&&row.exercise):undefined;
+ function hideExercise(row:Row){hide('exercise',{language,title:row.title.slice(0,2000),keys:[row.id]});}
+ useEffect(()=>{
+  if(!trashTarget||!dragRow||!catalog.editable||selection||busy||edit)return;
+  const valid=(e:globalThis.DragEvent)=>!trashTarget.disabled&&e.dataTransfer?.types.includes(exerciseDragType);
+  const clear=()=>trashTarget.removeAttribute('data-diagnostic-trash-drop');
+  const over=(e:globalThis.DragEvent)=>{
+   if(!valid(e)||!e.dataTransfer)return;
+   e.preventDefault();e.dataTransfer.dropEffect='move';
+   trashTarget.setAttribute('data-diagnostic-trash-drop','');
+  };
+  const leave=(e:globalThis.DragEvent)=>{if(!(e.relatedTarget instanceof Node&&trashTarget.contains(e.relatedTarget)))clear();};
+  const drop=(e:globalThis.DragEvent)=>{
+   clear();
+   if(!valid(e)||e.dataTransfer?.getData(exerciseDragType)!==dragRow.id)return;
+   e.preventDefault();e.stopPropagation();setDrag(undefined);setHover(undefined);
+   hideExercise(dragRow);
+  };
+  trashTarget.addEventListener('dragover',over);
+  trashTarget.addEventListener('dragleave',leave);
+  trashTarget.addEventListener('drop',drop);
+  return ()=>{
+   clear();
+   trashTarget.removeEventListener('dragover',over);
+   trashTarget.removeEventListener('dragleave',leave);
+   trashTarget.removeEventListener('drop',drop);
+  };
+ },[trashTarget,dragRow,catalog.editable,selection,busy,edit,hide,language]);
  function go(id:string){
   notify('');
   navigate({language,id});search('');setError('');
@@ -139,7 +172,12 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
   }
   return {
    draggable:catalog.editable&&!selection&&!busy&&!edit&&(folder||!byName)&&(!folder||!!folders.get(id)?.parent),
-   onDragStart:(e:DragEvent)=>{e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move';setDrag({id,folder,root:section});},
+   onDragStart:(e:DragEvent)=>{
+    e.dataTransfer.setData('text/plain',id);
+    if(!folder&&section==='exercises'&&matches.some(row=>row.id===id&&row.exercise))
+     e.dataTransfer.setData(exerciseDragType,id);
+    e.dataTransfer.effectAllowed='move';setDrag({id,folder,root:section});
+   },
    onDragEnd:()=>{setDrag(undefined);setHover(undefined);},
    onDragOver:(e:DragEvent)=>{const hit=target(e);setHover(hit?{id,zone:hit.zone}:undefined);},
    onDragLeave:(e:DragEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHover(undefined);},
@@ -162,10 +200,14 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
   const keys=[...nested.filter(id=>folders.get(id)?.branch||layout.folders[id]),...items(f.id).map(r=>r.id)];
   if(await confirmFolder(label(f),keys.length>1))hide('diagnostic_folder',{title:label(f),language,keys});
  }
+ function editFolder(f:Folder){
+  go(f.id);
+  setEdit(f.branch??{id:f.id,language,title:label(f),aspect:'grammar',parent:null,revision:1,tags:[],exercises:[]});
+ }
  function controls(f:Folder){
   if(!catalog.editable||selection||!f.parent||edit)return null;
   return <>
-   <button disabled={busy} onClick={()=>{go(f.id);setEdit(f.branch??{id:f.id,language,title:label(f),aspect:'grammar',parent:null,revision:1,tags:[],exercises:[]});}}>
+   <button disabled={busy} onClick={()=>editFolder(f)}>
     {f.branch?t('diagnostic.catalog.edit'):t('materials.renameFolder')}
    </button>
    {(f.branch||layout.folders[f.id])&&<button className="ml-trash-danger" disabled={busy} onClick={()=>removeFolder(f)}>{t('trash.move')}</button>}
@@ -173,8 +215,14 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  }
  function tree(f:Folder):ReactNode{
   const nested=children(f.id),menu=controls(f);
+  const renameOnly=!!menu&&!f.branch&&!layout.folders[f.id];
+  const folderAction=renameOnly?<button type="button" className="dc-folder-rename" disabled={busy}
+   aria-label={t('materials.renameFolder')+' · '+label(f)} title={t('materials.renameFolder')} onClick={()=>editFolder(f)}>
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 15z"/>
+   </svg></button>:menu&&<ItemMenu label={t('materials.actionsFor')+' '+label(f)}>{menu}</ItemMenu>;
   return <LibraryNode key={f.id} id={treeId(f.id)} title={label(f)} active={f===current} disabled={busy||!!edit}
-   events={dragProps(f.id,true)} select={()=>go(f.id)} menu={menu&&<ItemMenu label={t('materials.actionsFor')+' '+label(f)}>{menu}</ItemMenu>}
+   events={dragProps(f.id,true)} select={()=>go(f.id)} menu={folderAction}
    checkbox={selection&&root(f.id)==='exercises'&&check(items(f.id),label(f))}>
    {nested.length?nested.map(tree):null}
   </LibraryNode>;
@@ -210,7 +258,7 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  <div className={context?'dc-library dc-unified':'dc-library'}>
   {context?context.slot&&createPortal(navigation,context.slot):navigation}
   <div className="dc-main">
-   <LibraryTools title={label(current)} count={matches.length} search={query} onSearch={search}
+   <LibraryTools title={heading} count={matches.length} search={query} onSearch={search}
     trail={<DiagnosticBreadcrumbs location={location} onMaterials={onMaterials} disabled={busy||!!edit}
      navigate={next=>{if(next)go(next.id);}}/>}
     actions={!edit&&catalog.editable&&!selection&&<>
@@ -252,14 +300,14 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
      <p>{t(tests?'diagnostic.empty':'diagnostic.catalog.empty')}</p>)}
     <div className={cards?"dc-list ul-cards":"dc-list"}>{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
      {selection&&r.exercise&&check([r],r.title)}
-     <button className="dc-row" disabled={busy||!!selection&&tests}
+     <ExerciseTopicButton details={r.details} className="dc-row" disabled={busy||!!selection&&tests}
       onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise,location)}>
-      {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 3h12l6 6v12H3zM15 3v6h6M7 14l3 3 5-5"/></svg>}
-      <span onMouseEnter={titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
-     </button>
-     {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
-      <button className="ml-trash-danger" disabled={busy} onClick={()=>tests?trash(r.id):hide('exercise',{language,title:r.title.slice(0,2000),keys:[r.id]})}>{t('trash.move')}</button>
-     </ItemMenu>}
+      {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v5h5M8 14l2.5 2.5 5-5"/></svg>}
+      <span onMouseEnter={r.exercise?undefined:titleOnOverflow}>{r.title}</span>
+     </ExerciseTopicButton>
+     {!selection&&catalog.editable&&<button type="button" className="dc-row-trash"
+      aria-label={t('trash.move')+' · '+r.title} title={t('trash.move')}
+      disabled={busy} onClick={()=>tests?trash(r.id):hideExercise(r)}><TrashIcon/></button>}
     </div>)}</div>
    </>}
   </div>

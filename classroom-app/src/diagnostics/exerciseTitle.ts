@@ -9,24 +9,48 @@ function heading(text:string, source:string) {
   .join(' · ');
 }
 
-// Exchange v1 has no exercise.title. Project the topics actually tested by the units,
-// keeping the original instruction, source and numbering intact for preview/export.
-export function exerciseTitle(material:CatalogMaterial, exercise:CatalogMaterial['exercises'][number]):string {
+const titleLimit=72;
+function compactTitle(title:string){
+ const chars=Array.from(title);
+ if(chars.length<=titleLimit)return title;
+ const head=chars.slice(0,titleLimit-1).join('');
+ const words=head.replace(/\s+\S*$/u,'');
+ return (words.length>=Math.floor(titleLimit*.65)?words:head.trimEnd())+'…';
+}
+
+function withoutExample(label:string){
+ const suffix=label.match(/\s+\(([^()]*)\)$/u);
+ if(!suffix||!(/^(?:I|you|he|she|it|we|they)\b/i.test(suffix[1])||
+   /\s\/\s|\betc\./i.test(suffix[1])))return label;
+ return label.slice(0,suffix.index).replace(/\s+\d+$/u,'');
+}
+
+// The catalog label is a heading, not a list of tags. Keep all original topics
+// on the source for search, grouping and assessment.
+export function exerciseLabels(material:CatalogMaterial, exercise:CatalogMaterial['exercises'][number]) {
  const ids=new Set(effectiveTopics(exercise).flat());
  const titles=new Set<string>();
  for(const topic of material.topics??[]) {
   if(!ids.has(topic.id))continue;
   const title=heading(topic.title,topic.title===material.title?'':material.title);
-  if(title)titles.add(title);
+  if(title)title.split(' · ').filter(Boolean).forEach(label=>titles.add(withoutExample(label)));
   else if(topic.rule && topic.rule.length<=80 && !/[.!?]$/.test(topic.rule)){
    const rule=heading(topic.rule,material.title);
-   if(rule)titles.add(rule);
+   if(rule)titles.add(withoutExample(rule));
   }
  }
- if(titles.size)return [...titles].join(' · ');
+ const list=[...titles], [first,second]=list;
+ if(first){
+  const pair=second?first+' · '+second:'';
+  const title=list.length===2&&Array.from(pair).length<=titleLimit?pair:compactTitle(first);
+  return {title,details:list.length>1||first!==title?list:[]};
+ }
 
- // Unclassified imports may only carry a reading heading or a gapped sentence.
  const context=exercise.sentences?.[0]?.prompt || exercise.prompt;
  const label=heading(context,material.title).split(' · ')[0];
- return label.slice(0,100).trim() || '#'+(material.exercises.indexOf(exercise)+1);
+ return {title:compactTitle(label)||'#'+(material.exercises.indexOf(exercise)+1),details:[]};
+}
+
+export function exerciseTitle(material:CatalogMaterial,exercise:CatalogMaterial['exercises'][number]){
+ return exerciseLabels(material,exercise).title;
 }
