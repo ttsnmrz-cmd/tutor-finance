@@ -55,6 +55,7 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  block.items.forEach(({prompt},i)=>{if(prompt.trim())cards.push({id:'t'+i,text:prompt});});
  images.forEach((image,i)=>{if(i||!block.boardBackground)cards.push({id:'i'+i,text:image.caption,image});});
  const extras=Object.keys(state).filter(k=>/^a[0-9]{1,2}$/.test(k)&&typeof state[k]?.text==='string').sort();
+ const numbers=new Map(cards.map((card,i)=>[card.id,i+1]));
  const order=seededShuffle(cards,round,true);
  const columns=Math.min(3,Math.max(1,order.length));
  const rows=Math.ceil(order.length/columns);
@@ -128,7 +129,8 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
     e.preventDefault();e.stopPropagation();
     const [dx,dy]=d[e.key];save(id,{x:clamp(pos.x+.04*dx),y:clamp(pos.y+.04*dy)},text);
    }}>
-   {rank>=0&&<span className="pp-board-number">{rank+1}{show&&(cards[rank].id===id?' ✓':' ×')}</span>}
+   {numbers.has(id)&&<span className="pp-board-number">{numbers.get(id)}</span>}
+   {show&&rank>=0&&<span className="pp-board-mark">{cards[rank].id===id?'✓':'×'}</span>}
    <span className="pp-board-copy">{image&&<Picture image={image} scope={scope}/>}{speaker?text.slice(speaker[0].length):text}</span>
   </button>;
  })}

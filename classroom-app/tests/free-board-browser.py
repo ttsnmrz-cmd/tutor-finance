@@ -16,7 +16,8 @@ check = """() => {
    if(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||
       /scroll|auto/.test(getComputedStyle(el).overflow))throw Error('overflow '+el.textContent);
   }
-  return {x:b.left,y:b.top,r:r.right,d:r.bottom};
+  if(b.left<r.left||b.top<r.top||b.right>r.right||b.bottom>r.bottom)throw Error("badge outside card");
+  return {x:r.left,y:r.top,r:r.right,d:r.bottom};
  });
  if(boxes.length!==12)throw Error('missing cards');
  for(const [i,a] of boxes.entries())for(const b of boxes.slice(i+1)){
@@ -53,6 +54,9 @@ with sync_playwright() as pw:
                     page.evaluate('document.fonts.ready')
                     page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
                     page.evaluate(check)
+                    numbers=page.locator('.pp-board-anchors>button').evaluate_all("""cards => Object.fromEntries(cards.map(c=>[
+                        c.querySelector('.pp-board-copy').textContent, c.querySelector('.pp-board-number').textContent]))""")
+                    assert numbers=={line:str(i) for i,line in enumerate(lines,1)}
                     assert page.get_by_text('Hello!',exact=True).locator('..').get_attribute('data-tone')=='blue'
                 tools.nth(1).hover()
                 page.locator('[role=tooltip]').wait_for()
@@ -99,7 +103,7 @@ with sync_playwright() as pw:
             page.mouse.move(bounds['x']+(bounds['width'] if right else 0),bounds['y']+(bounds['height'] if bottom else 0))
             page.mouse.up()
             r=card.bounding_box()
-            badge=card.locator('.pp-board-number').bounding_box()
-            assert abs((r['x']+r['width']-bounds['width'] if right else badge['x'])-bounds['x'])<=1
-            assert abs((r['y']+r['height']-bounds['height'] if bottom else badge['y'])-bounds['y'])<=1
+            assert card.locator('.pp-board-number').inner_text()=='1'
+            assert abs((r['x']+r['width']-bounds['width'] if right else r['x'])-bounds['x'])<=1
+            assert abs((r['y']+r['height']-bounds['height'] if bottom else r['y'])-bounds['y'])<=1
         print('Four corners OK',suffix)
