@@ -2320,7 +2320,7 @@ function ppWaitForLesson(studentId,lessonId){
    }
    if(!data.cover)return;
    cleanup=window.mountProfiProfitCover(host,data.cover);
-   if(data.cover.lessonCover?.image?.alt){
+   if(data.cover.lessonCover?.image){
     const file=await supabaseClient.functions.invoke('student-material-image',{body:{accessToken,lessonId,cover:true}});
     if(current===revision&&file.data?.signedUrl){
      cleanup();cleanup=window.mountProfiProfitCover(host,data.cover,file.data.signedUrl);

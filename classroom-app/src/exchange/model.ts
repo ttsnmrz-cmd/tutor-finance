@@ -240,13 +240,15 @@ function lessonCover(value:unknown,blocks:ExchangeBlock[],title:string):LessonCo
  }
  if('image' in value){
   const image=requireFields(value.image,'plan.lessonCover.image',['id','name']);
-  if(Object.keys(image).some(key=>!['id','name','alt'].includes(key)))throw Error('plan.lessonCover.image: only id, name and alt are supported');
+  if(Object.keys(image).some(key=>!['id','name','alt','width'].includes(key)))throw Error('plan.lessonCover.image: only id, name, alt and width are supported');
   const id=text('image.id',image.id,64),name=text('image.name',image.name,160);
   const alt='alt' in image?text('image.alt',image.alt,160):undefined;
   if(!/^[a-zA-Z0-9_-]+$/.test(id)||blocks.some(block=>block.mediaRequests?.some(request=>request.id.trim()===id)))
    throw Error('plan.lessonCover.image.id: expected a unique request ID');
   if(/[\\/:?#\x00-\x1f]/.test(name)||/^\.\.?$/.test(name))throw Error('plan.lessonCover.image.name: expected a local filename');
-  cover.image={id,name,...(alt?{alt}:{})};
+  const width=image.width;
+  if(width!==undefined&&(typeof width!=='number'||!Number.isInteger(width)||width<20||width>45))throw Error('plan.lessonCover.image.width: expected an integer from 20 to 45');
+  cover.image={id,name,...(width?{width}:{}),...(alt?{alt}:{})};
  }
  return cover;
 }

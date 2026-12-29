@@ -24,7 +24,7 @@ export function CoverSlide({plan,scope='',signedUrl}:{plan:CoverPlan;scope?:stri
  const mark=cover?.highlight;
  const at=mark?plan.title.indexOf(mark):-1;
  return <article className="pp-cover" data-lesson-slide="0">
-  <div className="pp-cover-hero"><div>
+  <div className="pp-cover-hero" style={{'--art-width':(cover?.image?.width??33)+'%','--art-height':Math.round(100*(cover?.image?.width??33)/45)+'%'} as React.CSSProperties}><div>
    {mark&&at>=0?<h2>{plan.title.slice(0,at)}<span className="pp-mark">{mark}</span>{plan.title.slice(at+mark.length)}</h2>:<h2>{plan.title}</h2>}{cover?.intro&&<p>{cover.intro}</p>}
   </div>
   {!!cover?.phrases?.length&&<aside className="pp-bubbles">{cover.phrases.map((phrase,i)=><span key={i}>{phrase}</span>)}</aside>}
@@ -120,7 +120,7 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
  const bubbles=phrases.map(s=>s.trim()).filter(Boolean);
  if(bubbles.length)cover.phrases=bubbles;
  if(highlight&&plan.title.includes(highlight))cover.highlight=highlight;
- if(image){const alt=image.alt?.trim();cover.image={id:image.id,name:image.name,...(alt?{alt}:{})};}
+ if(image){const alt=image.alt?.trim();cover.image={id:image.id,name:image.name,...(image.width?{width:image.width}:{}),...(alt?{alt}:{})};}
  const next={...plan};
  delete next.lessonCover;delete next.lessonCoverAsset;
  if(Object.keys(cover).length)next.lessonCover=cover;
@@ -160,7 +160,10 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
    <div className="mb-field"><span>{t('cover.image')}</span><input ref={fileInput} hidden type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/><button className="pp-cover-image-select" type="button" disabled={busy} onClick={()=>fileInput.current?.click()}>{t('cover.imagePaste')}</button>{image&&<small>{image.name}</small>}</div>
    {image&&!asset&&<p role="status">{t('exchange.warning.missingMedia')} · {image.name}</p>}
    {error&&<p role="alert">{t('cover.failed')}</p>}
-   {image&&<><label className="mb-field">{t('cover.alt')}<GrowingField maxLength={160} value={image.alt??''} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
+   {image&&<><label className="pp-art-size">{t('imageLabels.width')}
+     <input type="range" min="20" max="45" step="1" disabled={busy} value={image.width??33} onChange={e=>setImage({...image,width:e.target.valueAsNumber})}/>
+     <output>{image.width??33}%</output>
+    </label><label className="mb-field">{t('cover.alt')}<GrowingField maxLength={160} value={image.alt??''} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
     <button type="button" disabled={busy} onClick={()=>{setImage(undefined);setAsset(undefined);}}>{t('cover.clear')}</button></>}
    </div><section className="pp-cover-editor-preview" aria-label={t('cover.preview')}><h3>{t('cover.preview')}</h3><ScaledCover plan={next} scope={scope}/></section></div>
    <div className="mb-dialog-actions">

@@ -270,7 +270,7 @@ In My Vocabulary, show each group’s total word count in parentheses after its 
 
 ### Lesson cover
 
-Use the existing cover editor and live preview. Goal cards use the theme card surface, outline symbols and violet accents. Speech bubbles are optional authored content. Tilt them gently on covers at least 680px wide. On multi-column covers, top-align the title and introduction and fit the entire illustration within the space above the goals. The gold stroke marks the chosen title text and has no button semantics. Keep the student slide free of editor controls. Stack the hero and goals when the available container narrows.
+Use the existing cover editor and live preview. Goal cards use the theme card surface, outline symbols and violet accents. Speech bubbles are optional authored content. Tilt them gently on covers at least 680px wide. With artwork, place the phrases beneath the introduction. Without artwork, use the right column for phrases. On multi-column covers, top-align the title and introduction and fit the entire illustration within the space above the goals. The gold stroke marks the chosen title text and has no button semantics. Keep the student slide free of editor controls. Stack the hero and goals when the available container narrows.
 
 Slide zero fills the available page between navigation bars. Decorative day and night backgrounds follow the active theme, behind the title, optional teacher image and goal cards. Long content can extend the page.
 In light mode, goal cards and speech bubbles use solid white surfaces. In dark mode they keep the theme card surface. Bubble tails inherit the same fill.
