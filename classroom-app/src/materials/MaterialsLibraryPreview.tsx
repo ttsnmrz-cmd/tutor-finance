@@ -48,6 +48,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [width,resize]=usePreference(pref+'width',268);
  const [treeChoice,setTreeChoice]=usePreference<boolean|null>(pref+'visible',null);
  const [slot,setSlot]=useState<HTMLDivElement|null>(null);
+ const [trashTarget,setTrashTarget]=useState<HTMLButtonElement|null>(null);
  const [recentQuery,searchRecent]=useState('');
  const container=useRef<HTMLElement>(null);
  const [treeDrop,setTreeDrop]=useState<{id:string;zone:'in'|'before'|'after'}>();
@@ -499,9 +500,9 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  </>;
  return <section ref={container} aria-busy={keepLibraryWhileOpening||undefined} inert={keepLibraryWhileOpening||undefined}
    data-material-opening={keepLibraryWhileOpening||undefined} className="ml-preview local-materials-preview ul-library" aria-label={t('materials.library')}>
-  <LibraryContext.Provider value={{expanded,reveal,slot,toggle:id=>setExpanded(expanded.includes(id)?expanded.filter(x=>x!==id):[...expanded,id])}}>
+  <LibraryContext.Provider value={{expanded,reveal,slot,trashTarget,toggle:id=>setExpanded(expanded.includes(id)?expanded.filter(x=>x!==id):[...expanded,id])}}>
    <div className="ul-layout" data-visible={tree} style={{'--tree-width':width+'px'} as React.CSSProperties}>
-    <LibraryTree footer={<TrashButton feedback={trash.feedback}/>} width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
+    <LibraryTree footer={<TrashButton feedback={trash.feedback} dropTargetRef={setTrashTarget}/>} width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
      <LibraryNode id="recent" title={t('materials.recent')} active={libraryTab==='recent'} select={()=>switchTo('recent')} icon={<ToolIcon kind="recent"/>}/>
      <LibraryNode id="lessons" title={lessons} active={libraryTab==='lessons'&&(!tree||!folder)} events={dropProps('root')} select={()=>switchTo('lessons')}>{branch(null)}</LibraryNode>
      <LibraryNode id="vocabulary" icon={<ToolIcon kind="vocabulary"/>} title={t('materials.vocabularySets')} active={libraryTab==='vocabulary'} select={()=>switchTo('vocabulary')}/>
