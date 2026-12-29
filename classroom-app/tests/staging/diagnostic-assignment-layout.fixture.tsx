@@ -8,7 +8,7 @@ import example from '../fixtures/diagnostics/english.json';
 import '../../src/materials/library-tools.css';
 import '../../../legacy/css/design-system.css';
 
-const topicNames=['Second conditional','Past simple vs Present perfect'];
+const topicNames=['Second conditional (I would go)','Past simple vs Present perfect'];
 const topics=Array.from({length:20},(_,index)=>({...example.test.topics[0],id:'topic-'+index,number:String(index+1),title:topicNames[index]??'Grammar topic '+(index+1)+' with a deliberately long description'}));
 const inline={id:'inline',number:'1',prompt:'Choose the correct option.',topicIds:topics.filter((_,index)=>index!==1).map(topic=>topic.id),units:[{
  id:'inline-1',number:'1a',prompt:'If I __ sooner, I could finish today.',kind:'inline-choice',
@@ -62,6 +62,12 @@ if(query.has('verify')){
   if(first.textContent!=='Second conditional'||
      find('.dc-list .dc-line:nth-child(2) .dc-row')?.textContent!=='Past simple vs Present perfect')
    throw Error('The exercise list must show short, distinct topic headings');
+  first.focus();
+  const hint=await ready(()=>document.querySelector('.dc-topic-hint:popover-open'));
+  if(hint.querySelectorAll('li').length!==19||hint.textContent?.includes('I would go')||
+     first.getAttribute('aria-describedby')!==hint.id)throw Error('Detailed topics must be a readable list without examples');
+  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+  await ready(()=>!document.querySelector('.dc-topic-hint:popover-open')?first:null);
   first.click();
   (await ready(()=>find('.dc-bar .dc-primary:not(:disabled)'))).click();
   const row=await ready(()=>find('.dc-review .dc-row'));

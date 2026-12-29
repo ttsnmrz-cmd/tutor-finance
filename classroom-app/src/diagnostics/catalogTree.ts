@@ -1,6 +1,6 @@
 import {aspects,branchRows,catalogIndex,type Branch,type Catalog} from './catalog.ts';
 import {selectionPrefix} from './assemble.ts';
-import {exerciseTitle} from './exerciseTitle.ts';
+import {exerciseLabels} from './exerciseTitle.ts';
 
 export type Layout={
  names?:Record<string,string>;
@@ -10,7 +10,7 @@ export type Layout={
 };
 export const emptyLayout:Layout={folders:{},parents:{},order:{}};
 export type Folder={id:string;parent:string;title:string;branch?:Branch};
-export type Row={id:string;material:string;title:string;source:string;search?:string;exercise?:string};
+export type Row={id:string;material:string;title:string;source:string;search?:string;exercise?:string;details?:string[]};
 
 export function ordered<T extends {id:string}>(items:T[],ids:string[]=[]){
  const rank=new Map(ids.map((id,i)=>[id,i]));
@@ -71,7 +71,7 @@ export function catalogTree(catalog:Catalog,language:string,layout:Layout){
  for(const m of bank)for(const e of m.exercises){
   const r=rows[i++],parent=layout.parents[r.id];
   const targets=root(parent)==='exercises'?[parent]:links.get(r.id)??['loose'];
-  const row={id:r.id,material:m.id,exercise:e.id,title:exerciseTitle(m,e),source:m.title+' · '+e.number,
+  const row={id:r.id,material:m.id,exercise:e.id,...exerciseLabels(m,e),source:m.title+' · '+e.number,
    search:[e.prompt,...r.tags.map(id=>tags.get(id))].join(' ')};
   for(const id of targets)put(id,row);
  }

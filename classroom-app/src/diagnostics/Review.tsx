@@ -5,6 +5,7 @@ import {diagnosticTeacher,type SavedDiagnostic} from './teacherApi';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
 import type {Exercise} from './model';
 import {Assignment} from './Assignment';
+import {ExerciseTopicButton} from './ExerciseTopicButton';
 import {assembleDiagnostic} from './assemble';
 import type {Row} from './catalogTree';
 
@@ -52,7 +53,7 @@ export function Review({user,rows,change,record,finish}:{user:string;rows:Row[];
   <fieldset className="dc-review-selection" disabled={busy||!!saved}>
    <label>{t('diagnostic.title')}<input autoFocus maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label>
    {rows.map((r,i)=><div key={r.id}><div className="dc-line">
-    <button className="dc-row" title={r.title+' · '+r.source} aria-expanded={preview?.id===r.id} onClick={()=>view(r)}><span>{i+1}. {r.title}</span></button>
+    <ExerciseTopicButton className="dc-row" details={r.details} aria-expanded={preview?.id===r.id} onClick={()=>view(r)}><span>{i+1}. {r.title}</span></ExerciseTopicButton>
     <button aria-label={t('diagnostic.catalog.up')} disabled={!i} onClick={()=>swap(i,i-1)}>↑</button>
     <button aria-label={t('structure.moveDown')} disabled={i===rows.length-1} onClick={()=>swap(i,i+1)}>↓</button>
     <button aria-label={t('diagnostic.remove')} onClick={()=>change(rows.filter(row=>row!==r))}>×</button>

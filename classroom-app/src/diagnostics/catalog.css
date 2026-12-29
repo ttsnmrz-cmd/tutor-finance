@@ -75,3 +75,14 @@
 }
 [data-classroom-root] .dc-library .dc-main input::placeholder{color:var(--muted);opacity:1}
 [data-classroom-root] .dc-library .dc-row svg{color:var(--purple)}
+
+/* The topic list is in the top layer so the catalog cannot clip it. */
+.dc-topic-hint[popover]{
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;
+ inline-size:max-content;max-inline-size:min(390px,calc(100vw - 16px));overflow:auto;
+ padding:8px 12px;color:var(--text-color,var(--ink,#21182e));background:var(--card-bg,var(--card,#fff));
+ border:1px solid var(--border-color,var(--line,#ded6ea));border-radius:var(--pp-ui-radius-control,12px);
+ font:normal .875rem/1.35 var(--pp-ui-font,system-ui);overflow-wrap:anywhere;overscroll-behavior:contain
+}
+.dc-topic-hint ul{padding-inline-start:18px;margin:0;list-style:disc}
+.dc-topic-hint li+li{margin-block-start:5px}

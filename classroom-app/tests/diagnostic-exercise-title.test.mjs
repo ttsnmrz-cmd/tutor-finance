@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {exerciseTitle} from '../src/diagnostics/exerciseTitle.ts';
+import {exerciseLabels,exerciseTitle} from '../src/diagnostics/exerciseTitle.ts';
 import {catalogTree,emptyLayout} from '../src/diagnostics/catalogTree.ts';
 
 test('catalog names follow effective topics and preserve source content',()=>{
@@ -50,4 +50,12 @@ test('a single oversized topic is shortened without listing other topic names',(
  const result=exerciseTitle({title:'Book',topics:[{id:'long',title}]},exercise);
  assert.ok(result.length<=72&&result.endsWith('…'));
  assert.ok(title.startsWith(result.slice(0,-1)+' '));
+});
+
+test('hover details are a deduplicated list without parenthetical examples',()=>{
+ const topics=['Present perfect 1 (I have done)','Present perfect 2 (I have done)','Present perfect continuous (I have been doing)','Verb (+ object) + to'].map((title,i)=>({id:'topic-'+i,title}));
+ const exercise={prompt:'Choose the correct option.',topicIds:topics.map(topic=>topic.id),units:[{}]};
+ assert.deepEqual(exerciseLabels({title:'Book',topics},exercise),{
+   title:'Present perfect',details:['Present perfect','Present perfect continuous','Verb (+ object) + to']
+ });
 });

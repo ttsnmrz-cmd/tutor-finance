@@ -9,6 +9,7 @@ import {aspects,type Branch,type Catalog} from './catalog';
 import {catalogTree,emptyLayout,insertAt,type Folder,type Layout,type Row} from './catalogTree';
 import type {SavedDiagnostic} from './teacherApi';
 import {Review} from './Review';
+import {ExerciseTopicButton} from './ExerciseTopicButton';
 import {ListState} from '../ui/ListState';
 import './catalog.css';
 
@@ -252,11 +253,11 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
      <p>{t(tests?'diagnostic.empty':'diagnostic.catalog.empty')}</p>)}
     <div className={cards?"dc-list ul-cards":"dc-list"}>{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
      {selection&&r.exercise&&check([r],r.title)}
-     <button className="dc-row" disabled={busy||!!selection&&tests}
+     <ExerciseTopicButton details={r.details} className="dc-row" disabled={busy||!!selection&&tests}
       onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise,location)}>
       {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 3h12l6 6v12H3zM15 3v6h6M7 14l3 3 5-5"/></svg>}
-      <span onMouseEnter={titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
-     </button>
+      <span onMouseEnter={r.exercise?undefined:titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
+     </ExerciseTopicButton>
      {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
       <button className="ml-trash-danger" disabled={busy} onClick={()=>tests?trash(r.id):hide('exercise',{language,title:r.title.slice(0,2000),keys:[r.id]})}>{t('trash.move')}</button>
      </ItemMenu>}
