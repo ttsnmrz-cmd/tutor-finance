@@ -1,5 +1,5 @@
 import type {Item} from '../planning/model';
-export const tones=['purple','gold','blue','green','rose'] as const;
+export const tones=['purple','gold','green','blue','rose'] as const;
 export type BoardTone=typeof tones[number];
 export const patterns=['dots','grid','ruled','plain'] as const;
 export function cardTone(text:string,index:number,choice?:BoardTone):BoardTone{
