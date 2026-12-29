@@ -163,7 +163,7 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
    {image&&<><label className="pp-art-size">{t('imageLabels.width')}
      <input type="range" min="20" max="45" step="1" disabled={busy} value={image.width??33} onChange={e=>setImage({...image,width:e.target.valueAsNumber})}/>
      <output>{image.width??33}%</output>
-    </label><label className="mb-field">{t('cover.alt')}<GrowingField maxLength={160} value={image.alt??''} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
+    </label>
     <button type="button" disabled={busy} onClick={()=>{setImage(undefined);setAsset(undefined);}}>{t('cover.clear')}</button></>}
    </div><section className="pp-cover-editor-preview" aria-label={t('cover.preview')}><h3>{t('cover.preview')}</h3><ScaledCover plan={next} scope={scope}/></section></div>
    <div className="mb-dialog-actions">

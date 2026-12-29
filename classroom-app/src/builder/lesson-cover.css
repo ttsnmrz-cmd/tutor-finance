@@ -18,7 +18,7 @@ dialog.mb-dialog.pp-cover-dialog>form{display:flex!important;flex-direction:colu
 .pp-cover-hero,.pp-cover-goals{padding:clamp(16px,4vw,36px)}
 .pp-cover-hero{display:flex;align-items:center;gap:16px;background:color-mix(in srgb,var(--purple) 10%,var(--card))}
 .pp-cover-hero>div{min-width:0;flex:1}
-.pp-cover-hero img{max-width:36%;max-height:200px;object-fit:contain;border-radius:12px}
+.pp-cover-hero img{max-width:36%;max-height:200px;object-fit:contain;border-radius:var(--pp-panel-radius,12px)}
 .pp-cover .pp-cover-hero h2{font-size:clamp(24px,4vw,38px);line-height:1.12;margin:12px 0}
 .pp-cover .pp-cover-hero p,.pp-cover-goals li{font-size:17px;white-space:pre-line;margin:6px 0}
 .pp-cover-goals ol{list-style:decimal;padding-inline-start:24px}
@@ -169,12 +169,12 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
   display:grid;grid-template-columns:minmax(0,1fr) var(--art-width);grid-template-rows:auto 1fr;
  }
  .pp-cover-hero>picture{grid-column:2;grid-row:1/3;min-width:0}
- .pp-cover .pp-cover-hero>picture>img{max-height:var(--art-height);width:100%;height:100%;object-fit:contain}
+ .pp-cover .pp-cover-hero>picture>img{max-height:var(--art-height)}
  .pp-cover-hero:has(>picture)>.pp-bubbles{
   grid-column:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;align-content:space-evenly;
  }
  .pp-cover-hero:not(:has(>picture))>.pp-bubbles{margin-left:auto;flex:0 1 34%}
 }
 @container (max-width:520px){
- .pp-cover .pp-cover-hero>picture>img{align-self:center;width:calc(var(--art-width)*2);max-height:45dvh;height:auto}
+ .pp-cover .pp-cover-hero>picture>img{align-self:center;max-width:calc(var(--art-width)*2);max-height:45dvh;width:auto;height:auto}
 }
