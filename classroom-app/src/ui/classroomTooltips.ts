@@ -5,9 +5,9 @@ import './classroom-tooltips.css';
 // the original accessible name and localized label remain the source of truth.
 const materialActions=['.ml-import-icon','.ml-new-material-icon','.ml-new-folder-icon','.ul-search-toggle','.ml-search-filter-toggle']
  .map(selector=>'.ml-preview.ul-library .ul-tools .ul-actions button'+selector).join(',');
-const scope='#teacher-header[data-pp-unified-classroom],#teacher-header:has(.pp-material-mode),.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]),#student-live-material[data-compact-student-live]:not([data-mode="homework"]),.pp149-panel,.mb-selection-popup,'+materialActions;
+const scope='.pp-board-tools,#teacher-header[data-pp-unified-classroom],#teacher-header:has(.pp-material-mode),.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]),#student-live-material[data-compact-student-live]:not([data-mode="homework"]),.pp149-panel,.mb-selection-popup,'+materialActions;
 const control='button,[role="button"],label.mb-teacher-hints-toggle,.mb-preview-timer,.mb-student-presence';
-const allowed=[materialActions,
+const allowed=[materialActions,'.pp-board-tools .ul-actions button',
  '.mb-teacher-prompts-button','.mb-teacher-hints-toggle','[data-lesson-follow]','.mb-bring-here','.mb-fillers-toggle',
  '.mb-preview-controls .mb-preview-timer','.pp-lesson-time-button','.mb-snapshot-change',
  '[data-teacher-progress] > button','.mb-notes-format [data-transcription-tool]',
@@ -50,7 +50,9 @@ export function installClassroomTooltips(){
   // Unlisted controls keep their accessible name without a browser or custom bubble.
   if(!button.matches(allowed))return;
   tip=document.createElement('div');tip.className='pp-classroom-control-tooltip';tip.setAttribute('role','tooltip');
-  tip.textContent=label;document.body.append(tip);
+  tip.textContent=label;
+  const board=document.fullscreenElement&&button.closest('.pp-board-panel:fullscreen');
+  (board||document.body).append(tip);
   observer=new MutationObserver(()=>{if(!active?.isConnected||!active.closest(scope))restore();});
   observer.observe(document.body,{childList:true,subtree:true});
   const rect=button.getBoundingClientRect(),video=!!button.closest('.pp149-panel');
