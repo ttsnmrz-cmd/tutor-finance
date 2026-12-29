@@ -151,6 +151,10 @@ function TrashActions({busy,item,onPurge}:{busy:boolean;item:TrashItem;onPurge:(
  </div>;
 }
 
+export function TrashIcon(){return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+     <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>
+    </svg>;}
+
 export function TrashButton({feedback,dropTargetRef}:{feedback:ReturnType<typeof useTrashFeedback>;dropTargetRef?:Ref<HTMLButtonElement>}){
  const ref=useRef<HTMLDialogElement>(null);
  const [items,setItems]=useState<TrashItem[]|null>(null);
@@ -203,9 +207,7 @@ export function TrashButton({feedback,dropTargetRef}:{feedback:ReturnType<typeof
   <div className="ul-trash">
    <button type="button" ref={dropTargetRef} className="ml-trash-icon" aria-label={t('trash.title')} aria-haspopup="dialog" disabled={busy}
     onClick={()=>{setItems(null);setMessage('');ref.current?.showModal();feedback.setDialogOpen(true);void load();}}>
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-     <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>
-    </svg><span>{t('trash.title')}</span>
+    <TrashIcon/><span>{t('trash.title')}</span>
    </button>
   </div>
   {message&&showToast&&<div role="status" className="ml-link-notice ml-trash-result">{message}</div>}

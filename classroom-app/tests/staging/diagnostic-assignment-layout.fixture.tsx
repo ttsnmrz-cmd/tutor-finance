@@ -65,6 +65,9 @@ if(query.has('verify')||query.has('verifyTrash')){
  void (async()=>{
   const catalogRow=await ready(()=>find('.dc-list .dc-row'));
   const glyph=catalogRow.querySelector('svg path');
+  if(!catalogRow.parentElement?.querySelector('button.dc-row-trash[aria-label]')||
+     catalogRow.parentElement.querySelector('button[aria-haspopup]'))
+    throw Error('A single trash action should not open a menu');
   if(catalogRow.querySelector('i')||!glyph||glyph.getBBox().width>=glyph.getBBox().height)
     throw Error('Catalog rows should use a slim document icon and no trailing arrow');
   const count=await ready(()=>host.querySelector('.ul-title small'));
@@ -108,6 +111,10 @@ if(query.has('verify')||query.has('verifyTrash')){
    fire(trashTarget,'drop',payload);
    await ready(()=>moves===1&&host.querySelectorAll('.dc-list .dc-row').length===1?trashTarget:null);
    if(trashTarget.hasAttribute('data-diagnostic-trash-drop')||hidden.length!==1)throw Error('Drop must move one exercise and clear feedback');
+   (await ready(()=>document.querySelector<HTMLButtonElement>('.ml-trash-notice button'))).click();
+   await ready(()=>hidden.length===0&&host.querySelectorAll('.dc-list .dc-row').length===2?trashTarget:null);
+   (await ready(()=>find('.dc-list .dc-row-trash'))).click();
+   await ready(()=>moves===2&&host.querySelectorAll('.dc-list .dc-row').length===1?trashTarget:null);
    (await ready(()=>document.querySelector<HTMLButtonElement>('.ml-trash-notice button'))).click();
    await ready(()=>hidden.length===0&&host.querySelectorAll('.dc-list .dc-row').length===2?trashTarget:null);
    result.textContent='PASS diagnostic exercise trash and undo';

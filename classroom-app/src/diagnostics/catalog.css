@@ -94,3 +94,30 @@
  background:var(--pp-violet-active-bg,var(--soft));color:var(--pp-violet-state-fg,var(--purple));
  outline:2px solid currentColor;outline-offset:-2px
 }
+
+[data-classroom-root] .dc-library .dc-line .dc-row-trash{
+ flex:none;justify-content:center;min-inline-size:36px;color:var(--text-secondary,var(--muted))
+}
+[data-classroom-root] .dc-library .dc-line .dc-row-trash:is(:hover,:focus-visible):enabled{
+ color:var(--red-text,#ad3d44)
+}
+@media(pointer:coarse){
+ [data-classroom-root] .dc-library .dc-line .dc-row-trash{min-inline-size:44px;min-block-size:44px}
+}
+
+[data-classroom-root] .ul-node .dc-folder-rename{
+ flex:none;display:grid;place-items:center;inline-size:30px;block-size:30px;padding:0;
+ border:0;border-radius:var(--pp-ui-radius-control,12px);background:transparent;
+ color:var(--pp-violet-state-fg,var(--purple));cursor:pointer
+}
+[data-classroom-root] .ul-node .dc-folder-rename svg{inline-size:16px;block-size:16px}
+@media(hover:hover) and (pointer:fine){
+ [data-classroom-root] .ul-node .dc-folder-rename{opacity:0;pointer-events:none}
+ [data-classroom-root] .ul-node:is(:hover,:focus-within)>.dc-folder-rename{opacity:1;pointer-events:auto}
+}
+@media(pointer:coarse){
+ [data-classroom-root] .ul-node .dc-folder-rename{inline-size:44px;block-size:44px}
+}
+[data-classroom-root] .ul-node .dc-folder-rename:is(:hover,:focus-visible):enabled{
+ background:var(--pp-violet-hover-bg,var(--soft))
+}

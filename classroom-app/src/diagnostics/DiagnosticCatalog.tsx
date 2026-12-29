@@ -5,6 +5,7 @@ import {createPortal} from 'react-dom';
 import {LibraryNode,LibraryContext} from '../materials/LibraryTree';
 import {LibraryTools,titleOnOverflow,ToolIcon,ItemMenu,confirmFolder} from '../materials/LibraryTools';
 import type {TrashPayload} from '../materials/trash';
+import {TrashIcon} from '../materials/MaterialTrash';
 import {aspects,type Branch,type Catalog} from './catalog';
 import {catalogTree,emptyLayout,insertAt,type Folder,type Layout,type Row} from './catalogTree';
 import type {SavedDiagnostic} from './teacherApi';
@@ -199,10 +200,14 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
   const keys=[...nested.filter(id=>folders.get(id)?.branch||layout.folders[id]),...items(f.id).map(r=>r.id)];
   if(await confirmFolder(label(f),keys.length>1))hide('diagnostic_folder',{title:label(f),language,keys});
  }
+ function editFolder(f:Folder){
+  go(f.id);
+  setEdit(f.branch??{id:f.id,language,title:label(f),aspect:'grammar',parent:null,revision:1,tags:[],exercises:[]});
+ }
  function controls(f:Folder){
   if(!catalog.editable||selection||!f.parent||edit)return null;
   return <>
-   <button disabled={busy} onClick={()=>{go(f.id);setEdit(f.branch??{id:f.id,language,title:label(f),aspect:'grammar',parent:null,revision:1,tags:[],exercises:[]});}}>
+   <button disabled={busy} onClick={()=>editFolder(f)}>
     {f.branch?t('diagnostic.catalog.edit'):t('materials.renameFolder')}
    </button>
    {(f.branch||layout.folders[f.id])&&<button className="ml-trash-danger" disabled={busy} onClick={()=>removeFolder(f)}>{t('trash.move')}</button>}
@@ -210,8 +215,14 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  }
  function tree(f:Folder):ReactNode{
   const nested=children(f.id),menu=controls(f);
+  const renameOnly=!!menu&&!f.branch&&!layout.folders[f.id];
+  const folderAction=renameOnly?<button type="button" className="dc-folder-rename" disabled={busy}
+   aria-label={t('materials.renameFolder')+' · '+label(f)} title={t('materials.renameFolder')} onClick={()=>editFolder(f)}>
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 15z"/>
+   </svg></button>:menu&&<ItemMenu label={t('materials.actionsFor')+' '+label(f)}>{menu}</ItemMenu>;
   return <LibraryNode key={f.id} id={treeId(f.id)} title={label(f)} active={f===current} disabled={busy||!!edit}
-   events={dragProps(f.id,true)} select={()=>go(f.id)} menu={menu&&<ItemMenu label={t('materials.actionsFor')+' '+label(f)}>{menu}</ItemMenu>}
+   events={dragProps(f.id,true)} select={()=>go(f.id)} menu={folderAction}
    checkbox={selection&&root(f.id)==='exercises'&&check(items(f.id),label(f))}>
    {nested.length?nested.map(tree):null}
   </LibraryNode>;
@@ -294,9 +305,9 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
       {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v5h5M8 14l2.5 2.5 5-5"/></svg>}
       <span onMouseEnter={r.exercise?undefined:titleOnOverflow}>{r.title}</span>
      </ExerciseTopicButton>
-     {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
-      <button className="ml-trash-danger" disabled={busy} onClick={()=>tests?trash(r.id):hideExercise(r)}>{t('trash.move')}</button>
-     </ItemMenu>}
+     {!selection&&catalog.editable&&<button type="button" className="dc-row-trash"
+      aria-label={t('trash.move')+' · '+r.title} title={t('trash.move')}
+      disabled={busy} onClick={()=>tests?trash(r.id):hideExercise(r)}><TrashIcon/></button>}
     </div>)}</div>
    </>}
   </div>
