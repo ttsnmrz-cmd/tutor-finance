@@ -43,7 +43,7 @@ if(query.has('verify')){
    const value=read();if(value)return value;
    await new Promise(resolve=>setTimeout(resolve,25));
   }
-  throw Error('Timed out waiting for assignment UI');
+  throw Error('Timed out waiting for assignment UI: '+host.textContent?.slice(0,200));
  };
  const find=(selector:string)=>host.querySelector<HTMLButtonElement>(selector);
  const reviewFits=()=>{
@@ -53,7 +53,10 @@ if(query.has('verify')){
    Array.from(review.querySelectorAll('.dc-line>button')).every(control=>control.getBoundingClientRect().right<=right+1);
  };
  void (async()=>{
-  (await ready(()=>find('.ul-tools button.dc-primary'))).click();
+  await ready(()=>find('.ul-tools button.dc-primary'));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  find('.ul-tools button.dc-primary')!.click();
+  await ready(()=>host.querySelector('.dc-list input[type=checkbox]'));
   (await ready(()=>find('.dc-list .dc-row'))).click();
   (await ready(()=>find('.dc-bar .dc-primary:not(:disabled)'))).click();
   const row=await ready(()=>find('.dc-review .dc-row'));
