@@ -67,3 +67,9 @@ test('cover rounds the rendered image and preserves existing alt without an edit
  assert.match(css,/\.pp-cover-hero img\{[^}]*border-radius:var\(--pp-panel-radius,12px\)/);
  assert.doesNotMatch(css,/picture>img\{[^}]*[;{](width|height):100%/);
 });
+
+test('tablet cover phrases use compact type and gentler angles within the slide',()=>{
+ const css=read('lesson-cover.css');
+ assert.match(css,/@container \(min-width:521px\) and \(max-width:1100px\)\{[^@]*font-size:clamp\(14px,1.5cqw,16px\)/);
+ assert.match(css,/@container \(min-width:680px\) and \(max-width:1100px\)\{[^@]*rotate\(1.5deg\)[^@]*rotate\(-1.5deg\)/);
+});
