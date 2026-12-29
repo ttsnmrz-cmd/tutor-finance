@@ -4,6 +4,23 @@
   "kind": "lesson",
   "plan": {
     "schemaVersion": 1,
+    "lessonCover": {
+      "intro": "Your team needs a quick update. What has changed since Monday?",
+      "goals": [
+        "Report progress using three useful phrases.",
+        "Say what you finished and when."
+      ],
+      "goalIcons": [
+        "chat",
+        "clock"
+      ],
+      "phrases": [
+        "How’s the project going?",
+        "We’ve made progress.",
+        "What did you finish yesterday?"
+      ],
+      "highlight": "project update"
+    },
     "readiness": "draft",
     "title": "Giving a project update",
     "cefr": "B1",
