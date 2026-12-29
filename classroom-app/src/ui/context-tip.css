@@ -1,12 +1,18 @@
-.pp-context-tip {
- display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;
- margin:0 0 8px; padding:6px 10px; min-width:0;
- background:var(--soft); color:var(--ink); border:1px solid var(--line);
- border-radius:var(--pp-control-radius,9px); font-size:14px; line-height:1.35;
+.pp-classroom-control-tooltip.pp-context-tip {
+ display:flex; align-items:flex-start; gap:4px;
+ width:max-content; max-width:min(270px,calc(100vw - 16px));
+ padding:7px 7px 7px 11px; border-radius:9px;
+ font-size:13px; visibility:hidden; pointer-events:auto;
 }
-.pp-context-tip>p { flex:1 1 190px; min-width:0; margin:0; }
-.pp-context-tip>button { flex:none; }
-.pp-context-tip>button.pp-context-tip-close {
- border:0; background:transparent; color:inherit; font-size:20px; line-height:1;
- padding:4px; min-width:34px; min-height:34px; margin-inline-start:auto;
+.pp-context-tip::after { left:var(--pp-context-caret,50%)!important; }
+.pp-context-tip p { margin:0; }
+.pp-context-tip button {
+ color:inherit; border:0; background:transparent; font:inherit; cursor:pointer;
 }
+.pp-context-tip .pp-context-tip-action {
+ padding:3px 0 0; text-align:start; text-decoration:underline; font-weight:700;
+}
+.pp-context-tip .pp-context-tip-close {
+ flex:none; padding:0; min-width:28px; min-height:28px; font-size:18px; line-height:1;
+}
+.pp-context-tip button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
