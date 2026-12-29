@@ -5,6 +5,7 @@ installClassroomTooltips();
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import '../../src/builder/preview-layout.css';
+import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {FreeBoard} from '../../src/builder/FreeBoard.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {addExercise} from '../../src/builder/commands.ts';
@@ -14,6 +15,13 @@ import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 const {block}=addExercise({blocks:[],stages:[{id:'s'}]},'s','free_board','Board');
 if(builderType(block)!=='free_board')throw Error('wrong exercise type');
+const ratio=Number(new URLSearchParams(location.search).get("ratio"));
+if(ratio>0){
+ const canvas=document.createElement("canvas");canvas.width=Math.round(900*ratio);canvas.height=900;
+ const entry={id:crypto.randomUUID(),caption:"",name:"Test background"};
+ await saveLocalImages("preview",[{entry,blob:await new Promise(resolve=>canvas.toBlob(resolve))}]);
+ Object.assign(block,{galleryImages:[entry],boardBackground:true});
+}
 function Fixture(){
  const [material,onChange]=useState(block);
  const [values,set]=useState({});
@@ -28,5 +36,5 @@ function Fixture(){
  React.createElement('output',{hidden:true},JSON.stringify(values))));
 }
 const plan={title:'Preview',blocks:[{...block,items:['London','Tower Bridge','Hyde Park'].map(prompt=>({prompt}))}],stages:[{id:'s',name:'Practice'}],objectives:[],duration:30};
-createRoot(document.querySelector('#target')).render(location.search.includes('preview')?React.createElement(ExercisePreview,{plan,selected:block.id,scopeKey:'test:preview-workspace:board',onBack:()=>{}}):React.createElement(Fixture));
+createRoot(document.querySelector('#target')).render(location.search.includes('preview')?React.createElement(ExercisePreview,{plan,assetScope:'preview',selected:block.id,scopeKey:'test:preview-workspace:board',onBack:()=>{}}):React.createElement(Fixture));
 </script></html>

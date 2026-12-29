@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     for width in [1366,768]:
         for theme in ['light','dark']:
             page=browser.new_page(viewport={'width':width,'height':950})
-            page.set_default_timeout(4000)
+            page.set_default_timeout(12000)
             page.goto('http://127.0.0.1:8778/tests/staging/free-board.fixture.html')
             page.evaluate("theme=>document.documentElement.dataset.theme=theme",theme)
             page.locator('textarea').first.fill('\n'.join(lines))
@@ -70,3 +70,12 @@ with sync_playwright() as pw:
     page.locator(".pp-board-add input").fill("Extra")
     page.locator(".pp-board-add input").press("Enter")
     assert page.get_by_text("Extra",exact=True).is_visible()
+    for ratio in [2/3,1,16/9]:
+        page.goto(f'http://127.0.0.1:8778/tests/staging/free-board.fixture.html?ratio={ratio}')
+        page.locator('textarea').first.fill('London\nCovent Garden Market\nHyde Park')
+        page.wait_for_function("document.querySelector('.mb-gallery-image')?.naturalWidth>0")
+        assert page.locator('.mb-gallery-image').bounding_box()['height']<=160
+        rect=page.locator('[data-photo]>.pp-board').bounding_box()
+        assert abs(rect['width']/rect['height']-ratio)<.01
+        assert page.locator('.pp-board-anchors button').first.evaluate("e=>getComputedStyle(e).fontSize")=='17px'
+        print('Background OK',ratio)

@@ -15,7 +15,7 @@ type Move=Position & {round:string;z:number;text?:string};
 type BoardState=Record<string,Move>;
 type Card={id:string;text:string;image?:GalleryImage};
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
-function Picture({image,scope}:{image:GalleryImage;scope:string}){
+function Picture({image,scope,onRatio}:{image:GalleryImage;scope:string;onRatio?:(ratio:number)=>void}){
  const [src,setSrc]=useState('');
  useEffect(()=>{
   let active=true,release:(()=>void)|undefined;
@@ -26,7 +26,10 @@ function Picture({image,scope}:{image:GalleryImage;scope:string}){
   }).catch(()=>{if(active)setSrc('');});
   return ()=>{active=false;release?.();};
  },[image.id,image.storagePath,scope]);
- return src?<img draggable={false} src={src} alt={image.caption||image.name}/>:<span>{image.caption||image.name}</span>;
+ return src?<img draggable={false} onLoad={event=>{
+  const {naturalWidth:w,naturalHeight:h}=event.currentTarget;
+  if(w&&h)onRatio?.(w/h);
+ }} src={src} alt={image.caption||image.name}/>:<span>{image.caption||image.name}</span>;
 }
 
 export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImage[]};scope:string}){
@@ -47,6 +50,9 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  const drag=useRef<{pointer:number;dx:number;dy:number;round:string}|null>(null);
  const round=state.shuffle?.round||block.id;
  const images=block.galleryImages||[];
+ const background=block.boardBackground?images[0]:undefined;
+ const [loaded,setLoaded]=useState<{id:string;ratio:number}>();
+ const ratio=background&&loaded?.id===background.id?loaded.ratio:undefined;
  const cards:Card[]=[];
  block.items.forEach(({prompt},i)=>{if(prompt.trim())cards.push({id:'t'+i,text:prompt});});
  images.forEach((image,i)=>{if(i||!block.boardBackground)cards.push({id:'i'+i,text:image.caption,image});});
@@ -103,9 +109,9 @@ export function FreeBoard({block,scope}:{block:Block&{galleryImages?:GalleryImag
  onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();addCard();}}}/>
  <button type="button" disabled={!draft.trim()||!newSlot} onClick={addCard}>+ {t('board.add')}</button>
  </div>}
- <div className="pp-board-scroll">
- <div ref={board} className="pp-board" data-pattern={block.boardBackground&&images.length?'plain':block.boardPattern||'dots'} role="group" aria-label={t('board.title')} style={{minHeight:layout.height,minWidth:columns*166}}>
- {block.boardBackground&&images[0]&&<Picture image={images[0]} scope={scope}/>}
+ <div className="pp-board-scroll" data-photo={ratio?true:undefined}>
+ <div ref={board} className="pp-board" data-pattern={block.boardBackground&&images.length?'plain':block.boardPattern||'dots'} role="group" aria-label={t('board.title')} style={{minHeight:layout.height,minWidth:columns*166,...(ratio?{aspectRatio:String(ratio),width:`min(100%, ${ratio*(full?91:76)}dvh)`,height:'auto',flex:'none',marginInline:'auto'}:{})}}>
+ {background&&<Picture key={background.id} image={background} scope={scope} onRatio={ratio=>setLoaded({id:background.id,ratio})}/>}
  <div className="pp-board-anchors" style={{right:layout.right,bottom:layout.bottom}}>
  {placed.map(({id,text,image,move,active,pos})=>{
   const rank=sequence.indexOf(id);
