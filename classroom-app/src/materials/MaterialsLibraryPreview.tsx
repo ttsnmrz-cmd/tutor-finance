@@ -311,6 +311,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   finally{if(epoch===navigationEpoch.current)setMaterialLoading(false);}
  }
  async function load(){const generation=++loadGeneration.current;setLibraryState('loading');try{setError('');const epoch=navigationEpoch.current;const current=()=>generation===loadGeneration.current;const [data,folders]=await Promise.all([retryLibraryRead(()=>repo.listMaterials(),current),retryLibraryRead(()=>repo.sections(),current)]);if(!current())return;const navigationChanged=epoch!==navigationEpoch.current||liveLaunchEpoch.current!==null;setDrafts(old=>data.map(row=>{const current=old.find(x=>x.id===row.id);return current&&current.revision>row.revision?current:row;}));setSections(folders);setLibraryState('ready');if(!navigationChanged&&!editorRef.current&&!liveRef.current){try{
+  if(document.getElementById('classroom-materials-root')?.dataset.tourOwner===user)return;
   if(new URLSearchParams(location.search).has('vocabulary')){
    setLibraryTab('vocabulary');
    const url=new URL(location.href);
@@ -406,7 +407,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
 
  function reveal(ids:string[]){setExpanded([...new Set([...expanded,...ids])]);}
  async function switchTo(tab:Section,id?:string|null,keepOpen=false){
-  if(libraryTab==='diagnostics'&&tab!==libraryTab&&!await requestDraftExit())return;
+  if(libraryTab==='diagnostics'&&tab!==libraryTab&&!await requestDraftExit())return false;
   setVocabularyTarget(null);setLibraryTab(tab);setMenu(null);
   if(tab==='lessons'){
    const next=id===undefined?(libraryTab==='lessons'?null:folder):id;
@@ -414,6 +415,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   }
   if(tab==='diagnostics')reveal(['diagnostics']);
   if(narrow&&!keepOpen)setTreeChoice(false);
+  return true;
  }
  useEffect(()=>{
   const host=document.getElementById('classroom-materials-root');
@@ -450,6 +452,30 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    menu={<ItemMenu label={t('materials.actionsFor')+' '+f.title}>{folderMenu(f)}</ItemMenu>}>{branch(f.id)}</LibraryNode>):null;
  }
  const [importTarget,setImportTarget]=useState<{folder:string|null;id:string}|null>(null);
+ // A tour can request a destination before the authenticated library has mounted.
+ const tour=(window as Window & {ppOnboarding?:{
+  take:(id:string)=>'create'|'import'|'lessons'|'vocabulary'|'diagnostics'|undefined;
+  beforeImport:(id:string,next:()=>void)=>boolean;
+ }}).ppOnboarding;
+ function openLessonImport(parent:string|null){
+  const next=()=>setImportTarget({folder:parent,id:crypto.randomUUID()});
+  if(!tour?.beforeImport(user,next))next();
+ }
+ useEffect(()=>{
+  const host=document.getElementById('classroom-materials-root');
+  if(!tour||!host||libraryState!=='ready'||initialRestore||materialLoading||snapshotLoading)return;
+  const enter=async()=>{
+   const destination=tour.take(user);
+   if(!destination||editor||snapshot||sourceEdit||action||importTarget)return;
+   const section=destination==='create'||destination==='import'?'lessons':destination;
+   if(!await switchTo(section,null))return;
+   if(destination==='create')setAction({kind:'draft'});
+   if(destination==='import')openLessonImport(null);
+  };
+  host.addEventListener('profiprofit:tour-library',enter);
+  void enter();
+  return ()=>host.removeEventListener('profiprofit:tour-library',enter);
+ });
  function openImportedDraft(plan:Plan){
   if(!importTarget)return;
   const row:LibraryPlan={id:importTarget.id,teacher_id:user,section_id:importTarget.folder,revision:0,updated_at:new Date().toISOString(),body:importedPlan(plan)};
@@ -481,7 +507,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
     </span>)}
    </nav>}
    actions={<>
-    <button className="ml-import-icon" aria-label={t('materials.importLesson')} title={t('materials.importLesson')} onClick={()=>setImportTarget({folder,id:crypto.randomUUID()})}><ExchangeActionIcon kind="import"/></button>
+    <button className="ml-import-icon" aria-label={t('materials.importLesson')} title={t('materials.importLesson')} onClick={()=>openLessonImport(folder)}><ExchangeActionIcon kind="import"/></button>
     <button className="ml-new-material-icon" aria-label={t('materials.newMaterial')} title={t('materials.newMaterial')} onClick={()=>setAction({kind:'draft'})}><ToolIcon kind="material"/></button>
     <button className="ml-new-folder-icon" aria-label={t('materials.newFolder')} title={t('materials.newFolder')} onClick={()=>setAction({kind:'folder'})}><ToolIcon kind="folder"/></button>
    </>}

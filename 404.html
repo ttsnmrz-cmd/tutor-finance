@@ -376,13 +376,16 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/teacher-ai-rules.js?v=5d7aace207142296"></script>
 <link rel="stylesheet" href="/legacy/css/material-tips.css?v=9dd9ccfafd6aac5b">
 <script src="/legacy/js/material-tips.js?v=f2d390f823f10c38"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=1bc3698160b669a7"></script>
+<link rel="stylesheet" href="/legacy/css/teacher-onboarding.css?v=5cc071e8dc36bef8">
+<script src="/legacy/js/teacher-onboarding-art.js?v=881aa34165e2af1b"></script>
+<script src="/legacy/js/teacher-onboarding.js?v=baa4b3b773eaef03"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=713dc1bdd2cc623b"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=0f3f42d492bc6c1a"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=08f11b3db360492f"></script></template>
 <script src="/legacy/js/native-materials.js?v=75640496fbd1df75"></script>
 <script src="/legacy/js/lessons.js?v=7eb0967cf9f0dd64"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=99ee48f8477620cf"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=14320a59b5148ac7"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=bf9d93c9c7144b6b"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
