@@ -2,7 +2,7 @@
 declare global {
  interface Window { ppMaterialTips?:()=>Promise<boolean>|undefined }
 }
-export function materialTips(){
+function materialTips(){
  if(typeof window!=='undefined')return window.ppMaterialTips?.();
 }
 export async function beforeMaterialUpload(){

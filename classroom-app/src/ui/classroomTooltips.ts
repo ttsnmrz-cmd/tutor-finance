@@ -14,10 +14,10 @@ const allowed=[materialActions,
  '.mb-preview-vocabulary-button','.mb-preview-notebook-button','.pp149-panel [data-pp-control-tooltip]'
 ].join(',');
 type TooltipRect={left:number;right:number;top:number;bottom:number;height:number};
-export function classroomTooltipPosition(rect:TooltipRect,width:number,height:number,viewportWidth:number,viewportHeight:number,video:boolean){
+export function classroomTooltipPosition(rect:TooltipRect,width:number,height:number,viewportWidth:number,viewportHeight:number,video:boolean,preferBelow=false){
  const gap=8,edge=8;
  const centerX=(rect.left+rect.right-width)/2,centerY=rect.top+(rect.height-height)/2;
- const side=video&&rect.left>=width+gap+edge?'left':rect.top>=height+gap+edge?'above':'below';
+ const side=preferBelow&&rect.bottom+height+gap+edge<=viewportHeight?'below':video&&rect.left>=width+gap+edge?'left':rect.top>=height+gap+edge?'above':'below';
  const left=side==='left'?rect.left-width-gap:centerX;
  const top=side==='left'?centerY:side==='above'?rect.top-height-gap:rect.bottom+gap;
  return {side,left:Math.max(edge,Math.min(viewportWidth-width-edge,left)),top:Math.max(edge,Math.min(viewportHeight-height-edge,top))};
