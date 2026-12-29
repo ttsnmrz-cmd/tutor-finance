@@ -37,6 +37,12 @@ for(const [automatic,mb,expected] of [[true,500,10240],[false,500,500],[false,12
  check(Number(storage.value)===expected,'incorrect upgrade for '+mb+' MB');
  plan.value='demo';plan.dispatchEvent(new Event('change'));
  check(Number(storage.value)===mb,'changed allocation after switching back');
+ plan.value='free';plan.dispatchEvent(new Event('change'));
+ check(Number(storage.value)===(automatic?500:mb),'Free must use the Demo default');
+ const date=dialog.querySelector('[name=trial_ends_on]');
+ date.value='2030-01-01';date.dispatchEvent(new Event('input'));
+ plan.value='custom';plan.dispatchEvent(new Event('change'));
+ check(storage.value===(automatic?'':String(mb)),'Custom must use only manual allocation');
  dialog.close();
 }
 const query=panel.querySelector('input[type=search]');query.value='not found';query.dispatchEvent(new Event('input'));check(panel.textContent.includes('No teachers found'),'search did not filter');query.value='';query.dispatchEvent(new Event('input'));

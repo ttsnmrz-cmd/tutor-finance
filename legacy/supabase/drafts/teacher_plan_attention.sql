@@ -8,10 +8,15 @@ as $$
 declare account_plan text; threshold bigint; deadline date; used numeric;
 begin
   if auth.uid() is null then raise insufficient_privilege; end if;
-  select plan, public.platform_storage_alert(plan,trial_ends_on,storage_alert_bytes),
+  select plan, case when plan='custom' then storage_alert_bytes
+                    else public.platform_storage_alert(plan,trial_ends_on,storage_alert_bytes) end,
          case when plan <> 'paid' then trial_ends_on end
     into account_plan, threshold, deadline
     from public.platform_teacher_controls where teacher_id=auth.uid();
+  -- Missing controls also mean Free. Keep the notification worker's policy separate.
+  if coalesce(account_plan,'free')='free' and threshold is null then
+    threshold := public.platform_storage_alert('demo',null,null);
+  end if;
   if include_usage or threshold is not null then
     used := public.get_my_storage_bytes();
   end if;
