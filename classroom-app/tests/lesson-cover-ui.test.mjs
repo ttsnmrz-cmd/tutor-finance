@@ -25,3 +25,12 @@ test('live and preview cover share the ordinary previous and next arrows',()=>{
  assert.equal(source.split("label={progressLabel}").length-1,2);
  assert.match(css,/#activity\[data-cover-open\]>\.mb-student-body\{display:none!important\}/);
 });
+test('cover editor uses the lesson layout and compact expanding inputs',()=>{
+ const source=read('LessonCover.tsx'), css=read('lesson-cover.css');
+ assert.match(source,/className="pp-cover-page">\s*<CoverSlide/);
+ assert.match(source,/rows=\{1\}/);
+ assert.match(css,/field-sizing:content/);
+ assert.match(css,/resize:none!important;overflow:hidden!important/);
+ assert.match(css,/ol:has\(>li:nth-child\(4\)\).*repeat\(2,minmax/);
+ assert.doesNotMatch(css,/\.pp-cover-editor-preview \.pp-cover-hero/);
+});

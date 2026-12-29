@@ -165,3 +165,5 @@ In the ordinary Builder, Lesson Cover is the fixed first row of Material Structu
 ### Optional cover styling
 
 The fixed Lesson Cover row opens the existing editor. Select title text to underline its first occurrence, add up to three short speech bubbles and choose one of twenty symbols, automatic styling or no icon per goal. Clearing a goal drops its associated symbol. The student slide has no editing controls. Existing images, timing and slide navigation are unchanged. The portable fields are documented in [lesson exchange](../full-lesson-import-export.md). The live student projection requires [the incremental PP150 migration](../../legacy/supabase/drafts/20261229_pp150_cover_design.sql) after the original PP150 migration. Until applied, the old projection omits these optional additions.
+
+The editor scales the shared slide to the available preview area using the teacher notes width. Short screens use compact spacing and a two-by-two arrangement for four goals at intermediate widths. Text fields grow with their content. Longer lessons retain scrolling when necessary.

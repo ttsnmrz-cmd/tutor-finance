@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState} from 'react';
+import {useLayoutEffect,useEffect,useRef,useState} from 'react';
 import {t} from '../i18n';
 import type {Plan,LessonCover} from '../planning/model';
 import {classroomImageUrl,uploadClassroomImage} from './galleryStorage';
+import {clampNotesWidth} from './NotesWidthHandle';
 import {IconChoice,SymbolIcon} from './CoverSymbols';
 import './lesson-cover.css';
 
@@ -39,6 +40,61 @@ export function CoverButton({plan,scope,edit,structureRow=false}:{plan:Plan;scop
  const [open,setOpen]=useState(false);
  return <><button type="button" className={structureRow?"mb-select-section pp-cover-structure-button":"pp-cover-button"} onClick={()=>setOpen(true)}>{structureRow&&<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7M7 16h4"/></svg>}<span>{t('cover.title')}</span></button>
  {open&&<CoverDialog plan={plan} scope={scope} edit={edit} close={()=>setOpen(false)}/>}</>;
+}
+
+// Keep the same container queries and text wrapping as the full lesson.
+function ScaledCover({plan,scope}:{plan:Plan;scope:string}){
+ const frame=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+  const host=frame.current!;
+  const page=host.firstElementChild as HTMLElement;
+  const workspace=host.closest('.mb-builder')||document.documentElement;
+  function fit(){
+   const available=workspace.clientWidth||document.documentElement.clientWidth;
+   let width=available;
+   // Same notes rail, divider and responsive gaps as ExercisePreview.
+   if(window.innerWidth>700&&available>620){
+    let notes=available*.27;
+    try{
+     const saved=Number(localStorage.getItem('pp-teacher-live-notes-width'));
+     if(Number.isFinite(saved)&&saved>=220)notes=saved;
+    }catch{}
+    width-=clampNotesWidth(notes,available)+(window.innerWidth<=1180?10:26);
+   }
+   width-=2; // activity border
+   page.style.width=width+'px';
+   const height=page.offsetHeight;
+   const scale=Math.min(1,host.clientWidth/width,host.clientHeight/(height||1));
+   page.style.transform='scale('+scale+')';
+  }
+  const observer=new ResizeObserver(fit);
+  for(const node of [workspace,host,page])observer.observe(node);
+  fit();
+  return ()=>observer.disconnect();
+ },[]);
+ return <div className="pp-cover-frame" ref={frame}><div className="pp-cover-page">
+  <CoverSlide plan={plan} scope={scope}/>
+ </div></div>;
+}
+
+function GrowingField(props:React.TextareaHTMLAttributes<HTMLTextAreaElement>){
+ const field=useRef<HTMLTextAreaElement>(null);
+ useLayoutEffect(()=>{
+  if(CSS.supports('field-sizing','content'))return;
+  const el=field.current!;
+  function size(){
+   el.style.height='auto';
+   el.style.height=(el.scrollHeight+el.offsetHeight-el.clientHeight)+'px';
+  }
+  let width=-1;
+  const observer=new ResizeObserver(()=>{
+   if(width!==el.clientWidth){width=el.clientWidth;size();}
+  });
+  observer.observe(el);
+  size();
+  return ()=>observer.disconnect();
+ },[props.value]);
+ return <textarea {...props} ref={field} rows={1}/>;
 }
 
 function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:Plan)=>void;close:()=>void}){
@@ -84,7 +140,7 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
    <p>{t('cover.hint')}</p>
    <fieldset disabled={busy}>
     <legend>{t('cover.select')}</legend>
-    <textarea readOnly rows={2} aria-label={t('cover.select')} value={plan.title} onSelect={e=>{
+    <GrowingField readOnly aria-label={t('cover.select')} value={plan.title} onSelect={e=>{
      const el=e.currentTarget;
      setSelection(el.value.slice(el.selectionStart,el.selectionEnd).trim());
     }}/>
@@ -93,20 +149,20 @@ function CoverDialog({plan,scope,edit,close}:{plan:Plan;scope:string;edit:(next:
      {cover.highlight&&<button type="button" onClick={()=>setHighlight('')}>{t('cover.unmark')}</button>}
     </div>
    </fieldset>
-   <label className="mb-field">{t('cover.intro')}<textarea maxLength={300} value={intro} onChange={e=>setIntro(e.target.value)}/></label>
+   <label className="mb-field">{t('cover.intro')}<GrowingField maxLength={300} value={intro} onChange={e=>setIntro(e.target.value)}/></label>
    <fieldset disabled={busy}><legend>{t('cover.phrases')}</legend>
-    {phrases.map((value,i)=><input key={i} maxLength={60} aria-label={t('cover.phrases')+' '+(i+1)} value={value} onChange={e=>setPhrases(phrases.map((s,j)=>i===j?e.target.value:s))}/>)}
+    {phrases.map((value,i)=><GrowingField key={i} maxLength={60} aria-label={t('cover.phrases')+' '+(i+1)} value={value} onChange={e=>setPhrases(phrases.map((s,j)=>i===j?e.target.value:s))}/>)}
    </fieldset>
    <fieldset disabled={busy}><legend>{t('cover.goals')}</legend>
    {goals.map((value,i)=><div className="pp-goal-row" key={i}>
     <IconChoice value={icons[i]} index={i} change={name=>setIcons(icons.map((s,j)=>i===j?name:s))}/>
-    <textarea rows={2} aria-label={t('cover.goals')+' '+(i+1)} value={value} maxLength={120} onChange={e=>setGoals(goals.map((s,j)=>i===j?e.target.value:s))}/></div>)}</fieldset>
+    <GrowingField aria-label={t('cover.goals')+' '+(i+1)} value={value} maxLength={120} onChange={e=>setGoals(goals.map((s,j)=>i===j?e.target.value:s))}/></div>)}</fieldset>
    <div className="mb-field"><span>{t('cover.image')}</span><input ref={fileInput} hidden type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/><button className="pp-cover-image-select" type="button" disabled={busy} onClick={()=>fileInput.current?.click()}>{t('cover.imagePaste')}</button>{image&&<small>{image.name}</small>}</div>
    {image&&!asset&&<p role="status">{t('exchange.warning.missingMedia')} · {image.name}</p>}
    {error&&<p role="alert">{t('cover.failed')}</p>}
-   {image&&<><label className="mb-field">{t('cover.alt')}<input maxLength={160} value={image.alt??''} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
+   {image&&<><label className="mb-field">{t('cover.alt')}<GrowingField maxLength={160} value={image.alt??''} onChange={e=>setImage({...image,alt:e.target.value})}/></label>
     <button type="button" disabled={busy} onClick={()=>{setImage(undefined);setAsset(undefined);}}>{t('cover.clear')}</button></>}
-   </div><section className="pp-cover-editor-preview" aria-label={t('cover.preview')}><h3>{t('cover.preview')}</h3><CoverSlide plan={next} scope={scope}/></section></div>
+   </div><section className="pp-cover-editor-preview" aria-label={t('cover.preview')}><h3>{t('cover.preview')}</h3><ScaledCover plan={next} scope={scope}/></section></div>
    <div className="mb-dialog-actions">
     <button type="button" disabled={busy} onClick={()=>{setIntro('');setIcons(icons.map(()=>'auto'));setHighlight('');setPhrases(phrases.map(()=>''));setGoals(goals.map(()=>''));setImage(undefined);setAsset(undefined);}}>{t('cover.remove')}</button>
     <button type="button" disabled={busy} onClick={close}>{t('cover.cancel')}</button>
