@@ -255,8 +255,8 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
      {selection&&r.exercise&&check([r],r.title)}
      <ExerciseTopicButton details={r.details} className="dc-row" disabled={busy||!!selection&&tests}
       onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise,location)}>
-      {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 3h12l6 6v12H3zM15 3v6h6M7 14l3 3 5-5"/></svg>}
-      <span onMouseEnter={r.exercise?undefined:titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
+      {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v5h5M8 14l2.5 2.5 5-5"/></svg>}
+      <span onMouseEnter={r.exercise?undefined:titleOnOverflow}>{r.title}</span>
      </ExerciseTopicButton>
      {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
       <button className="ml-trash-danger" disabled={busy} onClick={()=>tests?trash(r.id):hide('exercise',{language,title:r.title.slice(0,2000),keys:[r.id]})}>{t('trash.move')}</button>

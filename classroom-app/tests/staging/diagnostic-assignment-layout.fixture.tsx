@@ -54,6 +54,13 @@ if(query.has('verify')){
    Array.from(review.querySelectorAll('.dc-line>button')).every(control=>control.getBoundingClientRect().right<=right+1);
  };
  void (async()=>{
+  const catalogRow=await ready(()=>find('.dc-list .dc-row'));
+  const glyph=catalogRow.querySelector('svg path');
+  if(catalogRow.querySelector('i')||!glyph||glyph.getBBox().width>=glyph.getBBox().height)
+    throw Error('Catalog rows should use a slim document icon and no trailing arrow');
+  const count=await ready(()=>host.querySelector('.ul-title small'));
+  if(Number(getComputedStyle(count).fontWeight)<600||getComputedStyle(count.parentElement!).alignItems!=='center')
+    throw Error('Catalog count should be vertically centered with a stronger weight');
   await ready(()=>find('.ul-tools button.dc-primary'));
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   find('.ul-tools button.dc-primary')!.click();

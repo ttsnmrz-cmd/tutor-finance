@@ -40,6 +40,10 @@
 [data-classroom-root] .pp-diagnostic-materials :is(.dc-row,.ul-actions button,.pp-diagnostic-toolbar-icon,.pp-diagnostic-hints)>svg{
  inline-size:20px;block-size:20px;aspect-ratio:1;flex:none
 }
+[data-classroom-root] .pp-diagnostic-materials .ul-title>div{align-items:center}
+[data-classroom-root] .pp-diagnostic-materials .ul-title>div>small{
+ font-weight:650;line-height:1;font-variant-numeric:tabular-nums
+}
 [data-classroom-root] .dc-library.dc-review{grid-template-columns:minmax(0,1fr)}
 /* The review has a nested grid. Do not let a long topic label size its tracks. */
 [data-classroom-root] .dc-review,
@@ -58,7 +62,6 @@
 [data-classroom-root] .dc-list{min-width:0}
 [data-classroom-root] .dc-line{border-bottom:1px solid var(--border-color);padding:4px 0}
 [data-classroom-root] .dc-row svg{color:var(--pp-violet-state-fg)}
-[data-classroom-root] .dc-row i{margin-left:auto;font-style:normal;font-size:1.35em}
 [data-classroom-root] .dc-library [draggable=true] button{cursor:grab}
 [data-classroom-root] .dc-library [data-drop]{outline:2px solid var(--pp-violet-state-fg);outline-offset:-2px;background:var(--pp-violet-active-bg)}
 [data-classroom-root] .dc-library [data-drop=before]{outline:0;box-shadow:inset 0 2px var(--pp-violet-state-fg)}
