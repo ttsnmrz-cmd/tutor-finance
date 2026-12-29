@@ -7,6 +7,10 @@ function blank(node:Node):boolean{
  if(!(node instanceof HTMLElement)||!blankWrapper.test(node.tagName)||node.matches(protectedContent)||node.querySelector(protectedContent))return false;
  return Array.from(node.childNodes).every(blank);
 }
+/** Trim empty leading nodes only from a detached clipboard fragment, never from authored content. */
+export function trimClipboardStart(root:HTMLElement){
+ while(root.firstChild&&blank(root.firstChild))root.firstChild.remove();
+}
 /** Only the document tail is cleaned. Interior paragraphs and meaningful nodes stay intact. */
 export function trimEditorTail(root:HTMLElement|null):boolean{
  if(!root)return false;
