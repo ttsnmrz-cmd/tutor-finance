@@ -40,9 +40,9 @@
 2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и плитки. Исправляй только ошибочные поля.
 3. Верни один полный .json UTF-8 или блок JSON без комментариев и многоточий. При обрыве собери целиком. Если резерв не помещается, выдай его отдельно (kind="exercises") от полного урока. Медиа и разметку укажи вне JSON.
 
-# 19 типов / 21 вариант
+# 20 типов / 22 варианта
 
-Всегда используй нативный тип. Не имитируй его другим. Прочерк — пропусти choiceMode. Для устной и письменной практики бери Text / Reading.
+Бери нативный тип. — без choiceMode. Речь и письмо — Text / Reading.
 
 | Тип | type | choiceMode | Данные |
 |---|---|---|---|
@@ -59,10 +59,11 @@
 | Build a Word | ranking | letters | items: letterWordId, prompt (можно ""), expected |
 | Sort into Columns | text | columns | columns [{id,title}], items [{columnWordId,prompt,expected: ID колонки}] |
 | Free Sorting | text | free_columns | columns [{id,title}], items [{columnWordId,prompt}], без expected |
+| Free Board | text | gallery | freeBoard=true, items: prompt; boardCheck=true для проверки порядка |
 | Image / Gallery | text | gallery | items=[], mediaRequests: image/gallery |
 | Image Labeling | text | image_labeling | items=[], image/label, labelZones или labelPendingAnswers |
 | Image Gap Fill | text | image_gap | то же; imageGapMode="type" |
-| Spot the difference | text | image_labeling | «Найди отличия»: spotDifferences=true, items=[], один запрос image/label на общую картинку A/B, без зон и ответов |
+| Spot the difference | text | image_labeling | spotDifferences=true, items=[], 1 image/label A/B без зон и ответов |
 | Media / YouTube | video | — | items=[], mediaRequests audio/video target media или реальный mediaLinks/externalMedia |
 | Vocabulary List | text | vocabulary_list | items=[], vocabularyWords [{word,ipa,translation}] |
 | Word Puzzle | gaps | typed | content="", puzzle.cards и items по порядку |
@@ -84,4 +85,4 @@ Reserve — флаг блока, не секция: три поля обязат
 - Не выдумывай ссылки и координаты. Пример: "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для зон target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract f6cd41f8f164cad82522558a8f98e7249c9bd2d18e5363cece0dcd18a8eebfab -->
+<!-- generation-contract ec7e11b52be530fea4a05482586e67d06a005b8819082d3ed880caf4b0581756 -->
