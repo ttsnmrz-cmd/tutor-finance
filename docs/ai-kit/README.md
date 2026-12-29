@@ -7,7 +7,7 @@
 | [Spot the difference](spot-differences.example.json) | «Найди отличия», единая картинка A/B | exercises |
 | [Word Puzzle](word-puzzle.example.json) | Новогодние подарки, шесть карточек и ребус | lesson |
 | [lesson](lesson.example.json) | Урок | lesson |
-| [exercise-types](exercise-types.example.json) | 21 вариант конструктора | exercises |
+| [exercise-types](exercise-types.example.json) | 22 варианта конструктора | exercises |
 | [matching-pictures](matching-pictures.example.json) | Текст → картинка, три пары с запросами изображений | exercises |
 | [exercises](exercises.example.json) | Резерв, включая Build an answer | reserve |
 | [homework](homework.example.json) | Домашнее задание | homework |

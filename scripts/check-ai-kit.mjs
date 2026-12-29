@@ -5,7 +5,8 @@ import {builderType} from '../classroom-app/src/builder/choiceData.ts';
 const src=readFileSync('classroom-app/src/builder/MaterialBuilder.tsx','utf8');
 const menu=new Map(Array.from(src.split('const types=')[1].split('satisfies')[0].matchAll(/type:'([^']+)',label:'([^']+)'/g),m=>[m[1],m[2]]));
 assert.equal(menu.get('spot'),'Spot the difference');
-assert.equal(menu.size,19);
+assert.equal(menu.get('free_board'),'Free Board');
+assert.equal(menu.size,20);
 menu.set('free_columns','Free Sorting');
 menu.set('free_order','Free Ordering');
 for(const path of process.argv.slice(2)){
