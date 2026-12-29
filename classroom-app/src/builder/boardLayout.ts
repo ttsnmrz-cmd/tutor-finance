@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState} from 'react';
 type Size={width:number;height:number};
 const empty={height:400,positions:[] as {x:number;y:number;dx:number;dy:number}[]};
 
-// Leave space for the overhanging number (14 px) and up to 8 px
+// Leave space for up to 8 px
 // of vertical scatter on either side of a row.
 export function boardLayout(width:number,height:number,sizes:Size[],columns:number){
  if(!sizes.length||!width)return empty;
@@ -27,8 +27,8 @@ export function boardLayout(width:number,height:number,sizes:Size[],columns:numb
   const left=cell*(i%columns)+(cell-s.width)/2+Math.sin(7*i+2)*Math.min(slack*.4,24);
   const y=offsets[row]+8+Math.cos(5*i+1)*8+free*(row+.5)/n;
   // Normalize each anchor against its own travel, not the largest card.
-  const dx=Math.max(1,width-11-s.width),dy=Math.max(1,Math.max(needed,height)-11-s.height);
-  return {x:(13+Math.min(span,Math.max(0,left)))/dx,y:(9+y)/dy,dx,dy};
+  const dx=Math.max(1,width-s.width),dy=Math.max(1,Math.max(needed,height)-s.height);
+  return {x:(24+Math.min(span,Math.max(0,left)))/dx,y:(20+y)/dy,dx,dy};
  });
  return {height:needed,positions};
 }
