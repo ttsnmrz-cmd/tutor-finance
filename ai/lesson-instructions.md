@@ -85,4 +85,4 @@ Reserve — флаг блока, не секция: три поля обязат
 - Не выдумывай ссылки и координаты. Пример: "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для зон target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 12ff38a173f42585a41432944a160059b350bf84856e82854fd0c798c1411ce7 -->
+<!-- generation-contract ece0113e44fc6b8eff5ea0d87f4e15abebe47d61638a03781153623c255471cc -->
