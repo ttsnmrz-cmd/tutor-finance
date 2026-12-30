@@ -604,3 +604,12 @@ html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-
  font-size:.875em;font-weight:600;color:var(--text-secondary,inherit);
  white-space:nowrap;font-variant-numeric:tabular-nums;
 }
+
+@media (min-width:601px) and (max-width:1024px),
+       (min-width:1025px) and (max-width:1366px) and (pointer:coarse) {
+ #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-top-row h2,
+ #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head :is(.pp-vocabulary-group-name,.pp-vocabulary-v2-source-title){
+  font-size:14px!important;
+  font-weight:700!important;
+ }
+}
