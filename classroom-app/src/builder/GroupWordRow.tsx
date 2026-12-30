@@ -43,6 +43,9 @@ export function GroupWordRow({busy,study,lookup,exists,cancel,save}:Props){
   catch{setError(t('vocabulary.saveUnconfirmed'));}
  }
  return <form ref={form} className="pp-group-entry" onSubmit={e=>{e.preventDefault();void submit();}}
+  onBlur={e=>{
+   if(!e.currentTarget.contains(e.relatedTarget)&&word.trim()&&translation.trim())void submit();
+  }}
   onKeyDown={e=>{
    if(e.nativeEvent.isComposing)return;
    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!busy)cancel();}

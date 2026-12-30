@@ -90,7 +90,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
     const found=matching.find(row=>row.id===m.sourceSenseId&&row.ipa.trim())?.ipa||ipa;
     return found&&found!==m.ipa?{...m,ipa:found}:m;
    });
-   if(next.some((m,i)=>m!==group[i]))setEdits(old=>({...old,[g.key]:next}));
+   if(next.some((m,i)=>m!==group[i])){setEdits(old=>({...old,[g.key]:next}));queueSave(g.key);}
    else if(!ipa)setIpaError(id);
   }catch{if(alive.current&&ipaRequest.current===controller)setIpaError(id);}
   finally{clearTimeout(timer);if(ipaRequest.current===controller){ipaRequest.current=null;if(alive.current)setIpaPending(null);}}
@@ -99,22 +99,39 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
   if(!snapshot||busy)return;
   setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const next=group.map((m,i)=>i===index?{...m,[field]:value}:m);return {...old,[g.key]:next};});setWriteError('');
  }
- async function saveInline(){
-  if(!snapshot||writing.current||ipaRequest.current||!dirty)return;
-  const entries=Object.entries(edits);
-  if(entries.some(([,cards])=>cards.some(c=>!c.translation.trim()&&!c.definition.trim())||new Set(cards.map(meaningKey)).size!==cards.length)){setWriteError(t('vocabulary.saveUnconfirmed'));return;}
-  writing.current=true;setBusy(true);setWriteError('');
-  let current=snapshot.doc;
-  try{
-   for(const [key,cards] of entries){
-    const original=current.words.find(w=>w.word.trim().toLowerCase()===key);if(!original)throw Error('Missing word');
-    const revision=await saveMeaningGroup(client,token,original.word,cards,current.revision);
-    const primary=cards[0];current={...current,revision,words:current.words.map(w=>w===original?{...w,ipa:primary.ipa,translation:primary.translation}:w),meaningGroups:{...current.meaningGroups,[key]:cards}};
-    if(alive.current){setSnapshot({doc:current,metadata:snapshot.metadata});setEdits(old=>{const next={...old};delete next[key];return next;});setExcluded(old=>{const next=new Set(old);if(next.delete('legacy:'+key))next.add(primary.id);return next;});}
-   }
-  }catch{if(alive.current)setWriteError(t('vocabulary.saveUnconfirmed'));}
-  finally{writing.current=false;if(alive.current)setBusy(false);}
+ // Serialize writes against the document revision without disabling the next row.
+ const [pending,setPending]=useState<string[]>([]);
+ const [failed,setFailed]=useState<Set<string>>(new Set());
+ function queueSave(key:string){
+  setPending(old=>old.includes(key)?old:[...old,key]);
  }
+ useEffect(()=>{
+  if(!snapshot||busy||writing.current||ipaPending!==null||!pending.length)return;
+  const key=pending[0];
+  setPending(old=>old.slice(1));
+  if(!Object.hasOwn(edits,key))return;
+  const cards=edits[key],doc=snapshot.doc;
+  const original=doc.words.find(w=>w.word.trim().toLowerCase()===key);
+  const fail=()=>setFailed(old=>new Set(old).add(key));
+  if(!original||cards.some(c=>!c.translation.trim()&&!c.definition.trim())||new Set(cards.map(meaningKey)).size!==cards.length){fail();return;}
+  writing.current=true;
+  void saveMeaningGroup(client,token,original.word,cards,doc.revision).then(revision=>{
+   if(!alive.current)return;
+   const primary=cards[0];
+   setSnapshot({...snapshot,doc:{...doc,revision,
+    words:doc.words.map(w=>w===original?{...w,ipa:primary.ipa,translation:primary.translation}:w),
+    meaningGroups:{...doc.meaningGroups,[key]:cards}}});
+   setEdits(old=>{
+    if(old[key]!==cards)return old;
+    const next={...old};delete next[key];return next;
+   });
+   setFailed(old=>{const next=new Set(old);next.delete(key);return next;});
+   setExcluded(old=>{const next=new Set(old);if(next.delete('legacy:'+key))next.add(primary.id);return next;});
+  }).catch(()=>{if(alive.current)fail();}).finally(()=>{
+   writing.current=false;
+   if(alive.current)setPending(old=>[...old]);
+  });
+ },[pending,snapshot,edits,busy,ipaPending,client,token]);
  async function addToGroup(section:Section,word:string,ipa:string,translation:string,checked:boolean){
   if(!snapshot||writing.current)return;
   writing.current=true;setBusy(true);
@@ -175,7 +192,20 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
   const translations=[...new Set(cards.map(c=>plainTranslation(c.translation).trim()).filter(Boolean))];
   const combined=(translations.length?translations:[...new Set(cards.map(c=>c.definition.trim()).filter(Boolean))]).join(', ');
   const openEdit=()=>{if(!busy&&!dirty&&!ipaRequest.current)onEdit(g.word);};
-  return <section inert={!!entry||!!rename&&!editing} className="pp-vocabulary-v2-word-group pp-vocabulary-v2-table-group" key={g.key}>
+  return <section inert={!!entry||!!rename&&!editing} className="pp-vocabulary-v2-word-group pp-vocabulary-v2-table-group" key={g.key}
+   onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))queueSave(g.key);}}
+   onKeyDown={e=>{
+    if(e.nativeEvent.isComposing||editing||multi)return;
+    if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.target.type!=='checkbox'){
+     e.preventDefault();queueSave(g.key);
+    }
+    if(e.key==='Escape'&&Object.hasOwn(edits,g.key)&&!writing.current){
+     e.preventDefault();e.stopPropagation();
+     setEdits(old=>{const next={...old};delete next[g.key];return next;});
+     setFailed(old=>{const next=new Set(old);next.delete(g.key);return next;});
+    }
+   }}>
+   {failed.has(g.key)&&<small role="alert">{t('vocabulary.saveUnconfirmed')} <button type="button" onClick={()=>queueSave(g.key)}>{t('common.retry')}</button></small>}
    <div className="pp-vocabulary-v2-table-row">
     <input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.practice')+' '+g.word} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={e=>choose(values,e.target.checked)}/>
     <div className="pp-vocabulary-v2-table-word">
@@ -216,7 +246,6 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup,persona
   </div>
   <button type="button" className="primary" disabled={busy||ipaPending!==null||dirty||!activeCards.length} onClick={()=>launch(groups)}>{t('vocabulary.practiceWords')} ({new Set(activeCards.map(c=>c.word)).size})</button></div>
 
-  {dirty&&<div className="pp-vocabulary-v2-inline-save"><button type="button" disabled={busy||ipaPending!==null} onClick={()=>{setEdits(Object.create(null));setWriteError('');}}>{t('common.cancel')}</button><button type="button" className="primary" data-v2-save-inline disabled={busy||ipaPending!==null} onClick={()=>void saveInline()}>{t('settings.save')}</button></div>}
   {!!visible.length&&<div className="pp-vocabulary-v2-table-row pp-vocabulary-v2-table-head"><input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.selectVisible')} checked={ids(visible).every(id=>selected.has(id))} ref={el=>{if(el)el.indeterminate=ids(visible).some(id=>selected.has(id))&&!ids(visible).every(id=>selected.has(id));}} onChange={e=>choose(ids(visible),e.target.checked)}/><strong>{t('vocabulary.word')}</strong><strong>{t('vocabulary.pronunciation')}</strong><strong>{t('vocabulary.translation')}</strong><span/></div>}
   {personal.failed&&<small role="alert">{t('vocabulary.groups.failed')}</small>}
   {editor!==undefined&&<GroupEditor section={editor} words={ordered} all={allSources} layout={personal.layout} onSave={(layout,id)=>{
