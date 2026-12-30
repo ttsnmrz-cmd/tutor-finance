@@ -31,7 +31,11 @@
 .ul-library .ul-tree .ul-node :is(.ul-link,.ul-expander,.ul-more):hover{background:transparent;box-shadow:none}
 .ul-library .ul-node:is([data-selected=true],[data-drop]) .ul-link svg{color:var(--purple)}
 .ul-library .ul-node .ul-link span{min-width:0}
-.ul-node[data-drop]{outline:2px solid var(--purple);outline-offset:-2px;background:var(--pp-violet-active-bg,var(--soft))}
+.ul-node[data-drop],.ml-preview .ml-item[data-drop=in]{outline:2px solid var(--purple);outline-offset:-2px;background:var(--pp-violet-active-bg,var(--soft))}
+[data-classroom-root] .ul-trash .ml-trash-icon:is([data-diagnostic-trash-drop],[data-material-trash-drop]){
+ background:var(--pp-violet-active-bg,var(--soft));color:var(--pp-violet-state-fg,var(--purple));
+ outline:2px solid currentColor;outline-offset:-2px
+}
 .ul-node[data-drop=before]{outline:0;box-shadow:inset 0 2px var(--purple)}
 .ul-node[data-drop=after]{outline:0;box-shadow:inset 0 -2px var(--purple)}
 .ul-node[data-material-row],.ul-node[draggable=true]{user-select:none;cursor:grab}

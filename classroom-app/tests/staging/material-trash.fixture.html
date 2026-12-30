@@ -99,9 +99,8 @@ try{
   }
   if(index===3)await click('.mb-filler-toolbar-actions button');
   const move=async()=>{
-   if(index===1)await click('.ml-dots');else await click(selector+' .ul-more');
-   await click(selector+' .ml-trash-danger');
-   await wait(()=>trash.has(kind)&&get('.ml-trash-notice button')&&!get(selector+' .ml-trash-danger'),'Move failed '+kind);
+   if(index===5)await click(selector+' .dc-row-trash');else{if(index===1)await click('.ml-dots');else await click(selector+' .ul-more');await click(selector+' .ml-trash-danger');}
+   await wait(()=>trash.has(kind)&&get('.ml-trash-notice button')&&!get(selector+(index===5?' .dc-row-trash':' .ml-trash-danger')),'Move failed '+kind);
    checkBanner(false);
   };
   await move();
@@ -134,7 +133,7 @@ try{
   await wait(()=>!trash.size&&!get('.ml-trash[open]')&&get('.ml-trash-notice'),'Restore failed '+kind);
   checkBanner(true);
   await dismissNotice();
-  await wait(()=>get(index===1?'.ml-dots':selector+' .ul-more'),'Restored row missing '+kind);
+  await wait(()=>get(index===1?'.ml-dots':selector+(index===5?' .dc-row-trash':' .ul-more')),'Restored row missing '+kind);
   if(index===5){
    await move();
    await dismissNotice();

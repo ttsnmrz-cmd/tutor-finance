@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ProfiProfit · Materials drag & drop</title>
+<style>body{margin:0;font:15px system-ui;background:#f4f5f7;color:#282337}html[data-theme=dark] body{background:#201e2a;color:#f0edf7}#demo-toolbar{display:flex;gap:12px;align-items:center;padding:12px 20px;flex-wrap:wrap}#demo-toolbar strong{font-size:20px}#demo-toolbar button,#demo-toolbar select{font:inherit}#target{padding:10px 16px}#result{display:block;padding:8px}#result:empty{display:none}</style>
+</head><body><header id="demo-toolbar"><strong>ProfiProfit</strong><span>Materials · Demo</span><select id="lang" aria-label="Language"><option value="en">EN</option><option value="ru">RU</option><option value="pl">PL</option></select><button id="theme" type="button">◐</button><button id="reset" type="button">Reset demo</button></header><main id="target" data-classroom-root></main><output id="result"></output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {MaterialsLibraryPreview} from '../../src/materials/MaterialsLibraryPreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import {blankPlan} from '../../src/planning/model.ts';
+const params=new URLSearchParams(location.search),run=params.has('run'),user='material-drag-fixture';
+const key='pp-material-drag-fixture:v1',now='2026-12-30T12:00:00Z';
+const makePlan=(id,title,section_id=null)=>({id,teacher_id:user,section_id,revision:1,updated_at:now,body:{...blankPlan(),title,cefr:'B2',age:'Adults',readiness:'ready',topicTags:['Speaking','Travel']}});
+const makeFolder=(id,title,parent_id=null,position=0)=>({id,title,parent_id,position,teacher_id:user,updated_at:now});
+const seed=()=>({drafts:[makePlan('a','Airport Essentials'),makePlan('b','Hotel Check-in'),makePlan('c','Travel Vocabulary'),makePlan('d','Giving Project Updates','adults'),makePlan('e','Weekend Adventure','children')],sections:[makeFolder('adults','Adults'),makeFolder('children','Children',null,1),makeFolder('empty','Archive',null,2),makeFolder('business','Business English','adults')],trash:{}});
+let data=seed();if(!run&&!params.has('reset'))try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+if(run||params.has('reset'))for(const k of Object.keys(localStorage))if(k.includes(user))localStorage.removeItem(k);
+const save=()=>{if(!run)localStorage.setItem(key,JSON.stringify(data))};
+function active(table){if(table==='teaching_lesson_plans')return data.drafts.filter(r=>!data.trash[r.id]);if(table==='material_sections')return data.sections.filter(r=>!data.trash[r.id]);if(table==='teacher_material_numbers')return data.drafts.filter(r=>!data.trash[r.id]).map((r,i)=>({material_id:r.id,number:i+1}));return []}
+let calls=[];
+setProfiProfitSupabase({
+ auth:{getUser:async()=>({data:{user:{id:user}},error:null}),getSession:async()=>({data:{session:{user:{id:user}}},error:null})},
+ from(table){
+  let selection='',patch=null,filters={};const query={select(v){selection=v;return this},eq(k,v){filters[k]=v;return this},order(){return this},range(){return this},update(v){patch=v;return this},
+   maybeSingle(){const row=active(table).find(x=>x.id===filters.id);if(!row)return Promise.resolve({data:null,error:null});if(patch){calls.push([table,row.id,patch]);Object.assign(row,patch);save()}return Promise.resolve({data:row,error:null})},
+   then(resolve){let rows=active(table);if(table==='teaching_lesson_plans'&&selection.includes('title:body->>title'))rows=rows.map(({body,...r})=>({...r,title:body.title,cefr:body.cefr,age:body.age,readiness:body.readiness,grammar:body.grammar,vocabulary:body.vocabulary,topicTags:body.topicTags}));resolve({data:rows,error:null})}
+  };return query
+ },
+ async rpc(name,args={}){
+  if(name==='material_trash_expiry')return {data:null,error:null};
+  if(name==='diagnostic_catalog')return {data:{materials:[],nodes:[],editable:true},error:null};
+  if(name!=='material_trash')throw Error('Unexpected RPC '+name);
+  const {p_action:action,p_id:id,p_kind:kind}=args;
+  if(action==='list')return {data:Object.values(data.trash),error:null};
+  calls.push([action,id,kind]);
+  if(action==='move'){const row=active(kind==='folder'?'material_sections':'teaching_lesson_plans').find(r=>r.id===id);if(!row)throw Error('missing active row');const item={id,kind,title:row.title||row.body.title,deleted_at:now,expires_at:'2027-01-06T12:00:00Z'};data.trash[id]=item;save();return {data:item,error:null}}
+  if(action==='restore'){delete data.trash[id];save();return {data:null,error:null}}
+  throw Error('Unexpected action '+action)
+ }
+});
+const lang=params.get('lang')||'en';setLanguage(lang);document.documentElement.dataset.theme=params.get('theme')||'light';document.querySelector('#lang').value=lang;document.querySelector('#lang').onchange=e=>setLanguage(e.target.value);document.querySelector('#theme').onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.querySelector('#reset').onclick=()=>{localStorage.removeItem(key);location.href=location.pathname+'?reset=1&lang='+document.querySelector('#lang').value+'&theme='+document.documentElement.dataset.theme};
+const host=document.querySelector('#target'),root=createRoot(host);flushSync(()=>root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}})));
+const $=s=>host.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms)),check=(v,m)=>{if(!v)throw Error(m)};
+async function wait(fn,m){for(let i=0;i<200;i++){if(fn())return;await sleep(20)}throw Error(m)}
+async function row(id){await wait(()=>$('[data-material-row="'+id+'"]'),'row missing '+id);return $('[data-material-row="'+id+'"]')}
+async function openTree(){if($('.ul-show'))$('.ul-show').click();await wait(()=>!$('.ul-show'),'tree did not open')}
+async function go(id){await openTree();const e=$('[data-node="'+id+'"]>.ul-link');check(e,'missing tree '+id);e.click();await sleep(80)}
+async function drag(from,to,attribute,expected,{cancel=false,touch=false,xRatio=.5,yRatio=.5}={}){
+ to.scrollIntoView({block:'center'});const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),sx=a.left+Math.min(35,a.width/2),sy=a.top+a.height/2,x=b.left+b.width*xRatio,y=b.top+b.height*yRatio;
+ const pointer=(type,cx,cy,buttons)=>new PointerEvent(type,{bubbles:true,cancelable:true,isPrimary:true,pointerType:'mouse',pointerId:1,button:0,buttons,clientX:cx,clientY:cy});
+ const finger=(type,cx,cy)=>{const t=new Touch({identifier:1,target:from,clientX:cx,clientY:cy});return new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]})};
+ if(touch){from.dispatchEvent(finger('touchstart',sx,sy));await sleep(420);flushSync(()=>from.dispatchEvent(finger('touchmove',x,y)))}else{from.dispatchEvent(pointer('pointerdown',sx,sy,1));flushSync(()=>from.dispatchEvent(pointer('pointermove',x,y,1)))}
+ await wait(()=>to.getAttribute(attribute)===expected,'drop target not highlighted: '+attribute);
+ if(cancel){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait(()=>!to.hasAttribute(attribute),'cancel retained highlight');return}
+ if(touch)from.dispatchEvent(finger('touchend',x,y));else from.dispatchEvent(pointer('pointerup',x,y,0));
+ await wait(()=>!to.hasAttribute(attribute),'drop retained highlight');
+}
+if(run)try{
+ await wait(()=> $('[data-material-row="a"]'),'library not loaded');
+ await drag(await row('a'),await row('adults'),'data-drop','in');
+ await wait(()=>data.drafts.find(x=>x.id==='a').section_id==='adults'&&!$('[data-material-row="a"]'),'list folder move failed');
+ check(data.drafts.length===5&&calls.filter(c=>c[0]==='teaching_lesson_plans').length===1,'copy or duplicate write');
+ await go('adults');await row('a');
+ await openTree();await drag(await row('a'),$('[data-node="children"]'),'data-drop','in',{touch:innerWidth<600});
+ await wait(()=>data.drafts.find(x=>x.id==='a').section_id==='children'&&!$('[data-material-row="a"]'),'tree folder move failed');
+ await go('children');await row('a');await openTree();
+ await drag(await row('a'),$('.ml-trash-icon'),'data-material-trash-drop','true',{cancel:true});
+ check(!data.trash.a,'Escape removed a lesson');
+ await drag(await row('a'),$('.ml-trash-icon'),'data-material-trash-drop','true',{touch:innerWidth<600});
+ await wait(()=>data.trash.a&&!$('[data-material-row="a"]')&&document.querySelector('.ml-trash-notice button'),'trash failed');
+ check(calls.filter(c=>c[0]==='move'&&c[1]==='a').length===1,'duplicate trash RPC');
+ document.querySelector('.ml-trash-notice button').click();await wait(()=>!data.trash.a&&$('[data-material-row="a"]'),'undo failed');
+ check(data.drafts.find(x=>x.id==='a').section_id==='children','Undo changed folder');
+ await go('lessons');await row('b');
+ await drag(await row('empty'),await row('adults'),'data-drop','in');
+ await wait(()=>data.sections.find(x=>x.id==='empty').parent_id==='adults','folder centre move failed');
+ await go('adults');await row('empty');await openTree();
+ await drag(await row('empty'),$('.ml-trash-icon'),'data-material-trash-drop','true');
+ await wait(()=>data.trash.empty&&document.querySelector('.ml-trash-notice button'),'folder trash failed');
+ document.querySelector('.ml-trash-notice button').click();await wait(()=>!data.trash.empty&&$('[data-material-row="empty"]'),'folder Undo failed');
+ await go('recent');await row('b');await openTree();
+ await drag(await row('b'),$('[data-node="children"]'),'data-drop','in');
+ await wait(()=>data.drafts.find(x=>x.id==='b').section_id==='children','Recent move failed');
+ await go('children');await row('b');
+ check(data.drafts.length===5,'plan count changed');
+ document.querySelector('#result').textContent='PASS';
+}catch(e){document.querySelector('#result').textContent='FAIL: '+e.message;console.error(e)}
+</script></body></html>

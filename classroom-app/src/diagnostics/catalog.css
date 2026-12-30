@@ -90,10 +90,6 @@
 .dc-topic-hint ul{padding-inline-start:18px;margin:0;list-style:disc}
 .dc-topic-hint li+li{margin-block-start:5px}
 
-[data-classroom-root] .ul-trash .ml-trash-icon[data-diagnostic-trash-drop]{
- background:var(--pp-violet-active-bg,var(--soft));color:var(--pp-violet-state-fg,var(--purple));
- outline:2px solid currentColor;outline-offset:-2px
-}
 
 [data-classroom-root] .dc-library .dc-line .dc-row-trash{
  flex:none;justify-content:center;min-inline-size:36px;color:var(--text-secondary,var(--muted))
