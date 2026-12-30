@@ -462,7 +462,6 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-table-actions{display:flex;gap:4px;align-items:center;}
 #pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list .pp-vocabulary-v2-table-actions button.pp-vocabulary-v2-word-icon:not(.mb-vocab-flashcard-prompt){width:30px!important;min-width:30px!important;max-width:30px!important;height:32px!important;min-height:32px!important;max-height:32px!important;flex:0 0 30px!important;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-table-actions .pp-vocabulary-v2-word-icon svg{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;}
-#pp-vocabulary-dialog .pp-vocabulary-v2-inline-save{display:flex;justify-content:flex-end;gap:6px;}
 @media(max-width:600px){#pp-vocabulary-dialog .pp-vocabulary-v2-table-row{grid-template-columns:14px minmax(0,1fr) minmax(0,.85fr) minmax(0,1.1fr) 52px;gap:3px;}#pp-vocabulary-dialog .pp-vocabulary-v2-table-actions{gap:2px;}#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list .pp-vocabulary-v2-table-actions button.pp-vocabulary-v2-word-icon:not(.mb-vocab-flashcard-prompt){width:25px!important;min-width:25px!important;max-width:25px!important;flex-basis:25px!important;}}
 
 /* Vocabulary V1: quiet sense cards, compact personal toolbar, explicit IPA lookup. */
@@ -604,3 +603,13 @@ html[data-theme="dark"] #pp-vocabulary-dialog .pp-vocabulary-v2-list{--pp-group-
  font-size:.875em;font-weight:600;color:var(--text-secondary,inherit);
  white-space:nowrap;font-variant-numeric:tabular-nums;
 }
+
+@media (min-width:601px) and (max-width:1024px),
+       (min-width:1025px) and (max-width:1366px) and (pointer:coarse) {
+ #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-top-row h2,
+ #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-head :is(.pp-vocabulary-group-name,.pp-vocabulary-v2-source-title){
+  font-size:14px!important;
+  font-weight:700!important;
+ }
+}
+#pp-vocabulary-dialog .pp-vocabulary-v2-list button.pp-word-label:disabled{opacity:1;color:inherit;}
