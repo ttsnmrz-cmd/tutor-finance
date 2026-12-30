@@ -105,8 +105,15 @@ function MaterialBuilderInner({initialImport=false,row,repository,folderTitle,on
   const layout=editorLayoutRef.current,footer=editorFooterRef.current;
   if(!layout||!footer)return;
   const root=layout.parentElement!;
+  // Cap the sticky tree at the viewport edge while the grid row limits it on short lessons.
+  const fitStructure=()=>{
+   const inset=Math.max(10,layout.getBoundingClientRect().top);
+   const limit=Math.max(0,Math.floor(document.documentElement.clientHeight-inset-10))+'px';
+   if(layout.style.getPropertyValue('--mb-tree-limit')!==limit)layout.style.setProperty('--mb-tree-limit',limit);
+  };
   const measure=()=>{
    const top=layout.getBoundingClientRect().top+window.scrollY;
+   fitStructure();
    const footerHeight=footer.getBoundingClientRect().height;
    const px=(value:string)=>parseFloat(value)||0;
    const footerStyle=getComputedStyle(footer);
@@ -126,7 +133,8 @@ function MaterialBuilderInner({initialImport=false,row,repository,folderTitle,on
   observer.observe(footer);
   for(const child of root.children){if(child!==layout&&child!==footer&&child instanceof HTMLElement&&child.tagName!=='DIALOG')observer.observe(child);}
   window.addEventListener('resize',measure);
-  return()=>{observer.disconnect();window.removeEventListener('resize',measure);};
+  window.addEventListener('scroll',fitStructure,{passive:true});
+  return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.removeEventListener('scroll',fitStructure);};
  },[preview,structure,tab,selected,state.status,operationError,state.recovered]);
 
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){setMenu(null);setOverflow(false);}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[]);
