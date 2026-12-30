@@ -73,3 +73,8 @@ test('tablet cover phrases use compact type and gentler angles within the slide'
  assert.match(css,/@container \(min-width:521px\) and \(max-width:1100px\)\{[^@]*font-size:clamp\(14px,1.5cqw,16px\)/);
  assert.match(css,/@container \(min-width:680px\) and \(max-width:1100px\)\{[^@]*rotate\(1.5deg\)[^@]*rotate\(-1.5deg\)/);
 });
+
+test('narrow cover keeps phrase bubbles sized to text in tall slides',()=>{
+ const css=read('lesson-cover.css');
+ assert.match(css,/@container \(max-width:580px\)\s*\{\s*\.pp-cover-page \.pp-bubbles\{[^}]*align-items:center;align-content:center/);
+});

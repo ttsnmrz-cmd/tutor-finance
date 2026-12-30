@@ -69,7 +69,7 @@ dialog.pp-cover-wait{margin:auto;padding:20px;box-sizing:border-box;width:min(76
 .pp-cover-dialog .pp-symbol button:is(:hover,[aria-pressed=true]),.pp-cover-dialog .pp-mark-actions button:hover{background:color-mix(in srgb,var(--purple) 14%,var(--card));border-color:var(--purple)}
 .pp-cover-dialog button:disabled{opacity:.5;cursor:default}
 .pp-cover-dialog fieldset input{font:inherit;background:var(--page);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink)}
-@container (max-width:520px){.pp-cover .pp-cover-hero{flex-direction:column;align-items:stretch}.pp-cover-hero>div,.pp-bubbles{flex:auto}.pp-cover-hero img{max-width:100%}.pp-bubbles{padding:0 0 8px}}
+@container (max-width:520px){.pp-cover .pp-cover-hero{flex-direction:column;align-items:stretch}.pp-cover-hero>div{flex:none}.pp-bubbles{flex:auto}.pp-cover-hero img{max-width:100%}.pp-bubbles{padding:0 0 8px}}
 .pp-cover .pp-mark{text-decoration:none;background:bottom center/100% .23em no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M3 9Q52 0 117 6' stroke='%23D99B26' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");padding-bottom:.075em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 @container (min-width:580px){
  .pp-cover-goals ol:has(>li:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -117,7 +117,7 @@ dialog.pp-cover-dialog .pp-cover-editor-fields button.pp-cover-image-select:hove
  .pp-cover-page .pp-cover-goals ol:has(>li:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container (max-width:580px){
- .pp-cover-page .pp-bubbles{display:flex;flex-wrap:wrap}
+ .pp-cover-page .pp-bubbles{display:flex;flex-wrap:wrap;align-items:center;align-content:center}
 }
 @container (max-width:459px){
  .pp-cover-page .pp-cover .pp-cover-hero{gap:8px;padding:10px}
