@@ -49,9 +49,10 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [treeChoice,setTreeChoice]=usePreference<boolean|null>(pref+'visible',null);
  const [slot,setSlot]=useState<HTMLDivElement|null>(null);
  const [trashTarget,setTrashTarget]=useState<HTMLButtonElement|null>(null);
+ const [trashDrop,setTrashDrop]=useState(false);
  const [recentQuery,searchRecent]=useState('');
  const container=useRef<HTMLElement>(null);
- const [treeDrop,setTreeDrop]=useState<{id:string;zone:'in'|'before'|'after'}>();
+ const [treeDrop,setTreeDrop]=useState<{id:string;zone:'in'|'before'|'after';surface:'tree'|'row'}>();
  const [lastFolder,rememberFolder]=usePreference<string|null>(pref+'folder',null);
  const repo=useMemo(()=>createProductionRepository(user),[user]);
  const [sections,setSections]=useState<MaterialSection[]>([]),[drafts,setDrafts]=useState<LibrarySummary[]>([]),[folder,setFolder]=useState<string|null>(lastFolder),[narrow,setNarrow]=useState(false),[search,setSearch]=useState(''),[sort,setSort]=useState(()=>{try{return readMaterialSort(localStorage,user);}catch{return 'number-desc';}}),[grid,setGrid]=useState(false),[editor,setEditor]=useState<LibraryPlan|null>(null),[legacyEditor,setLegacyEditor]=useState(false),[action,setAction]=useState<LibraryAction|null>(null),[menu,setMenu]=useState<string|null>(null),[error,setError]=useState('');
@@ -116,7 +117,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const folderOrderKey='profiprofit:folder-order:'+user;
  const [folderOrders,setFolderOrders]=useState<Record<string,string[]>>(()=>{try{return JSON.parse(localStorage.getItem(folderOrderKey)||'{}')||{};}catch{return {};}});
 
- const pointerTarget=(x:number,y:number)=>{const row=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-material-row]');if(!row||!row.dataset.materialRow||!container.current?.contains(row)||row.dataset.materialRow===dragMaterial.current)return null;if(searching)return null;const from=rows.find(r=>r.id===dragMaterial.current),to=rows.find(r=>r.id===row.dataset.materialRow);if(!from||!to||!!from.folder!==!!to.folder)return null;const bounds=row.getBoundingClientRect();return {id:row.dataset.materialRow,after:grid?x>bounds.left+bounds.width/2:y>bounds.top+bounds.height/2};};
+ const pointerTarget=(x:number,y:number)=>{const row=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-material-row]');if(!row||!row.dataset.materialRow||!container.current?.contains(row)||row.dataset.materialRow===dragMaterial.current)return null;if(searching||libraryTab!=='lessons')return null;const from=rows.find(r=>r.id===dragMaterial.current),to=rows.find(r=>r.id===row.dataset.materialRow);if(!from||!to||!!from.folder!==!!to.folder)return null;const bounds=row.getBoundingClientRect();return {id:row.dataset.materialRow,after:grid?x>bounds.left+bounds.width/2:y>bounds.top+bounds.height/2};};
  const [dropTarget,setDropTarget]=useState<{id:string;after:boolean}|null>(null);
  useEffect(()=>{try{localStorage.setItem('profiprofit:material-sort:v3:'+user,sort);}catch{}},[sort,user]);
  const tree=treeChoice??!narrow;
@@ -359,9 +360,12 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const source=dragMaterial.current.replace(/^section:/,'');
   if(parent===source||folderScope(sections,source).has(parent))return;
   const rect=node.getBoundingClientRect();
-  const ratio=(y-rect.top)/rect.height;
+  const row=node.matches('[data-material-kind="folder"]');
+  const ratio=row&&grid?(x-rect.left)/rect.width:(y-rect.top)/rect.height;
   const edge=parent!=='root'&&sections.some(f=>f.id===source)&&(ratio<.25||ratio>.75);
-  return {id:parent,zone:edge?(ratio<.5?'before':'after'):'in'} as const;
+  // List/card edges keep the original sibling reorder; the centre moves into a folder.
+  if(row&&edge&&!dragMaterial.current.startsWith('section:')&&rows.some(r=>r.id===source&&r.folder))return;
+  return {id:parent,zone:edge?(ratio<.5?'before':'after'):'in',surface:row?'row':'tree'} as const;
  }
  function siblings(parent:string|null){
   return sections.filter(f=>f.parent_id===parent).sort((a,b)=>materialRank(folderOrders,parent,a.id)-materialRank(folderOrders,parent,b.id)||a.position-b.position);
@@ -369,8 +373,9 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  async function moveInto(source:string,target:NonNullable<typeof treeDrop>){
   const id=source.replace(/^section:/,'');
   const parent=target.zone==='in'?(target.id==='root'?null:target.id):sections.find(f=>f.id===target.id)?.parent_id??null;
-  const section=sections.find(f=>f.id===id);
-  const moved=(section?section.parent_id:drafts.find(d=>d.id===id)?.section_id)!==parent;
+  const section=sections.find(f=>f.id===id),material=drafts.find(d=>d.id===id);
+  if(!section&&!material)return;
+  const moved=(section?section.parent_id:material?.section_id)!==parent;
   try{
    if(moved){
     if(section)await repo.moveFolder(id,parent);else await repo.moveMaterial(id,parent);
@@ -386,16 +391,29 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    if(moved)await load();
   }catch(e){setError((e as Error).message);}
  }
+ function trashHit(x:number,y:number){
+  const source=dragMaterial.current?.replace(/^section:/,'');
+  if(!source||!trashTarget||trashTarget.disabled||!trashTarget.contains(document.elementFromPoint(x,y)))return false;
+  return sections.some(f=>f.id===source)?!folderTrash.busy:drafts.some(d=>d.id===source)&&!trash.busy;
+ }
+ function clearDrag(){dragMaterial.current=null;setDropTarget(null);setTreeDrop(undefined);setTrashDrop(false);}
  dragCallbacks.current={
-  start:id=>{if(!searching||id.startsWith('section:'))dragMaterial.current=id;},
-  move:(x,y)=>{if(dragMaterial.current){setTreeDrop(treeTarget(x,y));setDropTarget(pointerTarget(x,y));}},
-  finish:(x,y)=>{
-   const parent=treeTarget(x,y),source=dragMaterial.current,target=pointerTarget(x,y);
-   if(parent&&source)void moveInto(source,parent);
-   else if(target)reorderMaterial(target.id,target.after);
-   dragMaterial.current=null;setDropTarget(null);setTreeDrop(undefined);
+  start:id=>{if(libraryTab==='recent'||!searching||id.startsWith('section:'))dragMaterial.current=id;},
+  move:(x,y)=>{
+   if(!dragMaterial.current)return;
+   const inTrash=trashHit(x,y),parent=inTrash?undefined:treeTarget(x,y);
+   setTrashDrop(inTrash);setTreeDrop(parent);setDropTarget(inTrash||parent?null:pointerTarget(x,y));
   },
-  cancel:()=>{dragMaterial.current=null;setDropTarget(null);setTreeDrop(undefined);}
+  finish:(x,y)=>{
+   const inTrash=trashHit(x,y),parent=inTrash?undefined:treeTarget(x,y),source=dragMaterial.current,target=pointerTarget(x,y);
+   if(inTrash&&source){
+    const id=source.replace(/^section:/,''),section=sections.find(f=>f.id===id);
+    if(section)void removeFolder(section);else void trash.move(id);
+   }else if(parent&&source)void moveInto(source,parent);
+   else if(target)reorderMaterial(target.id,target.after);
+   clearDrag();
+  },
+  cancel:clearDrag
  };
  useEffect(()=>bindMaterialPanelDrag({root:()=>container.current,start:id=>dragCallbacks.current.start(id),move:(x,y)=>dragCallbacks.current.move(x,y),finish:(x,y)=>dragCallbacks.current.finish(x,y),cancel:()=>dragCallbacks.current.cancel()}),[]);
  function keyboardReorder(id:string,down:boolean){
@@ -442,7 +460,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   </>;
  }
  function dropProps(id:string):React.HTMLAttributes<HTMLDivElement>&Record<`data-${string}`,string|undefined>{
-  return {'data-lesson-drop':id,'data-drop':treeDrop?.id===id?treeDrop.zone:undefined,
+  return {'data-lesson-drop':id,'data-drop':treeDrop?.surface==='tree'&&treeDrop.id===id?treeDrop.zone:undefined,
    'data-material-row':id==='root'?undefined:'section:'+id,'data-material-reorderable':id==='root'?undefined:'true'};
  }
  function branch(parent:string|null):React.ReactNode{
@@ -522,13 +540,13 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
     <button className="ml-view-toggle" aria-label={grid?t('materials.listView'):t('materials.cardView')} onClick={()=>setGrid(!grid)}>{grid?t('materials.listView'):t('materials.cardView')}</button>
     <button className="ul-reset" disabled={!searching&&!filterCount(filters)} onClick={closeSearch}>{t('materials.resetAll')}</button>
    </>} menu={current&&folderMenu(current)}/>
-  {error&&<p role="alert">{ui(error)}</p>}{folderTrash.notice}{linkNotice&&<p className="ml-link-notice" role="status">{linkNotice.message}</p>}<div className="ml-list-panel" aria-busy={libraryState==='loading'}>{!grid&&<div className="ml-list-head"><span>{t('materials.name')}</span><span>{t('materials.updated')}</span><span>{t('materials.status')}</span><span/></div>}<div className={'ml-items'+(grid?' ml-grid':'')}>{rows.map(r=><article key={r.id} className="ml-item" data-material-row={r.id} data-material-kind={r.folder?'folder':'material'} data-material-number={r.material?.library_number} data-material-reorderable={!searching?'true':undefined} data-material-drop={dropTarget?.id===r.id?(dropTarget.after?'after':'before'):undefined}><button className="ml-item-open" data-title={r.title} aria-keyshortcuts={!searching?'Alt+ArrowUp Alt+ArrowDown':undefined} onKeyDown={e=>{if(!searching&&e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();keyboardReorder(r.id,e.key==='ArrowDown');}}} onClick={()=>r.folder?go(r.id):openEditor(r.material!)}>{r.folder?<FolderIcon filled/>:<DocumentIcon/>}<span className="ml-material-details"><span className="ml-lesson-heading"><strong onMouseEnter={titleOnOverflow}>{r.title}</strong>{r.material?.body.cefr&&<span className="ml-level-badge" title={t('materials.cefrLevel')+': '+r.material.body.cefr}>{r.material.body.cefr}</span>}</span>{r.folder&&<small>{folderSummary(r.id)}</small>}{searching&&<small className="ml-search-path" title={folderPath(sections,r.folder?r.folder.parent_id:r.material!.section_id)}>{folderPath(sections,r.folder?r.folder.parent_id:r.material!.section_id)||t('navigation.materials')}</small>}{r.material&&<MaterialListTags plan={r.material.body} query={search} field={filters.field}/>}</span></button><time dateTime={r.updated}>{new Date(r.updated).toLocaleDateString(dateLocale(),{day:'numeric',month:'short',year:'numeric'})}</time><span>{!r.folder&&<b style={r.material?.body.readiness==='ready'?{color:'#267343',background:'#e7f4e9'}:undefined} className={'ml-status '+(r.material?.body.readiness==='ready'?'published':'draft')}>{t(r.material?.body.readiness==='ready'?'materials.readyStatus':'materials.draftStatus')}</b>}</span><div className="ml-menu-wrap"><button className="ml-dots" aria-label={t('materials.actionsFor')+' '+r.title} onClick={()=>setMenu(menu===r.id?null:r.id)}>···</button>{menu===r.id&&<div className="ml-menu">{r.folder&&<button onClick={()=>{setMenu(null);setAction({kind:'rename',id:r.id,title:r.title});}}>{t('materials.renameFolder')}</button>}<button onClick={()=>{setMenu(null);setAction({kind:r.folder?'move-folder':'move-material',id:r.id});}}>{t('common.move')}</button>{r.material&&<button type="button" onClick={()=>void copyLink(r.id)}>{t('materials.copyUrl')}</button>}{r.material&&<button type="button" className="ml-trash-danger" title={t('trash.move')} disabled={trash.busy} onClick={()=>{setMenu(null);trash.move(r.id);}}>{t('trash.move')}</button>}{r.folder&&<button className="ml-trash-danger" disabled={folderTrash.busy} onClick={()=>removeFolder(r.folder!)}>{t('trash.move')}</button>}</div>}</div></article>)}</div>{libraryState==='loading'&&!rows.length&&<div className="ml-loading-skeleton" role="status" aria-label={getLanguage()==='en'?'Loading materials':'Загрузка материалов'}>{[0,1,2,3,4].map(n=><div key={n} className="ml-skeleton-row" aria-hidden="true"><i/><span/><b/></div>)}</div>}{libraryState==='error'&&<div className="ml-empty" role="alert"><p>{getLanguage()==='en'?'Could not load materials. Check your connection or sign in again if your session has expired.':'Не удалось загрузить материалы. Проверьте соединение или войдите снова, если сессия истекла.'}</p><button onClick={()=>void load()}>{getLanguage()==='en'?'Retry loading materials':'Повторить загрузку материалов'}</button></div>}{libraryState==='ready'&&!rows.length&&<div className="ml-empty">{t(searching?'diagnostic.catalog.none':'materials.emptyFolder')}</div>}<div className="ml-list-footer">{libraryState==='ready'?countText(rows.length,'item'):''}</div></div>
+  {error&&<p role="alert">{ui(error)}</p>}{folderTrash.notice}{linkNotice&&<p className="ml-link-notice" role="status">{linkNotice.message}</p>}<div className="ml-list-panel" aria-busy={libraryState==='loading'}>{!grid&&<div className="ml-list-head"><span>{t('materials.name')}</span><span>{t('materials.updated')}</span><span>{t('materials.status')}</span><span/></div>}<div className={'ml-items'+(grid?' ml-grid':'')}>{rows.map(r=><article key={r.id} className="ml-item" data-material-row={r.id} data-material-kind={r.folder?'folder':'material'} data-material-number={r.material?.library_number} data-material-reorderable={!searching?'true':undefined} data-lesson-drop={r.folder&&!searching?r.id:undefined} data-drop={treeDrop?.surface==='row'&&treeDrop.id===r.id?treeDrop.zone:undefined} data-material-drop={dropTarget?.id===r.id?(dropTarget.after?'after':'before'):undefined}><button className="ml-item-open" data-title={r.title} aria-keyshortcuts={!searching?'Alt+ArrowUp Alt+ArrowDown':undefined} onKeyDown={e=>{if(!searching&&e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();keyboardReorder(r.id,e.key==='ArrowDown');}}} onClick={()=>r.folder?go(r.id):openEditor(r.material!)}>{r.folder?<FolderIcon filled/>:<DocumentIcon/>}<span className="ml-material-details"><span className="ml-lesson-heading"><strong onMouseEnter={titleOnOverflow}>{r.title}</strong>{r.material?.body.cefr&&<span className="ml-level-badge" title={t('materials.cefrLevel')+': '+r.material.body.cefr}>{r.material.body.cefr}</span>}</span>{r.folder&&<small>{folderSummary(r.id)}</small>}{searching&&<small className="ml-search-path" title={folderPath(sections,r.folder?r.folder.parent_id:r.material!.section_id)}>{folderPath(sections,r.folder?r.folder.parent_id:r.material!.section_id)||t('navigation.materials')}</small>}{r.material&&<MaterialListTags plan={r.material.body} query={search} field={filters.field}/>}</span></button><time dateTime={r.updated}>{new Date(r.updated).toLocaleDateString(dateLocale(),{day:'numeric',month:'short',year:'numeric'})}</time><span>{!r.folder&&<b style={r.material?.body.readiness==='ready'?{color:'#267343',background:'#e7f4e9'}:undefined} className={'ml-status '+(r.material?.body.readiness==='ready'?'published':'draft')}>{t(r.material?.body.readiness==='ready'?'materials.readyStatus':'materials.draftStatus')}</b>}</span><div className="ml-menu-wrap"><button className="ml-dots" aria-label={t('materials.actionsFor')+' '+r.title} onClick={()=>setMenu(menu===r.id?null:r.id)}>···</button>{menu===r.id&&<div className="ml-menu">{r.folder&&<button onClick={()=>{setMenu(null);setAction({kind:'rename',id:r.id,title:r.title});}}>{t('materials.renameFolder')}</button>}<button onClick={()=>{setMenu(null);setAction({kind:r.folder?'move-folder':'move-material',id:r.id});}}>{t('common.move')}</button>{r.material&&<button type="button" onClick={()=>void copyLink(r.id)}>{t('materials.copyUrl')}</button>}{r.material&&<button type="button" className="ml-trash-danger" title={t('trash.move')} disabled={trash.busy} onClick={()=>{setMenu(null);trash.move(r.id);}}>{t('trash.move')}</button>}{r.folder&&<button className="ml-trash-danger" disabled={folderTrash.busy} onClick={()=>removeFolder(r.folder!)}>{t('trash.move')}</button>}</div>}</div></article>)}</div>{libraryState==='loading'&&!rows.length&&<div className="ml-loading-skeleton" role="status" aria-label={getLanguage()==='en'?'Loading materials':'Загрузка материалов'}>{[0,1,2,3,4].map(n=><div key={n} className="ml-skeleton-row" aria-hidden="true"><i/><span/><b/></div>)}</div>}{libraryState==='error'&&<div className="ml-empty" role="alert"><p>{getLanguage()==='en'?'Could not load materials. Check your connection or sign in again if your session has expired.':'Не удалось загрузить материалы. Проверьте соединение или войдите снова, если сессия истекла.'}</p><button onClick={()=>void load()}>{getLanguage()==='en'?'Retry loading materials':'Повторить загрузку материалов'}</button></div>}{libraryState==='ready'&&!rows.length&&<div className="ml-empty">{t(searching?'diagnostic.catalog.none':'materials.emptyFolder')}</div>}<div className="ml-list-footer">{libraryState==='ready'?countText(rows.length,'item'):''}</div></div>
  </>;
  return <section ref={container} aria-busy={keepLibraryWhileOpening||undefined} inert={keepLibraryWhileOpening||undefined}
    data-material-opening={keepLibraryWhileOpening||undefined} className="ml-preview local-materials-preview ul-library" aria-label={t('materials.library')}>
   <LibraryContext.Provider value={{expanded,reveal,slot,trashTarget,toggle:id=>setExpanded(expanded.includes(id)?expanded.filter(x=>x!==id):[...expanded,id])}}>
    <div className="ul-layout" data-visible={tree} style={{'--tree-width':width+'px'} as React.CSSProperties}>
-    <LibraryTree footer={<TrashButton feedback={trash.feedback} dropTargetRef={setTrashTarget}/>} width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
+    <LibraryTree footer={<TrashButton feedback={trash.feedback} dropTargetRef={setTrashTarget} materialDrop={trashDrop}/>} width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
      <LibraryNode id="recent" title={t('materials.recent')} active={libraryTab==='recent'} select={()=>switchTo('recent')} icon={<ToolIcon kind="recent"/>}/>
      <LibraryNode id="lessons" title={lessons} active={libraryTab==='lessons'&&(!tree||!folder)} events={dropProps('root')} select={()=>switchTo('lessons')}>{branch(null)}</LibraryNode>
      <LibraryNode id="vocabulary" icon={<ToolIcon kind="vocabulary"/>} title={t('materials.vocabularySets')} active={libraryTab==='vocabulary'} select={()=>switchTo('vocabulary')}/>
@@ -543,7 +561,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
       {libraryTab==='lessons'?lessonPanel:libraryTab==='diagnostics'?<DiagnosticMaterials key={user} user={user} onBackToMaterials={()=>switchTo('lessons')}/>:
        libraryTab==='vocabulary'?<VocabularySets library editId={vocabularyTarget||undefined}/>:libraryTab==='fillers'?<FillersPanel library/>:<>
         <LibraryTools title={t('materials.recent')} search={recentQuery} onSearch={searchRecent} count={recent.length}/>
-        <div className="ml-recent">{recent.map(row=><div key={row.id}><button onClick={()=>openEditor(row)}><DocumentIcon/><strong onMouseEnter={titleOnOverflow}>{row.body.title}</strong><small>{sections.find(f=>f.id===row.section_id)?.title||lessons}</small></button>
+        <div className="ml-recent">{recent.map(row=><div key={row.id} data-material-row={row.id} data-material-reorderable="true"><button onClick={()=>openEditor(row)}><DocumentIcon/><strong onMouseEnter={titleOnOverflow}>{row.body.title}</strong><small>{sections.find(f=>f.id===row.section_id)?.title||lessons}</small></button>
          <ItemMenu><button className="ml-trash-danger" onClick={()=>trash.move(row.id)}>{t('trash.move')}</button></ItemMenu></div>)}</div>
        </>}
      </TrashFeedback.Provider>

@@ -155,7 +155,7 @@ export function TrashIcon(){return <svg aria-hidden="true" width="20" height="20
      <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>
     </svg>;}
 
-export function TrashButton({feedback,dropTargetRef}:{feedback:ReturnType<typeof useTrashFeedback>;dropTargetRef?:Ref<HTMLButtonElement>}){
+export function TrashButton({feedback,dropTargetRef,materialDrop}:{feedback:ReturnType<typeof useTrashFeedback>;dropTargetRef?:Ref<HTMLButtonElement>;materialDrop?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
  const [items,setItems]=useState<TrashItem[]|null>(null);
  const [busy,setBusy]=useState(false);
@@ -205,7 +205,7 @@ export function TrashButton({feedback,dropTargetRef}:{feedback:ReturnType<typeof
  }
  return <>
   <div className="ul-trash">
-   <button type="button" ref={dropTargetRef} className="ml-trash-icon" aria-label={t('trash.title')} aria-haspopup="dialog" disabled={busy}
+   <button type="button" ref={dropTargetRef} className="ml-trash-icon" data-material-trash-drop={materialDrop||undefined} aria-label={t('trash.title')} aria-haspopup="dialog" disabled={busy}
     onClick={()=>{setItems(null);setMessage('');ref.current?.showModal();feedback.setDialogOpen(true);void load();}}>
     <TrashIcon/><span>{t('trash.title')}</span>
    </button>
