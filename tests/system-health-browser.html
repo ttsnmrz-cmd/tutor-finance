@@ -292,7 +292,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(ppHealthSidebarProblems(onlyFreeOver,null,Date.now(),'Pro').length===0,'old Free overage raised Pro sidebar alarm');
   check(ppHealthOverview(onlyFreeOver,'Pro').querySelector('.pp-health-alerts').dataset.severity==='normal','old Free overage raised Pro overview alarm');
   check(ppHealthSidebarProblems(onlyFreeOver,null,Date.now(),'Free').some(p=>p.level==='critical'),'return to Free lost genuine quota alarm');
-  check(ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').some(p=>p.level==='unknown')&&!ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').some(p=>p.level!=='unknown'),'stale usage alarm not neutral');
+  check(ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').length===0,'stale quota alone raised a sidebar alarm');
   const currentPro={observations:{logs_ingest:{value:16000000000,quota:20000000000,measured_at:now,reset_at:reset}}};
   check(ppHealthSidebarProblems(currentPro,null,Date.now(),'Pro').some(p=>p.level==='critical')&&ppHealthOverview(currentPro,'Pro').querySelector('.pp-health-alerts').dataset.severity==='critical','fresh matching Pro 80% alarm lost');
   const proUnverified={observations:{logs_ingest:{...currentPro.observations.logs_ingest,quota:1000000000}}};
