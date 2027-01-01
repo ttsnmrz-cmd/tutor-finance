@@ -30,39 +30,44 @@ export function teacherReminder(lang, type, students) {
   return (type === '10m' ? '⏰ ' : '📅 ') + title + ' ' + when[lang] + (names ? '\n'+names : '');
 }
 
-export function debt(lang, name, amount, fee) {
+const moneyCurrency = value => ['BYN','RUB','USD','EUR','PLN'].includes(value) ? value : 'BYN';
+
+export function debt(lang, name, amount, fee, currency) {
+  const code = moneyCurrency(currency);
   return {
-    en:`🚩 Negative student balance\n${name}: ${amount} BYN owed.\nUpcoming lesson fee: ${fee} BYN.`,
-    ru:`🚩 Отрицательный баланс ученика\n${name}: задолженность ${amount} BYN.\nСтоимость предстоящего занятия: ${fee} BYN.`,
-    pl:`🚩 Ujemne saldo ucznia\n${name}: zaległość ${amount} BYN.\nKoszt najbliższych zajęć: ${fee} BYN.`
+    en:`🚩 Negative student balance\n${name}: ${amount} ${code} owed.\nUpcoming lesson fee: ${fee} ${code}.`,
+    ru:`🚩 Отрицательный баланс ученика\n${name}: задолженность ${amount} ${code}.\nСтоимость предстоящего занятия: ${fee} ${code}.`,
+    pl:`🚩 Ujemne saldo ucznia\n${name}: zaległość ${amount} ${code}.\nKoszt najbliższych zajęć: ${fee} ${code}.`
   }[lang];
 }
 
-export function balance(lang, name, amount, price, {type, remaining}) {
+export function balance(lang, name, amount, price, {type, remaining}, currency) {
+  const code = moneyCurrency(currency);
   const text = {
-    debt:{en:`🚩 Outstanding balance: ${amount} BYN.`,ru:`🚩 Задолженность: ${amount} BYN.`,pl:`🚩 Zaległość: ${amount} BYN.`},
-    empty:{en:'⚠️ No funds left for lessons. Balance: 0 BYN.',ru:'⚠️ Средства на занятия закончились. Баланс: 0 BYN.',pl:'⚠️ Brak środków na zajęcia. Saldo: 0 BYN.'},
-    less_than_one:{en:`⚠️ Balance: ${amount} BYN. One lesson costs ${price} BYN.`,ru:`⚠️ Осталось ${amount} BYN. Одно занятие стоит ${price} BYN.`,pl:`⚠️ Saldo: ${amount} BYN. Koszt jednych zajęć: ${price} BYN.`},
-    low:{en:`🔔 Balance: ${amount} BYN. Lessons covered: ${remaining}.`,ru:`🔔 Остаток: ${amount} BYN. Оплаченных занятий: ${remaining}.`,pl:`🔔 Saldo: ${amount} BYN. Liczba opłaconych zajęć: ${remaining}.`}
+    debt:{en:`🚩 Outstanding balance: ${amount} ${code}.`,ru:`🚩 Задолженность: ${amount} ${code}.`,pl:`🚩 Zaległość: ${amount} ${code}.`},
+    empty:{en:`⚠️ No funds left for lessons. Balance: 0 ${code}.`,ru:`⚠️ Средства на занятия закончились. Баланс: 0 ${code}.`,pl:`⚠️ Brak środków na zajęcia. Saldo: 0 ${code}.`},
+    less_than_one:{en:`⚠️ Balance: ${amount} ${code}. One lesson costs ${price} ${code}.`,ru:`⚠️ Осталось ${amount} ${code}. Одно занятие стоит ${price} ${code}.`,pl:`⚠️ Saldo: ${amount} ${code}. Koszt jednych zajęć: ${price} ${code}.`},
+    low:{en:`🔔 Balance: ${amount} ${code}. Lessons covered: ${remaining}.`,ru:`🔔 Остаток: ${amount} ${code}. Оплаченных занятий: ${remaining}.`,pl:`🔔 Saldo: ${amount} ${code}. Liczba opłaconych zajęć: ${remaining}.`}
   };
   return [name,text[type][lang]].filter(Boolean).join('\n');
 }
 
-export function payment(lang, teacher, {name,amount,total,count,rest}) {
+export function payment(lang, teacher, {name,amount,total,count,rest,currency}) {
+  const code = moneyCurrency(currency);
   const intro = teacher ? {
-    en:`💰 ${name} topped up their balance by ${amount} BYN.\nNew balance: ${total} BYN.`,
-    ru:`💰 ${name} пополнил(а) баланс на ${amount} BYN.\nНовый баланс: ${total} BYN.`,
-    pl:`💰 ${name} — doładowanie konta o ${amount} BYN.\nNowe saldo: ${total} BYN.`
+    en:`💰 ${name} topped up their balance by ${amount} ${code}.\nNew balance: ${total} ${code}.`,
+    ru:`💰 ${name} пополнил(а) баланс на ${amount} ${code}.\nНовый баланс: ${total} ${code}.`,
+    pl:`💰 ${name} — doładowanie konta o ${amount} ${code}.\nNowe saldo: ${total} ${code}.`
   } : {
-    en:`💚 Thank you for topping up your balance!\n\nWe received your payment of ${amount} BYN.`,
-    ru:`💚 Спасибо за пополнение баланса!\n\nНа ваш счёт поступило ${amount} BYN.`,
-    pl:`💚 Dziękujemy za doładowanie konta!\n\nKwota wpłaty: ${amount} BYN.`
+    en:`💚 Thank you for topping up your balance!\n\nWe received your payment of ${amount} ${code}.`,
+    ru:`💚 Спасибо за пополнение баланса!\n\nНа ваш счёт поступило ${amount} ${code}.`,
+    pl:`💚 Dziękujemy za doładowanie konta!\n\nKwota wpłaty: ${amount} ${code}.`
   };
   const coverage = {en:'Lessons covered',ru:'Оплаченных занятий',pl:'Liczba opłaconych zajęć'};
   const remaining = {en:'Remaining balance',ru:'Остаток',pl:'Pozostałe środki'};
   const goodbye = {en:'See you in class!',ru:'До встречи на занятии!',pl:'Do zobaczenia na zajęciach!'};
   return intro[lang] + '\n' + coverage[lang] + ': ' + count + '.' +
-    (rest ? '\n' + remaining[lang] + ': ' + rest + ' BYN.' : '') +
+    (rest ? '\n' + remaining[lang] + ': ' + rest + ' ' + code + '.' : '') +
     (teacher ? '' : '\n\n' + goodbye[lang] + ' 😊');
 }
 

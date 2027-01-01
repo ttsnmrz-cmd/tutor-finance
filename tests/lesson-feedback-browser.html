@@ -9,7 +9,7 @@ const homeworkText=(en,ru)=>document.documentElement.lang==='ru'?ru:en;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const students=[{id:'student',name:'Synthetic'}],lessons=[{id:1,student_id:'student',date:'2026-12-01',time:'12:00',status:'conducted'},{id:2,student_id:'student',date:'2026-12-02',time:'12:00',status:'conducted'}];
 const studentStats=()=>({ls:lessons}),historyDateLabel=v=>v,historyMaterialTitle=v=>String(v||'');
-const lessonTitle=l=>l.group_id?'Synthetic group':'Synthetic',lessonPriceTotal=()=>20,money=v=>String(v),getTeacherTimezone=()=> 'UTC',lessonDateTimeInTimezone=l=>l,dateAtLocalNoon=d=>new Date(d+'T12:00:00'),statusLabels={conducted:'Conducted'},statusClass={conducted:'green'},studentsForLesson=l=>l.group_id?students:[];
+const lessonTitle=l=>l.group_id?'Synthetic group':'Synthetic',lessonPriceTotal=()=>20,money=v=>String(v),lessonMoney=l=>money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l)),getTeacherTimezone=()=> 'UTC',lessonDateTimeInTimezone=l=>l,dateAtLocalNoon=d=>new Date(d+'T12:00:00'),statusLabels={conducted:'Conducted'},statusClass={conducted:'green'},studentsForLesson=l=>l.group_id?students:[];
 const renderSharedLessonNotes=(target,data)=>{const strong=document.createElement('strong');strong.textContent=data.plain;target.append(strong);};
 let returnedToCalendar=0;
 function switchTab(tab){if(tab==='calendar')returnedToCalendar++;}

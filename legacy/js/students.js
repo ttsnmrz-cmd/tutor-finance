@@ -13,8 +13,9 @@ function studentLessonHistoryAmount(l,s){
   const en=window.getLanguage?.()==='en';
   const label=charge.has(l.status)&&(!l.group_id||member&&member.charged!==false)?(window.ppSharedMessage?.('students.amountCharged')??(en?'Amount charged':'Списано')):(window.ppSharedMessage?.('students.notCharged')??(en?'Not charged':'Не списано'));
   const planned=['pending','scheduled'].includes(l.status);
-  const title=label+(planned?' · '+((window.ppSharedMessage?.('students.plannedPrice')??(en?'Planned lesson price:':'Плановая стоимость занятия:'))+' ')+money(price):'');
-  return '<strong title="'+esc(title)+'" aria-label="'+esc(label+': '+money(amount))+'">'+esc(money(amount))+'</strong>';
+  const currency=member?.currency??l.currency??s.currency;
+  const title=label+(planned?' · '+((window.ppSharedMessage?.('students.plannedPrice')??(en?'Planned lesson price:':'Плановая стоимость занятия:'))+' ')+money(price,currency):'');
+  return '<strong title="'+esc(title)+'" aria-label="'+esc(label+': '+money(amount,currency))+'">'+esc(money(amount,currency))+'</strong>';
 }
 
 function countConductedStudentLessons(ls,now=Date.now()){
@@ -193,7 +194,7 @@ function studentRow(s){
     <button type="button" aria-pressed="${selected}" onclick="toggleStudentDetail('${esc(id)}')" class="native-student-row-action flex cursor-pointer">
       <span class="native-student-row-name font-semibold" title="${esc(s.name)}">${esc(s.name)}</span>
       ${isArchived?`<span class="native-student-row-archive">${esc(archiveLabel)}</span>`:''}
-      <span class="native-student-row-balance rounded-xl font-bold ${balanceClass(st.bal)}">${money(st.bal)}</span>
+      <span class="native-student-row-balance rounded-xl font-bold ${balanceClass(st.bal)}">${money(st.bal,s.currency)}</span>
     </button>
   </div>`;
 }
@@ -481,15 +482,15 @@ function studentDetail(s){
   return '<div class="space-y-2 text-sm mb-4">'+
 
     '<div><span class="text-slate-400">Внесено</span><br><b>'+
-    money(st.income)+
+    money(st.income,s.currency)+
     '</b></div>'+
 
     '<div><span class="text-slate-400">Списано</span><br><b>'+
-    money(st.expenses)+
+    money(st.expenses,s.currency)+
     '</b></div>'+
 
     '<div><span class="text-slate-400">Баланс</span><br><b>'+
-    money(st.bal)+
+    money(st.bal,s.currency)+
     '</b></div>'+
 
     '</div>'+
@@ -501,7 +502,7 @@ function studentDetail(s){
     '</b></div>'+
 
     '<div><span class="text-slate-400">Стоимость за занятие</span><br><b>'+
-    money(s.price||0)+
+    money(s.price||0,s.currency)+
     '</b></div>'+
 
     '</div>'+
@@ -529,7 +530,7 @@ function studentDetail(s){
         '</span>'+
 
         '<b class="text-emerald-600">+'+
-        money(p.amount)+
+        money(p.amount,p.currency??s.currency)+
         '</b>'+
 
         '</div>'
@@ -581,7 +582,7 @@ function nativeStudentLessonRows(s,limit=Infinity,applyFilters=true){
 }
 function nativeStudentPaymentRows(s,limit=Infinity){
   const items=payments.filter(p=>String(p.student_id||'')===String(s.id)).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  return items.slice(0,limit).map(p=>'<div class="native-history-row"><span>'+esc(p.date)+'</span><span></span><span></span><strong class="text-emerald-600">+'+money(p.amount)+'</strong></div>').join('')||'<p class="native-history-empty"><span data-student-message="students.noPayments">Платежей нет</span></p>';
+  return items.slice(0,limit).map(p=>'<div class="native-history-row"><span>'+esc(p.date)+'</span><span></span><span></span><strong class="text-emerald-600">+'+money(p.amount,p.currency??s.currency)+'</strong></div>').join('')||'<p class="native-history-empty"><span data-student-message="students.noPayments">Платежей нет</span></p>';
 }
 let nativeDiagnosticProgressCleanup=null;
 function renderNativeStudentDetail({lessonFilterFocus=null}={}){
@@ -605,7 +606,7 @@ function renderNativeStudentDetail({lessonFilterFocus=null}={}){
     '<button type="button" class="native-quick-report" data-quick-report>'+
     '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg>'+
     '<span data-student-message="students.lastLessonReport">Last lesson report</span> <time>'+esc(lastLesson.date)+'</time></button>':'';
-  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p><p class="native-student-balance '+balanceClass(st.bal)+'"><span class="student-sr" data-student-message="students.balance">Balance</span> <strong>'+money(st.bal)+'</strong></p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
+  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p><p class="native-student-balance '+balanceClass(st.bal)+'"><span class="student-sr" data-student-message="students.balance">Balance</span> <strong>'+money(st.bal,s.currency)+'</strong></p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
   const nav='<div class="native-detail-tabs">'+tabs.map(([key,label,messageId])=>'<button type="button" class="'+(nativeStudentDetailTab===key?'is-active':'')+'" onclick="switchNativeStudentTab(\''+key+'\',this)">'+ '<span data-student-message="'+messageId+'">'+label+'</span></button>').join('')+'</div>';
   let content='';
   if(nativeStudentDetailTab==='lessons'){
@@ -626,9 +627,9 @@ function renderNativeStudentDetail({lessonFilterFocus=null}={}){
   }else if(nativeStudentDetailTab==='notes'){
     content='<div id="native-live-notes"></div>';
   }else{
-    content='<div class="native-student-stats native-payment-stats"><div><span data-student-message="students.received">Payments received</span><strong>'+money(st.income)+'</strong></div><div><span data-student-message="students.amountCharged">Amount charged</span><strong>'+money(st.expenses)+'</strong></div></div>'+
+    content='<div class="native-student-stats native-payment-stats"><div><span data-student-message="students.received">Payments received</span><strong>'+money(st.income,s.currency)+'</strong></div><div><span data-student-message="students.amountCharged">Amount charged</span><strong>'+money(st.expenses,s.currency)+'</strong></div></div>'+
       '<form class="native-inline-payment" id="inline-payment-form"><input type="hidden" id="inline-payment-id" value="'+id+'">'+
-      '<label><span data-student-message="students.paymentAmount">Amount</span><input id="inline-payment-amount" class="soft-input" type="number" step="0.01" inputmode="decimal" required></label>'+
+      '<label><span><span data-student-message="students.paymentAmount" style="display:inline">Amount</span> <span style="display:inline">('+esc(currencyCode(s.currency))+')</span></span><input id="inline-payment-amount" class="soft-input" type="number" step="0.01" inputmode="decimal" required></label>'+
       '<label><span data-student-message="students.paymentDate">Date</span><input id="inline-payment-date" class="soft-input" type="date" value="'+esc(localISO(new Date()))+'" required></label>'+
       '<button type="submit" class="native-add-button" id="inline-payment-submit"><span data-student-message="students.addPayment">Add payment</span></button></form>'+
       '<div class="native-history-scroll native-divided-list">'+nativeStudentPaymentRows(s)+'</div>';
@@ -751,6 +752,33 @@ function studentNativeLanguageField(id,value=''){
  if(value&&![...select.options].some(o=>o.value===value))select.add(new Option(value.toUpperCase(),value));
  select.value=value||'';label.append(select);return label;
 }
+function studentHasFinancialRecords(s){
+  const id=String(s.id);
+  return lessons.some(l=>String(l.student_id||'')===id)||lessonMembers.some(m=>String(m.student_id)===id)||payments.some(p=>String(p.student_id||'')===id);
+}
+function studentCurrencyOptions(selected){
+  return Object.keys(CURRENCY_SYMBOLS).map(code=>'<option value="'+code+'"'+(code===selected?' selected':'')+'>'+code+'</option>').join('');
+}
+function studentCurrencyPriceFields(priceId,currencyId,price,selected){
+  return '<div class="grid gap-3 items-end" style="grid-template-columns:minmax(0,1fr) minmax(88px,0.5fr)">'+
+    '<label class="text-sm font-semibold"><span data-student-message="students.lessonPrice">'+esc(window.ppSharedMessage?.('students.lessonPrice')??'Lesson price')+'</span><input id="'+priceId+'" type="number" min="0" step="0.01" value="'+esc(price)+'" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required></label>'+
+    '<label class="text-sm font-semibold"><span data-student-message="students.currency">'+esc(window.ppSharedMessage?.('students.currency')??'Currency')+'</span><select id="'+currencyId+'" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required>'+studentCurrencyOptions(selected)+'</select></label></div>';
+}
+function setStudentCurrencyControls(s){
+ const price=document.getElementById('student-edit-price');
+ const old=document.getElementById('student-edit-price-fields');
+ const node=document.createElement('div');node.id='student-edit-price-fields';
+ node.innerHTML=studentCurrencyPriceFields('student-edit-price','student-edit-currency',s.price??40,currencyCode(s.currency));
+ (old||price.closest('label')).replaceWith(node);
+ const select=node.querySelector('select');
+ if(studentHasFinancialRecords(s)){
+   select.disabled=true;
+   const note=document.createElement('p');note.className='text-xs text-slate-500 mt-1';
+   note.textContent=window.ppSharedMessage?.('students.currencyLocked')??'Currency is fixed once lessons or payments exist.';
+   node.append(note);
+ }else select.addEventListener('change',()=>{node.querySelector('input').value='';node.querySelector('input').focus();});
+ return node;
+}
 async function openStudentEdit(id,tab='general'){
   const s=students.find(
     x=>String(x.id)===String(id)
@@ -772,7 +800,7 @@ async function openStudentEdit(id,tab='general'){
     studentNativeLanguageField('student-edit-notification-language',s.notification_language)
   );
   if(tab==='telegram')document.getElementById('student-settings-telegram').prepend(languages.lastElementChild);
-  document.getElementById('student-edit-price').closest('label').after(languages);
+  setStudentCurrencyControls(s).after(languages);
   document.getElementById('student-edit-meet').value=s.google_meet_url||'';
   document.getElementById('student-edit-telegram').value=s.telegram||'';
   document.getElementById('student-edit-price').value=
@@ -843,13 +871,18 @@ async function saveStudent(){
 
     const google_meet_url=document.getElementById('student-edit-meet').value.trim()||null;
     if(google_meet_url&&!/^https:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+(?:\?[^\s#]*)?$/.test(google_meet_url)){switchStudentSettingsTab('general');alert(document.documentElement.lang==='en'?'Enter a valid Google Meet link.':'Введите корректную ссылку Google Meet.');return;}
+    const currencySelect=document.getElementById('student-edit-currency');
+    const currency=currencySelect&&!currencySelect.disabled&&currencySelect.value!==currencyCode(s.currency)?currencySelect.value:s.currency;
+    if(document.getElementById('student-edit-price').value.trim()===''||!Number.isFinite(price)||price<0||currency!=null&&!isCurrencyCode(currency)){
+      document.getElementById('student-edit-price').reportValidity();return;
+    }
     const oldPrice=Number(s.price??40);
     const priceChanged=Number.isFinite(price)&&price!==oldPrice;
     let updateFuturePrices=false;
     if(priceChanged){
       const choice=await ppAskDialog(
         homeworkText('Lesson price changed','Изменение стоимости занятия'),
-        homeworkText('Lesson price: ','Стоимость занятия: ')+oldPrice+' → '+price+'.\n\n'+homeworkText('Where should the new price apply?','К каким занятиям применить новую стоимость?'),
+        homeworkText('Lesson price: ','Стоимость занятия: ')+money(oldPrice,s.currency)+' → '+money(price,currency)+'.\n\n'+homeworkText('Where should the new price apply?','К каким занятиям применить новую стоимость?'),
         [{value:'cancel',label:homeworkText('Cancel','Отмена')},{value:'new',label:homeworkText('New lessons only','Только новые занятия')},{value:'future',label:homeworkText('Include scheduled lessons','Включая запланированные'),primary:true}]
       );
       if(choice!=='new'&&choice!=='future')return;
@@ -882,6 +915,7 @@ async function saveStudent(){
         body:JSON.stringify({
           name,
           price,
+          ...(currency!==s.currency?{currency}:{}),
           telegram,
           google_meet_url,
           notification_language:document.getElementById('student-edit-notification-language').value||null,
@@ -1092,11 +1126,6 @@ function renderGroups(){
         String(s.group_id)===String(g.id)
       );
 
-      const total=members.reduce(
-        (a,s)=>a+Number(s.price??0),
-        0
-      );
-
       const memberHtml=members.length
         ?members.map(s=>{
           const st=studentStats(s);
@@ -1105,9 +1134,9 @@ function renderGroups(){
             '<span class="font-medium">'+
             esc(s.name)+
             ' <span class="text-xs text-slate-500">'+
-            money(s.price??40)+
+            money(s.price??40,s.currency)+
             ' ('+
-            money(st.bal)+
+            money(st.bal,s.currency)+
             ')</span></span>'+
             '<button onclick="removeFromGroup(\''+
             esc(g.id)+'\',\''+
@@ -1141,7 +1170,7 @@ function renderGroups(){
         '<div class="pp-group-card-summary">'+
         '<span class="text-sm font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">'+
         '<span class="block text-[10px] font-medium text-emerald-600 leading-tight">Ожидаемый платёж за занятие</span>'+
-        '<span>'+money(total)+'</span>'+
+        '<span>'+moneyTotals(members.map(s=>({amount:s.price,currency:s.currency})))+'</span>'+
         '</span>'+
         '</div>'+
         '<div id="group-'+
@@ -1303,8 +1332,9 @@ function showAddForm(type){
   const c=document.getElementById('add-form');
 
   if(type==='student'){
-    c.innerHTML=`<div class="space-y-3">
+    c.innerHTML=`<div class="grid gap-3">
       <input id="add-student-name" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Имя">
+      ${studentCurrencyPriceFields('add-student-price','add-student-currency',40,appCurrency)}
 
       <input id="add-student-email" type="email" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Email (необязательно)">
 
@@ -1323,7 +1353,10 @@ function showAddForm(type){
         Добавить
       </button>
     </div>`;
-    c.querySelector('button[onclick="addStudent()"]').before(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'),studentNativeLanguageField('add-student-notification-language'));
+    document.getElementById('add-student-currency').addEventListener('change',()=>{const price=document.getElementById('add-student-price');price.value='';price.focus();});
+    const languages=document.createElement('div');languages.className='grid gap-3 items-end';languages.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+    languages.append(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'));
+    c.querySelector('button[onclick="addStudent()"]').before(languages,studentNativeLanguageField('add-student-notification-language'));
   }
 
   if(type==='group'){
@@ -1340,9 +1373,9 @@ function showAddForm(type){
     fillStudentSelects();
 
     c.innerHTML=`<div class="space-y-3">
-      <select id="add-payment-student" required aria-label="Выберите ученика" onchange="paymentBusy('add',false)" class="soft-input w-full rounded-xl px-3 py-2"></select>
+      <select id="add-payment-student" required aria-label="Выберите ученика" onchange="paymentBusy('add',false);updatePaymentCurrency('add',this.value.replace(/^student:/,''))" class="soft-input w-full rounded-xl px-3 py-2"></select>
 
-      <input id="add-payment-amount" type="number" step="0.01" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Сумма">
+      <label class="text-sm font-semibold"><span data-student-message="students.paymentAmount">${esc(window.ppSharedMessage?.('students.paymentAmount')??'Amount')}</span><span id="add-payment-currency"></span><input id="add-payment-amount" type="number" step="0.01" class="soft-input mt-1 w-full rounded-xl px-3 py-2"></label>
 
       <input id="add-payment-date" type="date" value="${localISO(new Date())}" class="soft-input w-full rounded-xl px-3 py-2">
 
@@ -1379,6 +1412,10 @@ async function addStudent(){
       );
     }
 
+    const priceField=document.getElementById('add-student-price');
+    const currency=document.getElementById('add-student-currency')?.value;
+    const price=Number(priceField?.value);
+    if(!priceField||priceField.value.trim()===''||!Number.isFinite(price)||price<0||!isCurrencyCode(currency)){priceField?.reportValidity();return;}
     const notificationLanguage=document.getElementById('add-student-notification-language');
     if(!['ru','en','pl'].includes(notificationLanguage.value)){
       notificationLanguage.focus();
@@ -1423,7 +1460,8 @@ async function addStudent(){
         body:JSON.stringify({
           id:studentId,
           name,
-          price:40,
+          price,
+          currency,
           group_id:gid||null,
           archived:false,
           notification_language:notificationLanguage.value,
@@ -1642,6 +1680,7 @@ function openStudentPayment(id){
     'student-payment-date'
   ).value=localISO(new Date());
 
+  updatePaymentCurrency('student',s.id);
   paymentBusy('student',false);
   showModal('student-payment-modal');
 

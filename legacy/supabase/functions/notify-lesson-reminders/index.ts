@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
       if (!ids.length) continue;
       const { data: students, error: studentsError } = await db
         .from("students")
-        .select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,google_meet_url")
+        .select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,currency,google_meet_url")
         .in("id", ids)
         .eq("teacher_id", lesson.teacher_id)
         .eq("archived", false);
@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
       } else {
         const { data, error } = await db
           .from("students")
-          .select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,google_meet_url")
+          .select("id,name,notification_language,learning_language,telegram_chat_id,telegram_notify_1h,telegram_notify_10m,timezone,archived,price,currency,google_meet_url")
           .eq("id", lesson.student_id)
           .eq("teacher_id", lesson.teacher_id)
           .eq("archived", false);
@@ -210,9 +210,11 @@ Deno.serve(async (req) => {
         if (claimError?.code === "23505") continue;
         if (claimError || !claim) { errors.push(`debt-dedupe:${lesson.id}:${student.id}`); continue; }
 
+        const member = (membershipsResult.data || []).find((m: any) => String(m.lesson_id) === String(lesson.id));
+        const lessonPrice = lesson.group_id ? Number(member?.price ?? student.price ?? 0) : Number(lesson.price ?? student.price ?? 0);
         const money = (value: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value);
         const debtText = notices.debt(await languageFor(lesson.teacher_id), student.name,
-          money(Math.abs(balance)), money(Number(lesson.price ?? student.price ?? 0)));
+          money(Math.abs(balance)), money(lessonPrice), student.currency);
         if (!deliveryEnabled) {
           dryRun++;
           await db.from("telegram_teacher_lesson_debt_reminders").delete().eq("id", claim.id);

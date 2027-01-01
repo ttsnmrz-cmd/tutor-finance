@@ -276,7 +276,7 @@ const CURRENCY_STORAGE_KEY='profiprofit-currency';
 const CURRENCY_SYMBOLS={BYN:'BYN',RUB:'₽',USD:'$',EUR:'€',PLN:'zł'};
 let appCurrency='BYN';
 function initCurrency(){
-  try{const saved=localStorage.getItem(CURRENCY_STORAGE_KEY);if(CURRENCY_SYMBOLS[saved])appCurrency=saved;}catch(e){}
+  try{const saved=localStorage.getItem(CURRENCY_STORAGE_KEY);if(isCurrencyCode(saved))appCurrency=saved;}catch(e){}
   const select=document.getElementById('currency-select');
   if(select)select.value=appCurrency;
   updateCurrencyLabel();
@@ -458,7 +458,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(select)select.value=getTeacherTimezone();
 });
 function setCurrency(currency){
-  if(!CURRENCY_SYMBOLS[currency])return;
+  if(!isCurrencyCode(currency))return;
   appCurrency=currency;
   try{localStorage.setItem(CURRENCY_STORAGE_KEY,currency)}catch(e){}
   const select=document.getElementById('currency-select');
@@ -471,12 +471,49 @@ function setCurrency(currency){
 }
 function updateCurrencyLabel(){
   const label=document.getElementById('currency-label');
-  if(label)label.textContent=(typeof getLanguage==='function'&&getLanguage()==='en'?'Currency':'Валюта');
+  if(label)label.textContent=window.ppSharedMessage?.('settings.currency')??(typeof getLanguage==='function'&&getLanguage()==='en'?'Default currency':'Валюта по умолчанию');
 }
-function money(n){
-  return Number(n||0).toLocaleString((typeof getLanguage==='function'&&getLanguage()==='en'?'en-US':'ru-RU'),{
+// A currency belongs to the student and to new monetary snapshots. NULL is
+// the historical browser-selected denomination; do not relabel old records.
+function isCurrencyCode(value){return typeof value==='string'&&Object.hasOwn(CURRENCY_SYMBOLS,value);}
+function currencyCode(value){return isCurrencyCode(value)?value:appCurrency;}
+function studentById(id){return students.find(s=>id!=null&&String(s.id)===String(id));}
+function money(n,currency){
+  const language=typeof getLanguage==='function'?getLanguage():'ru';
+  return Number(n||0).toLocaleString(language==='en'?'en-US':language==='pl'?'pl-PL':'ru-RU',{
     maximumFractionDigits:2
-  })+' '+CURRENCY_SYMBOLS[appCurrency];
+  })+' '+CURRENCY_SYMBOLS[currencyCode(currency)];
+}
+function moneyTotals(parts){
+  const totals=new Map();
+  for(const part of parts){
+    const currency=currencyCode(part.currency);
+    totals.set(currency,(totals.get(currency)||0)+Number(part.amount||0));
+  }
+  if(!totals.size)return money(0);
+  return [...totals].sort(([a],[b])=>a===appCurrency?-1:b===appCurrency?1:a.localeCompare(b))
+    .map(([currency,amount])=>money(amount,currency)).join(' · ');
+}
+function lessonCurrencyParts(l,free=false){
+  if(!l.group_id)return [{amount:free?0:Number(l.price||0),currency:l.currency??studentById(l.student_id)?.currency}];
+  const members=lessonMembersFor(l);
+  if(members.length)return members.map(m=>({amount:free||m.charged===false?0:Number(m.price??studentById(m.student_id)?.price??0),currency:m.currency??studentById(m.student_id)?.currency,name:studentById(m.student_id)?.name}));
+  return students.filter(s=>!s.archived&&String(s.group_id)===String(l.group_id))
+    .map(s=>({amount:free?0:Number(s.price??0),currency:s.currency,name:s.name}));
+}
+function lessonMoney(l){return moneyTotals(lessonCurrencyParts(l,['cancelled_free','rescheduled'].includes(l.status)));}
+// A scalar group price is retained only for old, single-denomination consumers.
+function groupLegacyPrice(parts){
+  const currencies=new Set(parts.map(p=>p.currency??null));
+  return currencies.size<=1?parts.reduce((sum,p)=>sum+Number(p.amount||0),0):0;
+}
+function paymentCurrency(p){return p.currency??studentById(p.student_id)?.currency;}
+function updatePaymentCurrency(kind,studentId){
+  const input=document.getElementById(kind+'-payment-amount');
+  const label=document.getElementById(kind+'-payment-currency');
+  const currency=studentId?currencyCode(studentById(studentId)?.currency):'';
+  if(label)label.textContent=currency?' ('+currency+')':'';
+  if(input){if(input.dataset.currency&&input.dataset.currency!==currency)input.value='';input.dataset.currency=currency;input.placeholder=currency||'';}
 }
 
 function togglePasswordVisibility(inputId,button){
@@ -611,11 +648,11 @@ function lessonPriceTotal(l){
 }
 async function loadData(){
   [students,lessons,payments,groups,lessonMembers]=await Promise.all([
-    db('/students?select=id,name,price,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance,google_meet_url,timezone,notification_language,native_language,learning_language,english_variant'),
-    db('/lessons?select=id,student,student_id,series_id,date,time,timezone,price,status,duration,group_id,comment'),
-    db('/payments?select=id,student,student_id,amount,date'),
+    db('/students?select=id,name,price,currency,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance,google_meet_url,timezone,notification_language,native_language,learning_language,english_variant'),
+    db('/lessons?select=id,student,student_id,series_id,date,time,timezone,price,currency,status,duration,group_id,comment'),
+    db('/payments?select=id,student,student_id,amount,currency,date'),
     db('/groups?select=id,name'),
-    db('/lesson_members?select=id,lesson_id,student_id,price,charged,attendance_status')
+    db('/lesson_members?select=id,lesson_id,student_id,price,currency,charged,attendance_status')
   ]);
 
   students=students||[];
@@ -979,11 +1016,11 @@ function renderDashboard(){
   const now=new Date(), today=localISO(now), month=today.slice(0,7);
   const active=students.filter(s=>!s.archived);
   const monthLessons=lessons.filter(l=>String(l.date||'').startsWith(month));
-  const earnedMonth=monthLessons.reduce((sum,l)=>sum+dashboardLessonCharge(l),0);
-  const earnedAll=lessons.reduce((sum,l)=>sum+dashboardLessonCharge(l),0);
-  const receivedMonth=payments.filter(p=>String(p.date||'').startsWith(month)).reduce((sum,p)=>sum+Number(p.amount||0),0);
+  const earnedMonth=moneyTotals(monthLessons.filter(l=>charge.has(l.status)).flatMap(l=>lessonCurrencyParts(l)));
+  const earnedAll=moneyTotals(lessons.filter(l=>charge.has(l.status)).flatMap(l=>lessonCurrencyParts(l)));
+  const receivedMonth=moneyTotals(payments.filter(p=>String(p.date||'').startsWith(month)).map(p=>({amount:p.amount,currency:paymentCurrency(p)})));
   const todayCount=lessons.filter(l=>l.date===today).length;
-  const low=active.map(student=>{const stats=dashboardStudentStats(student);const price=Number(student.price||0);const remaining=price>0?Math.floor((stats.bal+1e-9)/price):Infinity;return {student,stats,price,remaining,status:stats.bal<0?'debt':remaining<=1?'topup':remaining===2?'low':'ok'};}).filter(x=>x.status!=='ok').sort((a,b)=>a.stats.bal-b.stats.bal);
+  const low=active.map(student=>{const stats=dashboardStudentStats(student);const price=Number(student.price||0);const remaining=price>0?Math.floor((stats.bal+1e-9)/price):Infinity;return {student,stats,price,remaining,status:stats.bal<0?'debt':remaining<=1?'topup':remaining===2?'low':'ok'};}).filter(x=>x.status!=='ok').sort((a,b)=>currencyCode(a.student.currency)===currencyCode(b.student.currency)?a.stats.bal-b.stats.bal:a.remaining-b.remaining||String(a.student.name).localeCompare(String(b.student.name)));
   const en=typeof getLanguage==='function'&&getLanguage()==='en';
   let userName=String(
     window.currentTeacherName ||
@@ -1010,16 +1047,16 @@ function renderDashboard(){
   const dashboardDate=document.getElementById('dashboard-date');if(dashboardDate)dashboardDate.textContent=now.toLocaleDateString(en?'en-US':'ru-RU',{month:'long',year:'numeric'});
   const cards=[
     {label:(window.ppSharedMessage?.('dashboard.activeStudents')??(en?'Active students':'Активные ученики')),value:active.length,icon:'♙',action:"switchTab('students')"},
-    {label:(window.ppSharedMessage?.('dashboard.accruedMonth')??(en?'Accrued this month':'Начислено за месяц')),value:money(earnedMonth),icon:'₿'},
-    {label:(window.ppSharedMessage?.('dashboard.earnedAll')??(en?'Earned all time':'Заработано за всё время')),value:money(earnedAll),icon:'↗'},
+    {label:(window.ppSharedMessage?.('dashboard.accruedMonth')??(en?'Accrued this month':'Начислено за месяц')),value:earnedMonth,icon:'₿'},
+    {label:(window.ppSharedMessage?.('dashboard.earnedAll')??(en?'Earned all time':'Заработано за всё время')),value:earnedAll,icon:'↗'},
     {label:(window.ppSharedMessage?.('dashboard.lessonsToday')??(en?'Lessons today':'Занятий сегодня')),value:todayCount,icon:'▦',action:'openTodayCalendar()'},
-    {label:(window.ppSharedMessage?.('dashboard.paymentsMonth')??(en?'Payments received this month':'Получено платежей за месяц')),value:money(receivedMonth),icon:'＋',action:"switchTab('students')"},
+    {label:(window.ppSharedMessage?.('dashboard.paymentsMonth')??(en?'Payments received this month':'Получено платежей за месяц')),value:receivedMonth,icon:'＋',action:"switchTab('students')"},
     {label:(window.ppSharedMessage?.('dashboard.lowBalances')??(en?'Low student balances':'Низкие балансы')),value:low.length,icon:'!',action:"switchTab('students')"}
   ];
   document.getElementById('dashboard-cards').innerHTML=cards.map(c=>'<button '+(c.action?'onclick="'+c.action+'"':'')+' class="app-card rounded-2xl p-4 md:p-5 text-left border min-w-0"><div class="flex items-center justify-between gap-2 mb-3"><span class="text-xs md:text-sm text-slate-500">'+c.label+'</span><span class="text-xl">'+c.icon+'</span></div><div class="text-xl md:text-2xl font-bold break-words">'+c.value+'</div></button>').join('');
   document.getElementById('dashboard-summary') && (document.getElementById('dashboard-summary').innerHTML='<div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.lessonsMonth')??(en?'Lessons this month':'Занятий в этом месяце')))+'</span><strong>'+monthLessons.length+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.lessonsToday')??(en?'Lessons today':'Занятий сегодня')))+'</span><strong>'+todayCount+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.activeStudentsCount')??(en?'Active students':'Активных учеников')))+'</span><strong>'+active.length+'</strong></div>');
   const lowContainer=document.getElementById('dashboard-low-balances');
-  if(lowContainer)lowContainer.innerHTML=low.length?low.slice(0,5).map(x=>{const label=x.status==='debt'?((window.ppSharedMessage?.('dashboard.debt')??(en?'Debt':'Задолженность'))):x.status==='topup'?((window.ppSharedMessage?.('dashboard.topup')??(en?'Top up needed':'Нужно пополнить'))):((window.ppSharedMessage?.('dashboard.lowBalance')??(en?'Low balance':'Низкий баланс')));const color=x.status==='debt'?'text-red-700':x.status==='topup'?'text-orange-600':'text-amber-600';const count=x.status==='debt'?'':(en?' · '+x.remaining+' lessons left':' · осталось занятий: '+x.remaining);return '<button onclick="switchTab(\'students\')" class="w-full flex flex-col gap-1 text-left border-b last:border-0 py-2"><span class="flex justify-between gap-3"><span class="font-medium">'+esc(x.student.name)+'</span><span class="text-sm '+color+'">'+label+'</span></span><span class="flex justify-between gap-3 text-xs text-slate-500"><span>'+money(x.stats.bal)+count+'</span></span></button>';}).join(''):'<p class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.noLowBalances')??(en?'No low balances':'Нет учеников с низким балансом')))+'</p>';
+  if(lowContainer)lowContainer.innerHTML=low.length?low.slice(0,5).map(x=>{const label=x.status==='debt'?((window.ppSharedMessage?.('dashboard.debt')??(en?'Debt':'Задолженность'))):x.status==='topup'?((window.ppSharedMessage?.('dashboard.topup')??(en?'Top up needed':'Нужно пополнить'))):((window.ppSharedMessage?.('dashboard.lowBalance')??(en?'Low balance':'Низкий баланс')));const color=x.status==='debt'?'text-red-700':x.status==='topup'?'text-orange-600':'text-amber-600';const count=x.status==='debt'?'':(en?' · '+x.remaining+' lessons left':' · осталось занятий: '+x.remaining);return '<button onclick="switchTab(\'students\')" class="w-full flex flex-col gap-1 text-left border-b last:border-0 py-2"><span class="flex justify-between gap-3"><span class="font-medium">'+esc(x.student.name)+'</span><span class="text-sm '+color+'">'+label+'</span></span><span class="flex justify-between gap-3 text-xs text-slate-500"><span>'+money(x.stats.bal,x.student.currency)+count+'</span></span></button>';}).join(''):'<p class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.noLowBalances')??(en?'No low balances':'Нет учеников с низким балансом')))+'</p>';
 }
 
 function openTodayCalendar(){selectedDate=todayISOInTimezone(getTeacherTimezone());weekAnchor=dateAtLocalNoon(selectedDate);switchTab('dashboard');renderWeek();document.getElementById('dashboard-calendar')?.scrollIntoView({block:'start',behavior:'smooth'});}
@@ -1052,7 +1089,7 @@ function fillStudentSelects(){
 
   const p=document.getElementById('add-payment-student');
 
-  if(p){const previous=p.value;p.innerHTML='<option value="" disabled selected>Выберите ученика</option>'+studentOptions;if(previous&&Array.from(p.options).some(o=>o.value===previous))p.value=previous;const button=document.getElementById('add-payment-submit');if(button)button.disabled=!p.value||paymentSubmissions.add.busy||paymentSubmissions.add.committed;}
+  if(p){const previous=p.value;p.innerHTML='<option value="" disabled selected>Выберите ученика</option>'+studentOptions;if(previous&&Array.from(p.options).some(o=>o.value===previous))p.value=previous;const button=document.getElementById('add-payment-submit');if(button)button.disabled=!p.value||paymentSubmissions.add.busy||paymentSubmissions.add.committed;updatePaymentCurrency('add',p.value.replace(/^student:/,''));}
 }
 
 function updateLessonGroupButton(){
@@ -1253,7 +1290,7 @@ async function renderGroupChargeExceptions(l){
       '<span>'+
       esc(s.name)+
       ' <span class="text-xs text-slate-500">'+
-      money(m.price??s.price??0)+
+      money(m.price??s.price??0,m.currency??s.currency)+
       '</span></span>'+
       '<input type="checkbox" class="group-charge-checkbox w-4 h-4" data-member-id="'+
       esc(m.id)+
@@ -3513,7 +3550,7 @@ function renderPublicStudentCalendar(lessonRows){
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
-        <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0))}</span>
+        <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0,l.currency??publicStudent?.currency))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
       </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
@@ -3687,10 +3724,10 @@ function renderPublicStudentFinances(ls,ps){
       0
     );
 
-  document.getElementById('public-paid').textContent=money(paid);
-  document.getElementById('public-spent').textContent=money(spent);
+  document.getElementById('public-paid').textContent=money(paid,publicStudent?.currency);
+  document.getElementById('public-spent').textContent=money(spent,publicStudent?.currency);
   document.getElementById('public-balance').textContent=
-    money(paid-spent);
+    money(paid-spent,publicStudent?.currency);
   const conductedEl=document.getElementById('public-conducted');
   if(conductedEl){
     conductedEl.textContent=ls.filter(l=>l.status==='conducted').length;
@@ -3709,14 +3746,14 @@ function renderPublicStudentFinances(ls,ps){
           '<div class="flex justify-between border-b border-slate-200 py-1">'+
             '<span>'+esc(p.date)+'</span>'+
             '<b class="text-emerald-600">+'+
-              money(p.amount)+
+              money(p.amount,p.currency??publicStudent?.currency)+
             '</b>'+
           '</div>'
       )
       .join('')||
     '<span class="text-slate-400">Пополнений нет</span>';
 
-  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
+  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent,publicStudent?.currency);
 }
 let publicFinanceRefreshStarted=false,publicFinanceRefreshBusy=false;
 let publicFinanceLastRefresh=0;
@@ -3739,6 +3776,7 @@ async function refreshPublicStudentFinances(){
   const snapshot=Array.isArray(data)?data[0]:data;
   if(String(publicStudent?.id)!==studentId||String(snapshot?.student?.id)!==studentId)return;
   if(snapshot.unchanged===true||!Array.isArray(snapshot.lessons)||!Array.isArray(snapshot.payments))return;
+  if(Object.hasOwn(snapshot.student,'currency'))publicStudent.currency=snapshot.student.currency;
   renderPublicStudentFinances(snapshot.lessons,snapshot.payments);
   publicStudentPayments=snapshot.payments;
   publicFinanceVersion=typeof snapshot.version==='string'?{student:publicStudent,version:snapshot.version}:null;
@@ -3801,7 +3839,7 @@ async function openStudentCabinet(){
   document.getElementById('public-student-title').textContent=
     homeworkText('Hello, ','Привет, ')+publicStudent.name+'!';
   document.getElementById('public-student-meta').textContent=
-    money(publicStudent.price||0);
+    money(publicStudent.price||0,publicStudent.currency);
   renderPublicStudentFinances(ls,ps);
   const nextLesson=document.getElementById('public-next-lesson');if(nextLesson){const active=ls.find(l=>publicCalendarTimeStatus(l)==='in_progress');const next=active||future[0];nextLesson.textContent=next?(active?'🟢 Lesson in progress: ':'Next lesson: ')+next.date+' · '+displayTime(next.time):'No upcoming lessons scheduled.';}
   renderPublicLessonsHistory(ls);
@@ -4050,15 +4088,12 @@ async function updateGroupLessonPrice(lessonId){
   const members=await db(
     '/lesson_members?lesson_id=eq.'+
     encodeURIComponent(lessonId)+
-    '&select=student_id,price'
+    '&select=student_id,price,currency'
   );
 
-  // A group lesson total is the sum of the member price snapshots.
-  // Never recalculate old lessons from the students' current profile prices.
-  const total=(members||[]).reduce(
-    (sum,m)=>sum+Number(m.price??0),
-    0
-  );
+  // Single currency: retain the sum of member snapshots. Mixed currency: 0 is
+  // a compatibility placeholder; presentation and charging use member rows.
+  const total=groupLegacyPrice((members||[]).map(m=>({amount:m.price,currency:m.currency})));
 
   await db(
     '/lessons?id=eq.'+

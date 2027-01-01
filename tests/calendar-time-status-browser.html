@@ -6,7 +6,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const localISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 let fixtureToday='2026-12-01';
 const dateAtLocalNoon=d=>new Date(d+'T12:00:00'),todayISOInTimezone=()=>fixtureToday,getTeacherTimezone=()=> 'Europe/Minsk',lessonDateTimeInTimezone=l=>l;
-const lessonTitle=()=> 'Local Staging Student with a long name',lessonPriceTotal=()=>40,money=v=>v+' BYN';
+const lessonTitle=()=> 'Local Staging Student with a long name',lessonPriceTotal=()=>40,money=v=>v+' BYN',lessonMoney=l=>money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l));
 let weekAnchor=dateAtLocalNoon('2026-11-30');
 function lessonTimestamp(l){return Date.parse(l.date+'T'+l.time+':00+03:00')}
 </script><script src="../legacy/js/calendar.js"></script><script>

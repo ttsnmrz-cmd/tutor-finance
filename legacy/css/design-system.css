@@ -2526,3 +2526,6 @@ html[data-theme] #teacher-app #tab-settings .native-detail-tabs button:focus-vis
 #plan-comparison {padding:14px;border-radius:var(--pp-control-radius);background:var(--pp-violet-hover-bg)}
 #plan-comparison a {display:inline-block;margin-top:8px;text-decoration:underline}
 #settings-trial,#plan-reminder {font-size:var(--pp-ui-control);color:var(--text-color)}
+
+/* Keep the compact add-student form reachable on short screens. */
+#add-modal>.app-card{max-height:calc(100dvh - 32px);overflow-y:auto;}
