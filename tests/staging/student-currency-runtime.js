@@ -13,7 +13,7 @@ if(q.has('reset'))localStorage.removeItem(fixtureKey);
 const day=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.toISOString().slice(0,10)};
 const initial={
  students:[
-  {id:'demo-byn',name:'Anna',price:40,currency:'BYN',group_id:'demo-group',notification_language:'ru'},
+  {id:'demo-byn',name:'Anna',price:40,currency:'BYN',group_id:'demo-group',notification_language:'ru',telegram_link_token:'synthetic-anna'},
   {id:'demo-rub',name:'Alex',price:1200,currency:'RUB',group_id:'demo-group',notification_language:'ru',telegram_chat_id:12345,telegram_link_token:'synthetic-demo'},
   {id:'demo-pln',name:'Mia',price:60,currency:'PLN',notification_language:'pl'},
  ],

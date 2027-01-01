@@ -759,7 +759,7 @@ function studentCurrencyOptions(selected){
   return (selected?'':'<option value="" disabled selected>'+esc(window.ppSharedMessage?.('students.chooseCurrency')??'Choose currency')+'</option>')+Object.keys(CURRENCY_SYMBOLS).map(code=>'<option value="'+code+'"'+(code===selected?' selected':'')+'>'+code+'</option>').join('');
 }
 function studentCurrencyPriceFields(priceId,currencyId,price,selected){
-  return '<div class="grid gap-3 items-end" style="grid-template-columns:minmax(0,1fr) minmax(88px,0.5fr)">'+
+  return '<div class="student-price-currency-fields grid gap-3 items-end" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+
     '<label class="text-sm font-semibold"><span data-student-message="students.lessonPrice">'+esc(window.ppSharedMessage?.('students.lessonPrice')??'Lesson price')+'</span><input id="'+priceId+'" type="number" min="0" step="0.01" value="'+esc(price)+'" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required></label>'+
     '<label class="text-sm font-semibold"><span data-student-message="students.currency">'+esc(window.ppSharedMessage?.('students.currency')??'Currency')+'</span><select id="'+currencyId+'" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required>'+studentCurrencyOptions(selected)+'</select></label></div>';
 }
@@ -782,10 +782,9 @@ function updateStudentTelegramConnection(s){
  const connected=!!s.telegram_chat_id;
  const label=window.ppSharedMessage(connected?'students.telegramConnected':'students.telegramDisconnected');
  document.getElementById('student-notification-settings')?.classList.toggle('hidden',!connected);
- const status=document.getElementById('student-telegram-status');
- if(status){status.textContent=label;status.className='text-sm font-semibold '+(connected?'text-emerald-600':'text-amber-600');}
  const tabStatus=document.getElementById('student-telegram-tab-status');
- if(tabStatus)tabStatus.textContent=label;
+ if(tabStatus){tabStatus.textContent=label;tabStatus.dataset.connected=String(connected);}
+ document.getElementById('student-telegram-link-hint')?.classList.toggle('hidden',connected);
  document.getElementById('student-telegram-check')?.classList.toggle('hidden',connected);
 }
 async function checkStudentTelegramConnection(){
@@ -858,6 +857,7 @@ async function openStudentEdit(id,tab='general'){
   const heading=modal?.querySelector('h2,h3');if(heading)heading.textContent=window.ppSharedMessage('students.editStudentSettings');
   document.querySelectorAll('[id^="menu-"]').forEach(m=>m.classList.add('hidden'));
   showModal('student-modal');
+  modal?.querySelector('.app-card')?.scrollTo(0,0);
   if(tab==='telegram')void checkStudentTelegramConnection();
 }
 
@@ -1332,6 +1332,7 @@ function openAdd(type){
 }
 
 function setAddTab(type){
+  const modal=document.getElementById('add-modal');if(modal)modal.dataset.activeTab=type;
   document.querySelectorAll('.add-tab').forEach(btn=>{
     btn.classList.remove('bg-indigo-600','text-white','shadow-sm');
     btn.classList.add('bg-slate-100','text-slate-600');
@@ -1714,7 +1715,7 @@ async function saveStudentPayment(){return submitPayment('student');}
 async function saveInlinePayment(){return submitPayment('inline');}
 async function addPayment(){return submitPayment('add');}
 
-function switchStudentSettingsTab(tab){const modal=document.getElementById('student-modal');if(!modal)return;for(const name of ['general','telegram']){document.getElementById('student-settings-'+name)?.classList.toggle('hidden',name!==tab);modal.querySelector('[data-student-settings-tab="'+name+'"]')?.setAttribute('aria-pressed',String(name===tab));}if(tab==='telegram'&&!modal.classList.contains('hidden'))void checkStudentTelegramConnection();}
+function switchStudentSettingsTab(tab){const modal=document.getElementById('student-modal');if(!modal)return;for(const name of ['general','telegram']){document.getElementById('student-settings-'+name)?.classList.toggle('hidden',name!==tab);modal.querySelector('[data-student-settings-tab="'+name+'"]')?.setAttribute('aria-pressed',String(name===tab));}modal.querySelector('.app-card')?.scrollTo(0,0);if(tab==='telegram'&&!modal.classList.contains('hidden'))void checkStudentTelegramConnection();}
 
 function loadVisibleNativeStudentHomework(){
  const panel=document.querySelector('#tab-students:not(.hidden) #native-homework-panel[data-homework-pending]');

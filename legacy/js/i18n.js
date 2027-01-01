@@ -594,7 +594,7 @@
       "students.balance": "Balance",
       "students.received": "Payments received",
       "students.completed": "Completed lessons",
-      "students.chooseCurrency": "Choose currency",
+      "students.chooseCurrency": "Choose",
       "students.timeZone": "Time zone",
       "students.currency": "Currency",
       "students.lessonPrice": "Lesson price",
@@ -1584,6 +1584,13 @@
       "students.notifyHomeworkAssigned": "Notify when homework is assigned",
       "students.generalSettings": "General",
       "students.editStudentSettings": "Edit student",
+      "students.telegramLinkHint": "Send the link to the student. They need to open it and tap Start in the bot.",
+      "students.notifyOneHour": "Remind 1 hour before",
+      "students.notifyTenMinutes": "Remind 10 minutes before",
+      "students.notifyChanges": "Notify about rescheduling and cancellations",
+      "students.notifyPayments": "Notify about payments",
+      "students.notifyBalance": "Notify about low balance",
+      "students.telegramCopyLinkTitle": "Copy Telegram connection link",
       "students.telegramConnected": "Connected",
       "students.telegramDisconnected": "Not connected",
       "students.telegramAfterSave": "Connect after saving",
@@ -2425,7 +2432,7 @@
       "students.balance": "Баланс",
       "students.received": "Внесено",
       "students.completed": "Проведённые занятия",
-      "students.chooseCurrency": "Выберите валюту",
+      "students.chooseCurrency": "Выберите",
       "students.timeZone": "Часовой пояс",
       "students.currency": "Валюта",
       "students.lessonPrice": "Стоимость занятия",
@@ -3415,6 +3422,13 @@
       "students.notifyHomeworkAssigned": "Сообщать о назначении домашнего задания",
       "students.generalSettings": "Основные данные",
       "students.editStudentSettings": "Редактировать ученика",
+      "students.telegramLinkHint": "Отправь ссылку ученику. Он должен открыть её и нажать Start в боте.",
+      "students.notifyOneHour": "Напоминать за 1 час",
+      "students.notifyTenMinutes": "Напоминать за 10 минут",
+      "students.notifyChanges": "Сообщать о переносах и отменах",
+      "students.notifyPayments": "Сообщать об оплатах",
+      "students.notifyBalance": "Сообщать о низком балансе",
+      "students.telegramCopyLinkTitle": "Скопировать ссылку для подключения Telegram",
       "students.telegramConnected": "Подключён",
       "students.telegramDisconnected": "Не подключён",
       "students.telegramAfterSave": "Подключение после сохранения",
@@ -4256,7 +4270,7 @@
       "students.balance": "Saldo",
       "students.received": "Otrzymane płatności",
       "students.completed": "Przeprowadzone zajęcia",
-      "students.chooseCurrency": "Wybierz walutę",
+      "students.chooseCurrency": "Wybierz",
       "students.timeZone": "Strefa czasowa",
       "students.currency": "Waluta",
       "students.lessonPrice": "Cena lekcji",
@@ -5246,6 +5260,13 @@
       "students.notifyHomeworkAssigned": "Powiadamiaj o przydzieleniu pracy domowej",
       "students.generalSettings": "Dane podstawowe",
       "students.editStudentSettings": "Edytuj ucznia",
+      "students.telegramLinkHint": "Wyślij link uczniowi. Uczeń powinien go otworzyć i nacisnąć Start w bocie.",
+      "students.notifyOneHour": "Przypominaj godzinę wcześniej",
+      "students.notifyTenMinutes": "Przypominaj 10 minut wcześniej",
+      "students.notifyChanges": "Powiadamiaj o zmianach terminu i odwołaniach",
+      "students.notifyPayments": "Powiadamiaj o płatnościach",
+      "students.notifyBalance": "Powiadamiaj o niskim saldzie",
+      "students.telegramCopyLinkTitle": "Kopiuj link do połączenia Telegram",
       "students.telegramConnected": "Połączony",
       "students.telegramDisconnected": "Niepołączony",
       "students.telegramAfterSave": "Połącz po zapisaniu",
@@ -5688,8 +5709,9 @@
     const trimmed=value.trim();
     return trimmed?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
   }
+  const sharedStudentFormLabels=new Set(['diagnostic.progress','settings.telegramUsername','settings.copyLink','settings.save','common.cancel','calendar.optional']);
   function translateStudentKey(value,id,locale=language){
-    if(typeof value!=='string'||typeof id!=='string'||(id!=='diagnostic.progress'&&! /^(students|navigation)\./.test(id))||!Object.hasOwn(sharedMessages.en,id))return value;
+    if(typeof value!=='string'||typeof id!=='string'||(!sharedStudentFormLabels.has(id)&&! /^(students|navigation)\./.test(id))||!Object.hasOwn(sharedMessages.en,id))return value;
     const trimmed=value.trim();
     return trimmed?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
   }

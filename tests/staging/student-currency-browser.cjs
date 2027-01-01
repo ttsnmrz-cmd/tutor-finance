@@ -12,6 +12,11 @@ const txt=async sel=>(await page.locator(sel).innerText()).replace(/\s+/g,' ');
 assert.match(await txt('#students-list'),/Alex 1 200 ₽/);assert.match(await txt('#students-list'),/Anna 40 BYN/);assert.match(await txt('#students-list'),/Mia 120 zł/);
 await page.locator('.student-create').click();
 await page.locator('#add-student-name').fill('Nora');
+const priceWidth=await page.locator('#add-student-price').boundingBox();
+const currencyWidth=await page.locator('#add-student-currency').boundingBox();
+assert.ok(Math.abs(priceWidth.width-currencyWidth.width)<1.1,'price and currency have equal widths');
+assert.ok(priceWidth.y===currencyWidth.y);
+if(process.env.PP_SCREENSHOT_DIR)await page.locator('#add-modal .app-card').screenshot({path:process.env.PP_SCREENSHOT_DIR+'/add-student.png'});
 assert.deepEqual(await page.locator('#add-student-currency option').evaluateAll(options=>options.map(o=>o.value)),['','EUR','USD','PLN','BYN','RUB']);
 assert.ok(await page.locator('#add-student-timezone option').count()>=400);
 assert.ok(await page.locator('#teacher-timezone-select option').count()>=400);
@@ -44,9 +49,17 @@ assert.equal(await page.locator('#student-edit-price').inputValue(),'1500');asse
 
 assert.equal(await page.locator('#student-edit-notification-language').isVisible(),false);
 assert.match(await txt('#student-telegram-tab-status'),/Не подключён/);
+assert.equal(await page.locator('#student-telegram-tab-status').getAttribute('data-connected'),'false');
+assert.equal(await page.locator('#student-telegram-status').count(),0);
 await page.locator('[data-student-settings-tab="telegram"]').click();
 assert.equal(await page.locator('#student-edit-notification-language').isVisible(),false);
 assert.equal(await page.locator('#student-telegram-check').isVisible(),true);
+assert.equal(await page.locator('#student-telegram-link-hint').isVisible(),true);
+const linkInput=await page.locator('#student-edit-telegram').boundingBox();
+const linkButton=await page.locator('#student-telegram-link-button').boundingBox();
+assert.ok(Math.abs(linkInput.y-linkButton.y)<1.1);
+assert.ok(linkInput.x+linkInput.width<=linkButton.x);
+if(process.env.PP_SCREENSHOT_DIR)await page.locator('#student-modal .app-card').screenshot({path:process.env.PP_SCREENSHOT_DIR+'/telegram-disconnected.png'});
 assert.equal(await page.locator('#student-notify-1h').isVisible(),false);
 // Simulate the student connecting in the bot while this modal is open.
 await page.evaluate(id=>{const s=demo.students.find(s=>s.id===id);s.telegram_chat_id=1234;s.telegram_link_token='synthetic-token';saveDemo()},newStudent.id);
@@ -61,6 +74,10 @@ assert.match(await txt('#student-telegram-tab-status'),/Подключён/);
 assert.equal(await page.locator('#student-edit-notification-language').isVisible(),false);
 await page.locator('[data-student-settings-tab="telegram"]').click();
 assert.equal(await page.locator('#student-edit-notification-language').isVisible(),true);
+assert.equal(await page.locator('#student-telegram-tab-status').getAttribute('data-connected'),'true');
+assert.equal(await page.locator('#student-telegram-tab-status').evaluate(el=>getComputedStyle(el).color),'rgb(22, 101, 52)');
+assert.equal(await page.locator('#student-telegram-link-hint').isVisible(),false);
+if(process.env.PP_SCREENSHOT_DIR)await page.locator('#student-modal .app-card').screenshot({path:process.env.PP_SCREENSHOT_DIR+'/telegram-connected.png'});
 assert.deepEqual(await page.locator('#student-edit-notification-language option').evaluateAll(options=>options.map(o=>o.value)),['','en','pl','ru']);
 assert.equal(await page.locator('#student-notify-1h').isVisible(),true);
 await page.locator('#student-edit-notification-language').selectOption('pl');
@@ -89,12 +106,16 @@ assert.match(await txt('#dashboard-cards'),/80 BYN · 2 400 ₽/);assert.match(a
 await page.goto(base+'?lang=pl&theme=dark');await page.waitForFunction(()=>window.ppCurrencyFixtureReady===true);
 assert.match(await txt('#students-list'),/Nora 3 ?000 ₽/);await page.setViewportSize({width:390,height:844});
 await page.evaluate(()=>openAdd('student'));
-const measure=await page.locator('#add-student-price').boundingBox();const cur=await page.locator('#add-student-currency').boundingBox();assert.ok(measure.x+measure.width<=cur.x&&cur.x+cur.width<=390);
+const measure=await page.locator('#add-student-price').boundingBox();const cur=await page.locator('#add-student-currency').boundingBox();assert.ok(measure.x+measure.width<=cur.x&&cur.x+cur.width<=390);assert.ok(Math.abs(measure.width-cur.width)<1.1);
 await page.evaluate(()=>closeModal('add-modal'));
 await page.evaluate(()=>openStudentEdit('demo-rub','telegram'));
 await page.locator('#student-edit-notification-language').waitFor({state:'visible'});
 assert.equal(await page.locator('#student-edit-notification-language').inputValue(),'pl');
+assert.match(await txt('#student-telegram-link-button'),/Kopiuj link/);assert.match(await txt('#student-modal .student-settings-footer'),/Anuluj Zapisz/);
 assert.ok((await page.locator('#student-modal .app-card').boundingBox()).width<=390);
+for(const width of [390,320]){await page.setViewportSize({width,height:844});const left=await page.locator('#student-edit-telegram').boundingBox(),right=await page.locator('#student-telegram-link-button').boundingBox();assert.ok(left.x+left.width<=right.x&&right.x+right.width<=width&&Math.abs(left.y-right.y)<1.1);assert.equal(await page.locator('#student-modal .app-card').evaluate(el=>el.scrollWidth>el.clientWidth),false);}
+if(process.env.PP_SCREENSHOT_DIR)await page.locator('#student-modal .app-card').screenshot({path:process.env.PP_SCREENSHOT_DIR+'/telegram-mobile.png'});
+await page.setViewportSize({width:390,height:844});
 await page.evaluate(()=>closeModal('student-modal'));await page.evaluate(()=>ppCurrencyDemoStudent('demo-rub'));
 console.log('learner balance',await txt('#public-dashboard-balance'));assert.match(await txt('#public-dashboard-balance'),/1 ?200 ₽/);console.log('PASS learner');
 console.log('PAGE_ERRORS',errors);assert.deepEqual(errors,[]);
