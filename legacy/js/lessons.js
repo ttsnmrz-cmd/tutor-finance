@@ -81,6 +81,21 @@ function syncLessonPriceStatus(){
     price.disabled=group;
   }
   const breakdown=document.getElementById('group-price-breakdown');
+  const label=document.getElementById('edit-price-currency');
+  const [kind,id]=student.value.split(':');
+  if(kind==='group'){
+    const existing=lessons.find(l=>String(l.id)===document.getElementById('edit-id').value);
+    const parts=existing?lessonCurrencyParts(existing,free):students.filter(s=>!s.archived&&String(s.group_id)===id).map(s=>({amount:free?0:s.price,currency:s.currency,name:s.name}));
+    const currencies=new Set(parts.map(p=>currencyCode(p.currency)));
+    const mixed=currencies.size>1;
+    price.hidden=mixed;
+    if(label)label.textContent=mixed?'':currencies.size?' ('+[...currencies][0]+')':'';
+    if(breakdown){const detail=parts.map(p=>(p.name?p.name+': ':'')+money(p.amount,p.currency)).join(' · ');breakdown.textContent=parts.length?detail+(parts.length>currencies.size?' = '+moneyTotals(parts):''):calendarText('emptyGroup');breakdown.classList.remove('hidden');}
+  }else{
+    price.hidden=false;
+    if(label)label.textContent=id?' ('+currencyCode(studentById(id)?.currency)+')':'';
+    breakdown?.classList.add('hidden');
+  }
   if(breakdown)breakdown.classList.toggle('pp-no-charge-breakdown',free);
 }
 function initLessonPriceStatus(value){
@@ -284,55 +299,6 @@ function openEditLesson(id){
 
   priceEl.disabled=!!l.group_id;
 
-  const breakdown=document.getElementById(
-    'group-price-breakdown'
-  );
-
-  if(breakdown){
-    if(l.group_id){
-      const members=lessonMembersFor(l);
-
-const parts=members.length
-  ?members.map(m=>{
-      const s=students.find(
-        x=>String(x.id)===String(m.student_id)
-      );
-
-      return {
-        name:s?.name||'',
-        price:m.charged===false
-          ?0
-          :Number(m.price??s?.price??0)
-      };
-    })
-  :students
-      .filter(
-        s=>
-          !s.archived&&
-          String(s.group_id)===String(l.group_id)
-      )
-      .map(s=>({
-        name:s.name,
-        price:Number(s.price??0)
-      }));
-
-const total=parts.reduce(
-  (a,b)=>a+b.price,
-  0
-);
-      breakdown.textContent=
-        parts.length
-          ?parts.map(
-            x=>x.name+' '+x.price
-          ).join(' + ')+' = '+total+' BYN'
-          :calendarText('emptyGroup');
-
-      breakdown.classList.remove('hidden');
-    }else{
-      breakdown.classList.add('hidden');
-    }
-  }
-
   document.getElementById(
     'edit-status'
   ).innerHTML=
@@ -470,10 +436,7 @@ async function createOneGroupLesson(
     g=>String(g.id)===String(groupId)
   );
 
-  const total=targets.reduce(
-    (a,s)=>a+Number(s.price??0),
-    0
-  );
+  const total=groupLegacyPrice(targets.map(s=>({amount:s.price,currency:s.currency})));
 
   const data=await db(
     '/lessons',
@@ -569,7 +532,7 @@ async function renderGroupChargeExceptions(l){
       '<span>'+
       esc(s.name)+
       ' <span class="text-xs text-slate-500">'+
-      money(m.price??s.price??0)+
+      money(m.price??s.price??0,m.currency??s.currency)+
       '</span></span>'+
       '<input type="checkbox" class="group-charge-checkbox w-4 h-4" data-member-id="'+
       esc(m.id)+
@@ -760,6 +723,10 @@ async function saveLesson(scope='one'){
         const individualStudentId=studentValue.startsWith('student:')?studentValue.slice(8):'';
         const individualStudent=students.find(s=>String(s.id)===String(individualStudentId));
         if(!individualStudent)fail('chooseStudent');
+        if(l.student_id&&String(l.student_id)!==String(individualStudent.id)&&
+          (l.currency??studentById(l.student_id)?.currency??null)!==(individualStudent.currency??null)){
+          throw new Error(window.ppSharedMessage?.('students.currencyReassign')??'Create a new lesson when changing to a student with a different currency.');
+        }
         await db(
           '/lessons?id=eq.'+
           encodeURIComponent(id),

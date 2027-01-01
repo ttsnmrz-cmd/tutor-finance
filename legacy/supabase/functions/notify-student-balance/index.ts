@@ -96,6 +96,7 @@ function classify(balance: number, price: number) {
   return null;
 }
 
+
 function formatMoney(value: number) {
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value);
 }
@@ -178,7 +179,7 @@ Deno.serve(async (req) => {
         if (member.price != null && Number(member.price) <= 0) { skipped++; continue; }
 
         const { data: student, error: studentError } = await db.from("students")
-          .select("id,name,price,notification_language,learning_language,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
+          .select("id,name,price,currency,notification_language,learning_language,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
           .eq("id", member.student_id)
           .eq("teacher_id", lesson.teacher_id)
           .maybeSingle();
@@ -290,7 +291,7 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        const render = (lang: string) => notices.balance(lang, student.name, formatMoney(Math.abs(balance)), formatMoney(price), state);
+        const render = (lang: string) => notices.balance(lang, student.name, formatMoney(Math.abs(balance)), formatMoney(price), state, student.currency);
         let deliveryFailed = !!job && !!teacherError;
         for (const recipient of recipients) {
           if (!deliveryEnabled) {

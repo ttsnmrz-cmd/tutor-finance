@@ -24,7 +24,8 @@ function setup(options={}){
   el('student-payment-id').value='student-1';el('add-payment-student').value='student-1';
   el('inline-payment-id').value='student-1';el('inline-payment-amount').value='40';el('inline-payment-date').value='2026-11-27';
   const ctx=vm.createContext({console:{warn(){}},crypto:{randomUUID},getLanguage:()=>options.language||'en',
-    students:[{id:'student-1',name:'Test student'},{id:'student-2',name:'Other student'}],headers:{},
+    students:[{id:'student-1',name:'Test student',currency:options.currency??null},{id:'student-2',name:'Other student',currency:options.otherCurrency??null}],headers:{},
+    updatePaymentCurrency:options.updateCurrency||(()=>{}),
     document:{getElementById:el,querySelector:()=>el('student-save')},
     navigator:{locks:options.noLocks?null:{async request(name,settings,callback){if(lock.held)return callback(null);lock.held=true;try{return await callback({name});}finally{lock.held=false;}}}},
     window:{confirm(message){confirmations.push(message);return options.confirmRecovery!==false;}},
@@ -39,7 +40,7 @@ function setup(options={}){
         const payment=server.get(payload.p_operation_id);
         return payment?{status:'saved',id:payment.id}:{status:'cancelled'};
       }
-      assert.equal(url,'/rpc/create_payment_once');requests.push(JSON.parse(opt.body));
+      assert.ok(['/rpc/create_payment_once','/rpc/create_payment_in_currency_once'].includes(url));requests.push(JSON.parse(opt.body));
       if(options.networkGate)await options.networkGate.promise;
       if(options.databaseError)throw new Error(JSON.stringify({code:options.databaseError}));
       const payload=requests.at(-1);
@@ -275,4 +276,22 @@ test('inline payment remains locked if saving succeeded but refresh failed',asyn
   assert.equal(t.requests.length,1);
   assert.equal(t.el('inline-payment-submit').disabled,true);
   assert.match(t.errors[0],/Payment saved/);
+});
+
+test('pending payment restores actual prefixed option and its original currency before amount',async()=>{
+ const first=setup({currency:'RUB',otherCurrency:'BYN',loseFirstResponse:true});
+ first.el('student-payment-amount').value='1200';await first.ctx.saveStudentPayment();
+ assert.equal(first.requests[0].p_expected_currency,'RUB');
+ const updates=[];const next=setup({currency:'RUB',otherCurrency:'BYN',storage:first.storage,server:first.server,updateCurrency:(kind,id)=>updates.push([kind,id,next.el('add-payment-amount').value])});
+ next.el('add-payment-student').options=[{value:'student:student-1'},{value:'student:student-2'}];
+ next.el('add-payment-student').value='student:student-2';next.el('add-payment-amount').value='40';
+ await next.ctx.addPayment();
+ assert.equal(next.requests.length,0);assert.equal(next.el('add-payment-student').value,'student:student-1');assert.equal(next.el('add-payment-amount').value,'1200');
+ assert.deepEqual(updates,[['add','student-1','40']]);
+ await next.ctx.addPayment();assert.deepEqual(next.requests[0],first.requests[0]);assert.equal(next.server.size,1);
+});
+test('currency change on an unresolved operation requires reconciliation, never resubmission',async()=>{
+ const first=setup({currency:'RUB',loseFirstResponse:true});await first.ctx.saveStudentPayment();
+ const next=setup({currency:'EUR',storage:first.storage,server:first.server});await next.ctx.saveStudentPayment();
+ assert.equal(next.requests.length,0);assert.equal(next.warnings.length,1);assert.equal(next.storage.size,1);
 });

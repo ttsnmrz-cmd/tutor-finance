@@ -25,6 +25,7 @@ async function send(chatId: string | number, text: string, buttons: object = {})
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) throw new Error("Telegram sendMessage failed");
 }
+
 function money(n: number) {
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n);
 }
@@ -50,12 +51,12 @@ Deno.serve(async (req) => {
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const languageFor = teacherLanguages(db);
   const { data: payment, error: paymentError } = await db.from("payments")
-    .select("id,student_id,student,amount,teacher_id")
+    .select("id,student_id,student,amount,currency,teacher_id")
     .eq("id", paymentId).eq("teacher_id", user.id).maybeSingle();
   if (paymentError || !payment) return json({ error: "Payment not found" }, 404);
 
   const { data: student, error: studentError } = await db.from("students")
-    .select("id,name,price,notification_language,learning_language,telegram_chat_id,telegram_notify_payments,archived")
+    .select("id,name,price,currency,notification_language,learning_language,telegram_chat_id,telegram_notify_payments,archived")
     .eq("id", payment.student_id).eq("teacher_id", user.id).maybeSingle();
   if (studentError || !student || student.archived) return json({ error: "Student not found" }, 404);
 
@@ -89,7 +90,7 @@ Deno.serve(async (req) => {
 
   const recipients: Array<{ type: "student" | "teacher"; chat: string | number; message: string; lang: string }> = [];
   const info = {
-    name: student.name || payment.student || "", amount: money(Number(payment.amount)),
+    name: student.name || payment.student || "", currency: payment.currency ?? student.currency, amount: money(Number(payment.amount)),
     total: money(balance), count: wholeLessons, rest: remainder > 0 ? money(remainder) : "",
   };
   if (student.telegram_chat_id && student.telegram_notify_payments === true && notices.supported(student.notification_language)) {

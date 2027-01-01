@@ -53,7 +53,7 @@ const homeworkRows=[{id:'demo-hw-1',title:'Practise your introduction',status:'s
 const previewPaymentCalls=[], previewPaymentIds=new Map();
 window.previewPaymentCalls=previewPaymentCalls;
 async function db(path,opts){
- if(path==='/rpc/create_payment_once'){
+ if(path==='/rpc/create_payment_once'||path==='/rpc/create_payment_in_currency_once'){
   const op=JSON.parse(opts.body);
   if(!previewPaymentIds.has(op.p_operation_id)){
    previewPaymentCalls.push(op);

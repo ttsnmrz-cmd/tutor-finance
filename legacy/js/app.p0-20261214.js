@@ -273,10 +273,10 @@ function esc(v){
 }
 
 const CURRENCY_STORAGE_KEY='profiprofit-currency';
-const CURRENCY_SYMBOLS={BYN:'BYN',RUB:'₽',USD:'$',EUR:'€',PLN:'zł'};
+const CURRENCY_SYMBOLS={EUR:'€',USD:'$',PLN:'zł',BYN:'BYN',RUB:'₽'};
 let appCurrency='BYN';
 function initCurrency(){
-  try{const saved=localStorage.getItem(CURRENCY_STORAGE_KEY);if(CURRENCY_SYMBOLS[saved])appCurrency=saved;}catch(e){}
+  try{const saved=localStorage.getItem(CURRENCY_STORAGE_KEY);if(isCurrencyCode(saved))appCurrency=saved;}catch(e){}
   const select=document.getElementById('currency-select');
   if(select)select.value=appCurrency;
   updateCurrencyLabel();
@@ -292,6 +292,64 @@ function isValidTimezone(timezone){
 function getTeacherTimezone(){
   return isValidTimezone(teacherTimezone)?teacherTimezone:'Europe/Minsk';
 }
+
+// Canonical IANA location zones (ICU and tzdb zone.tab) plus fixed UTC
+// offsets. This bundled list was compared to both backend pg_timezone_names
+// catalogs; it works offline and on browsers without Intl.supportedValuesOf.
+// Keep previously stored valid aliases selectable even if not in the list.
+const PP_TIME_ZONES=Object.freeze(["Africa/Abidjan","Africa/Accra","Africa/Addis_Ababa","Africa/Algiers","Africa/Asmara","Africa/Asmera","Africa/Bamako","Africa/Bangui","Africa/Banjul","Africa/Bissau","Africa/Blantyre","Africa/Brazzaville","Africa/Bujumbura","Africa/Cairo","Africa/Casablanca","Africa/Ceuta","Africa/Conakry","Africa/Dakar","Africa/Dar_es_Salaam","Africa/Djibouti","Africa/Douala","Africa/El_Aaiun","Africa/Freetown","Africa/Gaborone","Africa/Harare","Africa/Johannesburg","Africa/Juba","Africa/Kampala","Africa/Khartoum","Africa/Kigali","Africa/Kinshasa","Africa/Lagos","Africa/Libreville","Africa/Lome","Africa/Luanda","Africa/Lubumbashi","Africa/Lusaka","Africa/Malabo","Africa/Maputo","Africa/Maseru","Africa/Mbabane","Africa/Mogadishu","Africa/Monrovia","Africa/Nairobi","Africa/Ndjamena","Africa/Niamey","Africa/Nouakchott","Africa/Ouagadougou","Africa/Porto-Novo","Africa/Sao_Tome","Africa/Tripoli","Africa/Tunis","Africa/Windhoek","America/Adak","America/Anchorage","America/Anguilla","America/Antigua","America/Araguaina","America/Argentina/Buenos_Aires","America/Argentina/Catamarca","America/Argentina/Cordoba","America/Argentina/Jujuy","America/Argentina/La_Rioja","America/Argentina/Mendoza","America/Argentina/Rio_Gallegos","America/Argentina/Salta","America/Argentina/San_Juan","America/Argentina/San_Luis","America/Argentina/Tucuman","America/Argentina/Ushuaia","America/Aruba","America/Asuncion","America/Atikokan","America/Bahia","America/Bahia_Banderas","America/Barbados","America/Belem","America/Belize","America/Blanc-Sablon","America/Boa_Vista","America/Bogota","America/Boise","America/Buenos_Aires","America/Cambridge_Bay","America/Campo_Grande","America/Cancun","America/Caracas","America/Catamarca","America/Cayenne","America/Cayman","America/Chicago","America/Chihuahua","America/Ciudad_Juarez","America/Coral_Harbour","America/Cordoba","America/Costa_Rica","America/Coyhaique","America/Creston","America/Cuiaba","America/Curacao","America/Danmarkshavn","America/Dawson","America/Dawson_Creek","America/Denver","America/Detroit","America/Dominica","America/Edmonton","America/Eirunepe","America/El_Salvador","America/Fort_Nelson","America/Fortaleza","America/Glace_Bay","America/Godthab","America/Goose_Bay","America/Grand_Turk","America/Grenada","America/Guadeloupe","America/Guatemala","America/Guayaquil","America/Guyana","America/Halifax","America/Havana","America/Hermosillo","America/Indiana/Indianapolis","America/Indiana/Knox","America/Indiana/Marengo","America/Indiana/Petersburg","America/Indiana/Tell_City","America/Indiana/Vevay","America/Indiana/Vincennes","America/Indiana/Winamac","America/Indianapolis","America/Inuvik","America/Iqaluit","America/Jamaica","America/Jujuy","America/Juneau","America/Kentucky/Louisville","America/Kentucky/Monticello","America/Kralendijk","America/La_Paz","America/Lima","America/Los_Angeles","America/Louisville","America/Lower_Princes","America/Maceio","America/Managua","America/Manaus","America/Marigot","America/Martinique","America/Matamoros","America/Mazatlan","America/Mendoza","America/Menominee","America/Merida","America/Metlakatla","America/Mexico_City","America/Miquelon","America/Moncton","America/Monterrey","America/Montevideo","America/Montserrat","America/Nassau","America/New_York","America/Nome","America/Noronha","America/North_Dakota/Beulah","America/North_Dakota/Center","America/North_Dakota/New_Salem","America/Nuuk","America/Ojinaga","America/Panama","America/Paramaribo","America/Phoenix","America/Port-au-Prince","America/Port_of_Spain","America/Porto_Velho","America/Puerto_Rico","America/Punta_Arenas","America/Rankin_Inlet","America/Recife","America/Regina","America/Resolute","America/Rio_Branco","America/Santarem","America/Santiago","America/Santo_Domingo","America/Sao_Paulo","America/Scoresbysund","America/Sitka","America/St_Barthelemy","America/St_Johns","America/St_Kitts","America/St_Lucia","America/St_Thomas","America/St_Vincent","America/Swift_Current","America/Tegucigalpa","America/Thule","America/Tijuana","America/Toronto","America/Tortola","America/Vancouver","America/Whitehorse","America/Winnipeg","America/Yakutat","Antarctica/Casey","Antarctica/Davis","Antarctica/DumontDUrville","Antarctica/Macquarie","Antarctica/Mawson","Antarctica/McMurdo","Antarctica/Palmer","Antarctica/Rothera","Antarctica/Syowa","Antarctica/Troll","Antarctica/Vostok","Arctic/Longyearbyen","Asia/Aden","Asia/Almaty","Asia/Amman","Asia/Anadyr","Asia/Aqtau","Asia/Aqtobe","Asia/Ashgabat","Asia/Atyrau","Asia/Baghdad","Asia/Bahrain","Asia/Baku","Asia/Bangkok","Asia/Barnaul","Asia/Beirut","Asia/Bishkek","Asia/Brunei","Asia/Calcutta","Asia/Chita","Asia/Colombo","Asia/Damascus","Asia/Dhaka","Asia/Dili","Asia/Dubai","Asia/Dushanbe","Asia/Famagusta","Asia/Gaza","Asia/Hebron","Asia/Ho_Chi_Minh","Asia/Hong_Kong","Asia/Hovd","Asia/Irkutsk","Asia/Jakarta","Asia/Jayapura","Asia/Jerusalem","Asia/Kabul","Asia/Kamchatka","Asia/Karachi","Asia/Kathmandu","Asia/Katmandu","Asia/Khandyga","Asia/Kolkata","Asia/Krasnoyarsk","Asia/Kuala_Lumpur","Asia/Kuching","Asia/Kuwait","Asia/Macau","Asia/Magadan","Asia/Makassar","Asia/Manila","Asia/Muscat","Asia/Nicosia","Asia/Novokuznetsk","Asia/Novosibirsk","Asia/Omsk","Asia/Oral","Asia/Phnom_Penh","Asia/Pontianak","Asia/Pyongyang","Asia/Qatar","Asia/Qostanay","Asia/Qyzylorda","Asia/Rangoon","Asia/Riyadh","Asia/Saigon","Asia/Sakhalin","Asia/Samarkand","Asia/Seoul","Asia/Shanghai","Asia/Singapore","Asia/Srednekolymsk","Asia/Taipei","Asia/Tashkent","Asia/Tbilisi","Asia/Tehran","Asia/Thimphu","Asia/Tokyo","Asia/Tomsk","Asia/Ulaanbaatar","Asia/Urumqi","Asia/Ust-Nera","Asia/Vientiane","Asia/Vladivostok","Asia/Yakutsk","Asia/Yangon","Asia/Yekaterinburg","Asia/Yerevan","Atlantic/Azores","Atlantic/Bermuda","Atlantic/Canary","Atlantic/Cape_Verde","Atlantic/Faeroe","Atlantic/Faroe","Atlantic/Madeira","Atlantic/Reykjavik","Atlantic/South_Georgia","Atlantic/St_Helena","Atlantic/Stanley","Australia/Adelaide","Australia/Brisbane","Australia/Broken_Hill","Australia/Darwin","Australia/Eucla","Australia/Hobart","Australia/Lindeman","Australia/Lord_Howe","Australia/Melbourne","Australia/Perth","Australia/Sydney","Etc/GMT+1","Etc/GMT+10","Etc/GMT+11","Etc/GMT+12","Etc/GMT+2","Etc/GMT+3","Etc/GMT+4","Etc/GMT+5","Etc/GMT+6","Etc/GMT+7","Etc/GMT+8","Etc/GMT+9","Etc/GMT-1","Etc/GMT-10","Etc/GMT-11","Etc/GMT-12","Etc/GMT-13","Etc/GMT-14","Etc/GMT-2","Etc/GMT-3","Etc/GMT-4","Etc/GMT-5","Etc/GMT-6","Etc/GMT-7","Etc/GMT-8","Etc/GMT-9","Europe/Amsterdam","Europe/Andorra","Europe/Astrakhan","Europe/Athens","Europe/Belgrade","Europe/Berlin","Europe/Bratislava","Europe/Brussels","Europe/Bucharest","Europe/Budapest","Europe/Busingen","Europe/Chisinau","Europe/Copenhagen","Europe/Dublin","Europe/Gibraltar","Europe/Guernsey","Europe/Helsinki","Europe/Isle_of_Man","Europe/Istanbul","Europe/Jersey","Europe/Kaliningrad","Europe/Kiev","Europe/Kirov","Europe/Kyiv","Europe/Lisbon","Europe/Ljubljana","Europe/London","Europe/Luxembourg","Europe/Madrid","Europe/Malta","Europe/Mariehamn","Europe/Minsk","Europe/Monaco","Europe/Moscow","Europe/Oslo","Europe/Paris","Europe/Podgorica","Europe/Prague","Europe/Riga","Europe/Rome","Europe/Samara","Europe/San_Marino","Europe/Sarajevo","Europe/Saratov","Europe/Simferopol","Europe/Skopje","Europe/Sofia","Europe/Stockholm","Europe/Tallinn","Europe/Tirane","Europe/Ulyanovsk","Europe/Vaduz","Europe/Vatican","Europe/Vienna","Europe/Vilnius","Europe/Volgograd","Europe/Warsaw","Europe/Zagreb","Europe/Zurich","Indian/Antananarivo","Indian/Chagos","Indian/Christmas","Indian/Cocos","Indian/Comoro","Indian/Kerguelen","Indian/Mahe","Indian/Maldives","Indian/Mauritius","Indian/Mayotte","Indian/Reunion","Pacific/Apia","Pacific/Auckland","Pacific/Bougainville","Pacific/Chatham","Pacific/Chuuk","Pacific/Easter","Pacific/Efate","Pacific/Enderbury","Pacific/Fakaofo","Pacific/Fiji","Pacific/Funafuti","Pacific/Galapagos","Pacific/Gambier","Pacific/Guadalcanal","Pacific/Guam","Pacific/Honolulu","Pacific/Kanton","Pacific/Kiritimati","Pacific/Kosrae","Pacific/Kwajalein","Pacific/Majuro","Pacific/Marquesas","Pacific/Midway","Pacific/Nauru","Pacific/Niue","Pacific/Norfolk","Pacific/Noumea","Pacific/Pago_Pago","Pacific/Palau","Pacific/Pitcairn","Pacific/Pohnpei","Pacific/Ponape","Pacific/Port_Moresby","Pacific/Rarotonga","Pacific/Saipan","Pacific/Tahiti","Pacific/Tarawa","Pacific/Tongatapu","Pacific/Truk","Pacific/Wake","Pacific/Wallis","UTC"]);
+const PP_COMMON_ZONES=[
+  ['Europe/Warsaw','warsaw','Warsaw'],['Europe/Berlin','berlin','Berlin'],
+  ['Europe/London','london','London'],['Europe/Riga','riga','Riga'],['Europe/Vilnius','vilnius','Vilnius'],
+  ['Europe/Minsk','minsk','Minsk'],['Europe/Moscow','moscow','Moscow'],
+  ['America/New_York','newYork','New York'],['America/Los_Angeles','losAngeles','Los Angeles'],['UTC',null,'UTC']
+];
+function timeZoneLabel(zone){
+  const common=PP_COMMON_ZONES.find(([value])=>value===zone);
+  if(common)return common[1]?(window.ppSharedMessage?.('settings.city.'+common[1])??common[2])+' ('+zone+')':common[2];
+  const fixed=zone.match(/^Etc\/GMT([+-])(\d+)$/);
+  if(fixed)return 'UTC'+(fixed[1]==='-'?'+':'−')+fixed[2].padStart(2,'0')+':00';
+  const city=zone.split('/').pop().replaceAll('_',' ');
+  return city+' ('+zone+')';
+}
+const PP_RUSSIAN_EUROPE_ZONES=new Set(['Europe/Astrakhan','Europe/Kaliningrad','Europe/Kirov','Europe/Moscow','Europe/Samara','Europe/Saratov','Europe/Ulyanovsk','Europe/Volgograd']);
+let ppSupportedTimeZones=null;
+function populateTimezoneSelect(select,current){
+  if(!select)return;
+  const selected=isValidTimezone(current)?current:'Europe/Minsk';
+  ppSupportedTimeZones??=PP_TIME_ZONES.filter(isValidTimezone);
+  const available=new Set(ppSupportedTimeZones);
+  available.add(selected);
+  const fragment=document.createDocumentFragment();
+  function appendGroup(label,zones){
+    if(!zones.length)return;
+    const group=document.createElement('optgroup');group.label=label;
+    for(const zone of zones){
+      const option=document.createElement('option');option.value=zone;option.textContent=timeZoneLabel(zone);group.append(option);
+      available.delete(zone);
+    }
+    fragment.append(group);
+  }
+  appendGroup(window.ppSharedMessage?.('settings.timeZonesCommon')??'Common time zones',PP_COMMON_ZONES.map(([zone])=>zone).filter(zone=>available.has(zone)));
+  const regions=new Map();
+  for(const zone of available){
+    const key=zone.startsWith('Etc/')?'Etc':zone.split('/')[0];
+    if(!regions.has(key))regions.set(key,[]);
+    regions.get(key).push(zone);
+  }
+  for(const [region,zones] of [...regions].sort(([a],[b])=>a==='Etc'?1:b==='Etc'?-1:a.localeCompare(b))){
+    const label=region==='Etc'?(window.ppSharedMessage?.('settings.timeZoneOffsets')??'Fixed UTC offsets'):region;
+    appendGroup(label,zones.sort((a,b)=>Number(PP_RUSSIAN_EUROPE_ZONES.has(a))-Number(PP_RUSSIAN_EUROPE_ZONES.has(b))||a.localeCompare(b)));
+  }
+  select.replaceChildren(fragment);
+  select.value=selected;
+}
+window.addEventListener('profiprofit:language',()=>{
+  for(const id of ['teacher-timezone-select','student-edit-timezone','add-student-timezone']){
+    const select=document.getElementById(id);
+    if(select)populateTimezoneSelect(select,select.value||getTeacherTimezone());
+  }
+});
 function translateHomeworkSettings(){
  document.querySelectorAll('[data-hw-label]').forEach(el=>{
   const key=el.dataset.hwLabel;
@@ -345,7 +403,7 @@ async function loadTeacherTimezone(userId){
   selectedDate=todayISOInTimezone(timezone);
   weekAnchor=dateAtLocalNoon(selectedDate);
   const select=document.getElementById('teacher-timezone-select');
-  if(select)select.value=timezone;
+  populateTimezoneSelect(select,timezone);
 }
 
 function renderTeacherTelegramStatus(profile={}){
@@ -455,10 +513,10 @@ async function setTeacherTimezone(timezone){
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const select=document.getElementById('teacher-timezone-select');
-  if(select)select.value=getTeacherTimezone();
+  populateTimezoneSelect(select,getTeacherTimezone());
 });
 function setCurrency(currency){
-  if(!CURRENCY_SYMBOLS[currency])return;
+  if(!isCurrencyCode(currency))return;
   appCurrency=currency;
   try{localStorage.setItem(CURRENCY_STORAGE_KEY,currency)}catch(e){}
   const select=document.getElementById('currency-select');
@@ -471,12 +529,57 @@ function setCurrency(currency){
 }
 function updateCurrencyLabel(){
   const label=document.getElementById('currency-label');
-  if(label)label.textContent=(typeof getLanguage==='function'&&getLanguage()==='en'?'Currency':'Валюта');
+  if(label)label.textContent=window.ppSharedMessage?.('settings.currency')??(typeof getLanguage==='function'&&getLanguage()==='en'?'Legacy currency':'Валюта старых записей');
 }
-function money(n){
-  return Number(n||0).toLocaleString((typeof getLanguage==='function'&&getLanguage()==='en'?'en-US':'ru-RU'),{
+function updateLegacyCurrencyVisibility(){
+  const old=students.some(s=>!isCurrencyCode(s.currency))||
+    payments.some(p=>!isCurrencyCode(p.currency)&&!isCurrencyCode(studentById(p.student_id)?.currency))||
+    lessons.some(l=>!l.group_id&&!isCurrencyCode(l.currency)&&!isCurrencyCode(studentById(l.student_id)?.currency))||
+    lessonMembers.some(m=>!isCurrencyCode(m.currency)&&!isCurrencyCode(studentById(m.student_id)?.currency));
+  document.getElementById('legacy-currency-setting')?.classList.toggle('hidden',!old);
+}
+// A currency belongs to the student and to new monetary snapshots. NULL is
+// the historical browser-selected denomination; do not relabel old records.
+function isCurrencyCode(value){return typeof value==='string'&&Object.hasOwn(CURRENCY_SYMBOLS,value);}
+function currencyCode(value){return isCurrencyCode(value)?value:appCurrency;}
+function studentById(id){return students.find(s=>id!=null&&String(s.id)===String(id));}
+function money(n,currency){
+  const language=typeof getLanguage==='function'?getLanguage():'ru';
+  return Number(n||0).toLocaleString(language==='en'?'en-US':language==='pl'?'pl-PL':'ru-RU',{
     maximumFractionDigits:2
-  })+' '+CURRENCY_SYMBOLS[appCurrency];
+  })+' '+CURRENCY_SYMBOLS[currencyCode(currency)];
+}
+function moneyTotals(parts){
+  const totals=new Map();
+  for(const part of parts){
+    const currency=currencyCode(part.currency);
+    totals.set(currency,(totals.get(currency)||0)+Number(part.amount||0));
+  }
+  if(!totals.size)return money(0);
+  const order=Object.keys(CURRENCY_SYMBOLS);
+  return [...totals].sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))
+    .map(([currency,amount])=>money(amount,currency)).join(' · ');
+}
+function lessonCurrencyParts(l,free=false){
+  if(!l.group_id)return [{amount:free?0:Number(l.price||0),currency:l.currency??studentById(l.student_id)?.currency}];
+  const members=lessonMembersFor(l);
+  if(members.length)return members.map(m=>({amount:free||m.charged===false?0:Number(m.price??studentById(m.student_id)?.price??0),currency:m.currency??studentById(m.student_id)?.currency,name:studentById(m.student_id)?.name}));
+  return students.filter(s=>!s.archived&&String(s.group_id)===String(l.group_id))
+    .map(s=>({amount:free?0:Number(s.price??0),currency:s.currency,name:s.name}));
+}
+function lessonMoney(l){return moneyTotals(lessonCurrencyParts(l,['cancelled_free','rescheduled'].includes(l.status)));}
+// A scalar group price is retained only for old, single-denomination consumers.
+function groupLegacyPrice(parts){
+  const currencies=new Set(parts.map(p=>p.currency??null));
+  return currencies.size<=1?parts.reduce((sum,p)=>sum+Number(p.amount||0),0):0;
+}
+function paymentCurrency(p){return p.currency??studentById(p.student_id)?.currency;}
+function updatePaymentCurrency(kind,studentId){
+  const input=document.getElementById(kind+'-payment-amount');
+  const label=document.getElementById(kind+'-payment-currency');
+  const currency=studentId?currencyCode(studentById(studentId)?.currency):'';
+  if(label)label.textContent=currency?' ('+currency+')':'';
+  if(input){if(input.dataset.currency&&input.dataset.currency!==currency)input.value='';input.dataset.currency=currency;input.placeholder=currency||'';}
 }
 
 function togglePasswordVisibility(inputId,button){
@@ -611,11 +714,11 @@ function lessonPriceTotal(l){
 }
 async function loadData(){
   [students,lessons,payments,groups,lessonMembers]=await Promise.all([
-    db('/students?select=id,name,price,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance,google_meet_url,timezone,notification_language,native_language,learning_language,english_variant'),
-    db('/lessons?select=id,student,student_id,series_id,date,time,timezone,price,status,duration,group_id,comment'),
-    db('/payments?select=id,student,student_id,amount,date'),
+    db('/students?select=id,name,price,currency,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance,google_meet_url,timezone,notification_language,native_language,learning_language,english_variant'),
+    db('/lessons?select=id,student,student_id,series_id,date,time,timezone,price,currency,status,duration,group_id,comment'),
+    db('/payments?select=id,student,student_id,amount,currency,date'),
     db('/groups?select=id,name'),
-    db('/lesson_members?select=id,lesson_id,student_id,price,charged,attendance_status')
+    db('/lesson_members?select=id,lesson_id,student_id,price,currency,charged,attendance_status')
   ]);
 
   students=students||[];
@@ -623,6 +726,7 @@ async function loadData(){
   payments=payments||[];
   groups=groups||[];
   lessonMembers=lessonMembers||[];
+  updateLegacyCurrencyVisibility();
 
   archived.clear();
 
@@ -929,7 +1033,7 @@ function switchTab(t,options={}){
   if(t==='admin')return loadPlatformAdminDashboard();
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
-  if(t==='students'&&typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();
+  if(t==='students'){if(typeof queueNativeStudentsWorkspaceSize==='function')queueNativeStudentsWorkspaceSize();if(typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();}
   if(t==='settings')openTeacherSettings?.(options.settingsPanel);
 }
 window.addEventListener('popstate',()=>{
@@ -979,11 +1083,11 @@ function renderDashboard(){
   const now=new Date(), today=localISO(now), month=today.slice(0,7);
   const active=students.filter(s=>!s.archived);
   const monthLessons=lessons.filter(l=>String(l.date||'').startsWith(month));
-  const earnedMonth=monthLessons.reduce((sum,l)=>sum+dashboardLessonCharge(l),0);
-  const earnedAll=lessons.reduce((sum,l)=>sum+dashboardLessonCharge(l),0);
-  const receivedMonth=payments.filter(p=>String(p.date||'').startsWith(month)).reduce((sum,p)=>sum+Number(p.amount||0),0);
+  const earnedMonth=moneyTotals(monthLessons.filter(l=>charge.has(l.status)).flatMap(l=>lessonCurrencyParts(l)));
+  const earnedAll=moneyTotals(lessons.filter(l=>charge.has(l.status)).flatMap(l=>lessonCurrencyParts(l)));
+  const receivedMonth=moneyTotals(payments.filter(p=>String(p.date||'').startsWith(month)).map(p=>({amount:p.amount,currency:paymentCurrency(p)})));
   const todayCount=lessons.filter(l=>l.date===today).length;
-  const low=active.map(student=>{const stats=dashboardStudentStats(student);const price=Number(student.price||0);const remaining=price>0?Math.floor((stats.bal+1e-9)/price):Infinity;return {student,stats,price,remaining,status:stats.bal<0?'debt':remaining<=1?'topup':remaining===2?'low':'ok'};}).filter(x=>x.status!=='ok').sort((a,b)=>a.stats.bal-b.stats.bal);
+  const low=active.map(student=>{const stats=dashboardStudentStats(student);const price=Number(student.price||0);const remaining=price>0?Math.floor((stats.bal+1e-9)/price):Infinity;return {student,stats,price,remaining,status:stats.bal<0?'debt':remaining<=1?'topup':remaining===2?'low':'ok'};}).filter(x=>x.status!=='ok').sort((a,b)=>currencyCode(a.student.currency)===currencyCode(b.student.currency)?a.stats.bal-b.stats.bal:a.remaining-b.remaining||String(a.student.name).localeCompare(String(b.student.name)));
   const en=typeof getLanguage==='function'&&getLanguage()==='en';
   let userName=String(
     window.currentTeacherName ||
@@ -1010,16 +1114,16 @@ function renderDashboard(){
   const dashboardDate=document.getElementById('dashboard-date');if(dashboardDate)dashboardDate.textContent=now.toLocaleDateString(en?'en-US':'ru-RU',{month:'long',year:'numeric'});
   const cards=[
     {label:(window.ppSharedMessage?.('dashboard.activeStudents')??(en?'Active students':'Активные ученики')),value:active.length,icon:'♙',action:"switchTab('students')"},
-    {label:(window.ppSharedMessage?.('dashboard.accruedMonth')??(en?'Accrued this month':'Начислено за месяц')),value:money(earnedMonth),icon:'₿'},
-    {label:(window.ppSharedMessage?.('dashboard.earnedAll')??(en?'Earned all time':'Заработано за всё время')),value:money(earnedAll),icon:'↗'},
+    {label:(window.ppSharedMessage?.('dashboard.accruedMonth')??(en?'Accrued this month':'Начислено за месяц')),value:earnedMonth,icon:'₿'},
+    {label:(window.ppSharedMessage?.('dashboard.earnedAll')??(en?'Earned all time':'Заработано за всё время')),value:earnedAll,icon:'↗'},
     {label:(window.ppSharedMessage?.('dashboard.lessonsToday')??(en?'Lessons today':'Занятий сегодня')),value:todayCount,icon:'▦',action:'openTodayCalendar()'},
-    {label:(window.ppSharedMessage?.('dashboard.paymentsMonth')??(en?'Payments received this month':'Получено платежей за месяц')),value:money(receivedMonth),icon:'＋',action:"switchTab('students')"},
+    {label:(window.ppSharedMessage?.('dashboard.paymentsMonth')??(en?'Payments received this month':'Получено платежей за месяц')),value:receivedMonth,icon:'＋',action:"switchTab('students')"},
     {label:(window.ppSharedMessage?.('dashboard.lowBalances')??(en?'Low student balances':'Низкие балансы')),value:low.length,icon:'!',action:"switchTab('students')"}
   ];
   document.getElementById('dashboard-cards').innerHTML=cards.map(c=>'<button '+(c.action?'onclick="'+c.action+'"':'')+' class="app-card rounded-2xl p-4 md:p-5 text-left border min-w-0"><div class="flex items-center justify-between gap-2 mb-3"><span class="text-xs md:text-sm text-slate-500">'+c.label+'</span><span class="text-xl">'+c.icon+'</span></div><div class="text-xl md:text-2xl font-bold break-words">'+c.value+'</div></button>').join('');
   document.getElementById('dashboard-summary') && (document.getElementById('dashboard-summary').innerHTML='<div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.lessonsMonth')??(en?'Lessons this month':'Занятий в этом месяце')))+'</span><strong>'+monthLessons.length+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.lessonsToday')??(en?'Lessons today':'Занятий сегодня')))+'</span><strong>'+todayCount+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.activeStudentsCount')??(en?'Active students':'Активных учеников')))+'</span><strong>'+active.length+'</strong></div>');
   const lowContainer=document.getElementById('dashboard-low-balances');
-  if(lowContainer)lowContainer.innerHTML=low.length?low.slice(0,5).map(x=>{const label=x.status==='debt'?((window.ppSharedMessage?.('dashboard.debt')??(en?'Debt':'Задолженность'))):x.status==='topup'?((window.ppSharedMessage?.('dashboard.topup')??(en?'Top up needed':'Нужно пополнить'))):((window.ppSharedMessage?.('dashboard.lowBalance')??(en?'Low balance':'Низкий баланс')));const color=x.status==='debt'?'text-red-700':x.status==='topup'?'text-orange-600':'text-amber-600';const count=x.status==='debt'?'':(en?' · '+x.remaining+' lessons left':' · осталось занятий: '+x.remaining);return '<button onclick="switchTab(\'students\')" class="w-full flex flex-col gap-1 text-left border-b last:border-0 py-2"><span class="flex justify-between gap-3"><span class="font-medium">'+esc(x.student.name)+'</span><span class="text-sm '+color+'">'+label+'</span></span><span class="flex justify-between gap-3 text-xs text-slate-500"><span>'+money(x.stats.bal)+count+'</span></span></button>';}).join(''):'<p class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.noLowBalances')??(en?'No low balances':'Нет учеников с низким балансом')))+'</p>';
+  if(lowContainer)lowContainer.innerHTML=low.length?low.slice(0,5).map(x=>{const label=x.status==='debt'?((window.ppSharedMessage?.('dashboard.debt')??(en?'Debt':'Задолженность'))):x.status==='topup'?((window.ppSharedMessage?.('dashboard.topup')??(en?'Top up needed':'Нужно пополнить'))):((window.ppSharedMessage?.('dashboard.lowBalance')??(en?'Low balance':'Низкий баланс')));const color=x.status==='debt'?'text-red-700':x.status==='topup'?'text-orange-600':'text-amber-600';const count=x.status==='debt'?'':(en?' · '+x.remaining+' lessons left':' · осталось занятий: '+x.remaining);return '<button onclick="switchTab(\'students\')" class="w-full flex flex-col gap-1 text-left border-b last:border-0 py-2"><span class="flex justify-between gap-3"><span class="font-medium">'+esc(x.student.name)+'</span><span class="text-sm '+color+'">'+label+'</span></span><span class="flex justify-between gap-3 text-xs text-slate-500"><span>'+money(x.stats.bal,x.student.currency)+count+'</span></span></button>';}).join(''):'<p class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.noLowBalances')??(en?'No low balances':'Нет учеников с низким балансом')))+'</p>';
 }
 
 function openTodayCalendar(){selectedDate=todayISOInTimezone(getTeacherTimezone());weekAnchor=dateAtLocalNoon(selectedDate);switchTab('dashboard');renderWeek();document.getElementById('dashboard-calendar')?.scrollIntoView({block:'start',behavior:'smooth'});}
@@ -1052,7 +1156,7 @@ function fillStudentSelects(){
 
   const p=document.getElementById('add-payment-student');
 
-  if(p){const previous=p.value;p.innerHTML='<option value="" disabled selected>Выберите ученика</option>'+studentOptions;if(previous&&Array.from(p.options).some(o=>o.value===previous))p.value=previous;const button=document.getElementById('add-payment-submit');if(button)button.disabled=!p.value||paymentSubmissions.add.busy||paymentSubmissions.add.committed;}
+  if(p){const previous=p.value;p.innerHTML='<option value="" disabled selected>Выберите ученика</option>'+studentOptions;if(previous&&Array.from(p.options).some(o=>o.value===previous))p.value=previous;const button=document.getElementById('add-payment-submit');if(button)button.disabled=!p.value||paymentSubmissions.add.busy||paymentSubmissions.add.committed;updatePaymentCurrency('add',p.value.replace(/^student:/,''));}
 }
 
 function updateLessonGroupButton(){
@@ -1253,7 +1357,7 @@ async function renderGroupChargeExceptions(l){
       '<span>'+
       esc(s.name)+
       ' <span class="text-xs text-slate-500">'+
-      money(m.price??s.price??0)+
+      money(m.price??s.price??0,m.currency??s.currency)+
       '</span></span>'+
       '<input type="checkbox" class="group-charge-checkbox w-4 h-4" data-member-id="'+
       esc(m.id)+
@@ -2870,7 +2974,7 @@ function installStudentProfileMenu(actions){
  const languageLabel=document.createElement('span');languageLabel.textContent=window.ppSharedMessage?.('profile.language')||(en?'Language':'Язык');
  const language=document.createElement('select');language.className='pp-language-select';language.dataset.languageSelect='';
  language.setAttribute('aria-label',languageLabel.textContent);
- for(const [value,name] of [['en','English'],['ru','Русский'],['pl','Polski']]){const option=document.createElement('option');option.value=value;option.textContent=name;language.append(option);}
+ for(const [value,name] of [['en','English'],['pl','Polski'],['ru','Русский']]){const option=document.createElement('option');option.value=value;option.textContent=name;language.append(option);}
  language.value=window.getLanguage?.()||'ru';
  language.addEventListener('change',async event=>{event.stopPropagation();const next=language.value;if(next===window.getLanguage?.())return;window.setLanguage?.(next);close();await ppSaveAppearance();location.reload();});
  languageRow.append(languageLabel,language);menu.append(languageRow);
@@ -3513,7 +3617,7 @@ function renderPublicStudentCalendar(lessonRows){
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
-        <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0))}</span>
+        <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0,l.currency??publicStudent?.currency))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
       </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
@@ -3687,10 +3791,10 @@ function renderPublicStudentFinances(ls,ps){
       0
     );
 
-  document.getElementById('public-paid').textContent=money(paid);
-  document.getElementById('public-spent').textContent=money(spent);
+  document.getElementById('public-paid').textContent=money(paid,publicStudent?.currency);
+  document.getElementById('public-spent').textContent=money(spent,publicStudent?.currency);
   document.getElementById('public-balance').textContent=
-    money(paid-spent);
+    money(paid-spent,publicStudent?.currency);
   const conductedEl=document.getElementById('public-conducted');
   if(conductedEl){
     conductedEl.textContent=ls.filter(l=>l.status==='conducted').length;
@@ -3709,14 +3813,14 @@ function renderPublicStudentFinances(ls,ps){
           '<div class="flex justify-between border-b border-slate-200 py-1">'+
             '<span>'+esc(p.date)+'</span>'+
             '<b class="text-emerald-600">+'+
-              money(p.amount)+
+              money(p.amount,p.currency??publicStudent?.currency)+
             '</b>'+
           '</div>'
       )
       .join('')||
     '<span class="text-slate-400">Пополнений нет</span>';
 
-  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
+  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent,publicStudent?.currency);
 }
 let publicFinanceRefreshStarted=false,publicFinanceRefreshBusy=false;
 let publicFinanceLastRefresh=0;
@@ -3739,6 +3843,7 @@ async function refreshPublicStudentFinances(){
   const snapshot=Array.isArray(data)?data[0]:data;
   if(String(publicStudent?.id)!==studentId||String(snapshot?.student?.id)!==studentId)return;
   if(snapshot.unchanged===true||!Array.isArray(snapshot.lessons)||!Array.isArray(snapshot.payments))return;
+  if(Object.hasOwn(snapshot.student,'currency'))publicStudent.currency=snapshot.student.currency;
   renderPublicStudentFinances(snapshot.lessons,snapshot.payments);
   publicStudentPayments=snapshot.payments;
   publicFinanceVersion=typeof snapshot.version==='string'?{student:publicStudent,version:snapshot.version}:null;
@@ -3801,7 +3906,7 @@ async function openStudentCabinet(){
   document.getElementById('public-student-title').textContent=
     homeworkText('Hello, ','Привет, ')+publicStudent.name+'!';
   document.getElementById('public-student-meta').textContent=
-    money(publicStudent.price||0);
+    money(publicStudent.price||0,publicStudent.currency);
   renderPublicStudentFinances(ls,ps);
   const nextLesson=document.getElementById('public-next-lesson');if(nextLesson){const active=ls.find(l=>publicCalendarTimeStatus(l)==='in_progress');const next=active||future[0];nextLesson.textContent=next?(active?'🟢 Lesson in progress: ':'Next lesson: ')+next.date+' · '+displayTime(next.time):'No upcoming lessons scheduled.';}
   renderPublicLessonsHistory(ls);
@@ -4050,15 +4155,12 @@ async function updateGroupLessonPrice(lessonId){
   const members=await db(
     '/lesson_members?lesson_id=eq.'+
     encodeURIComponent(lessonId)+
-    '&select=student_id,price'
+    '&select=student_id,price,currency'
   );
 
-  // A group lesson total is the sum of the member price snapshots.
-  // Never recalculate old lessons from the students' current profile prices.
-  const total=(members||[]).reduce(
-    (sum,m)=>sum+Number(m.price??0),
-    0
-  );
+  // Single currency: retain the sum of member snapshots. Mixed currency: 0 is
+  // a compatibility placeholder; presentation and charging use member rows.
+  const total=groupLegacyPrice((members||[]).map(m=>({amount:m.price,currency:m.currency})));
 
   await db(
     '/lessons?id=eq.'+

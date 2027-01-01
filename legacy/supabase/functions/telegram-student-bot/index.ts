@@ -59,6 +59,12 @@ Deno.serve(async (req) => {
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const languageFor = teacherLanguages(db);
+  const clientLang = notices.teacherLocale(String(message?.from?.language_code ?? '').toLowerCase().split(/[-_]/)[0]);
+  const pendingLanguage = (lang: string) => ({
+    en:'✅ Telegram is connected to ProfiProfit. Notifications are off until your teacher selects a notification language.',
+    ru:'✅ Telegram подключён к ProfiProfit. Уведомления отключены, пока преподаватель не выберет их язык.',
+    pl:'✅ Telegram został połączony z ProfiProfit. Powiadomienia są wyłączone, dopóki nauczyciel nie wybierze ich języka.'
+  }[lang] ?? '');
   const setupError = (lang: string) => ({
     en:"Could not connect Telegram. Please request a new connection link.",
     ru:"Не удалось подключить Telegram. Запросите новую ссылку.",
@@ -109,7 +115,7 @@ Deno.serve(async (req) => {
       const confirmation = notices.studentText(linkedStudents[0], (lang: string) => ({
         en:"Telegram notifications have been disconnected.",ru:"Уведомления Telegram отключены.",pl:"Powiadomienia Telegram zostały wyłączone."
       }[lang]));
-      if (confirmation) await sendMessage(chatId, confirmation);
+      await sendMessage(chatId, confirmation || ({en:'Telegram notifications have been disconnected.',ru:'Уведомления Telegram отключены.',pl:'Powiadomienia Telegram zostały wyłączone.'}[clientLang] ?? ''));
       return new Response("ok");
     }
     await sendMessage(chatId, "No linked student account was found. / Подключённый аккаунт ученика не найден.");
@@ -121,7 +127,7 @@ Deno.serve(async (req) => {
       .select("id,name,teacher_id,notification_language,learning_language").eq("telegram_chat_id", chatId).maybeSingle();
     if (student) {
       const confirm = async (texts: Record<string,string>) => {
-        const response = notices.studentText(student, (lang: string) => texts[lang]);
+        const response = notices.studentText(student, (lang: string) => texts[lang]) || texts[clientLang];
         if (response) await sendMessage(chatId, response);
       };
       const { data: teacher } = await db.from("profiles").select("id,telegram_chat_id")
@@ -159,7 +165,7 @@ Deno.serve(async (req) => {
   if (!payload) {
     const { data: linked } = await db.from("students").select("notification_language,learning_language").eq("telegram_chat_id",chatId).maybeSingle();
     if (linked) {
-      const text = notices.studentText(linked, connected);
+      const text = notices.studentText(linked, connected) || pendingLanguage(clientLang);
       if (text) await sendMessage(chatId, text);
     } else {
       const { data: teacher } = await db.from("profiles").select("id").eq("telegram_chat_id",chatId).maybeSingle();
@@ -199,7 +205,7 @@ Deno.serve(async (req) => {
   }
 
   if (student.telegram_chat_id && Number(student.telegram_chat_id) !== Number(chatId)) {
-    const failure = notices.studentText(student,setupError);
+    const failure = notices.studentText(student,setupError) || setupError(clientLang);
     if (failure) await sendMessage(chatId, failure);
     return new Response("ok");
   }
@@ -212,7 +218,7 @@ Deno.serve(async (req) => {
 
   if (updateError) {
     console.error("Student connection update failed", updateError.message);
-    const failure = notices.studentText(student,setupError);
+    const failure = notices.studentText(student,setupError) || setupError(clientLang);
     if (failure) await sendMessage(chatId, failure);
     return new Response("ok");
   }
@@ -221,6 +227,6 @@ Deno.serve(async (req) => {
     const greeting = {en:"Hi",ru:"Здравствуйте",pl:"Cześć"}[lang];
     return `${greeting}, ${escapeHtml(student.name)}!\n${connected(lang)}`;
   });
-  if (confirmation) await sendMessage(chatId, confirmation, cabinetButtons(student.notification_language, student.id));
+  await sendMessage(chatId, confirmation || pendingLanguage(clientLang), cabinetButtons(notices.supported(student.notification_language) ? student.notification_language : clientLang, student.id));
   return new Response("ok");
 });

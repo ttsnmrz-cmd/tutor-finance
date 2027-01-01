@@ -672,6 +672,19 @@ html:not([data-theme="dark"]) #student-public-view .pp-student-layout>.pp-studen
 }
 
 
+/* Compact student forms: shared price/currency pair, single Telegram status. */
+#student-modal > .app-card,#add-modal[data-active-tab="student"] > .app-card{max-width:32rem;max-height:90vh;overflow-y:auto;min-width:0}
+.student-price-currency-fields>label,.student-price-currency-fields input,.student-price-currency-fields select{min-width:0}
+#student-modal .student-telegram-link-fields{display:grid;gap:4px}
+#student-modal .student-telegram-link-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}
+#student-modal .student-telegram-link-row>*{min-width:0;min-height:40px;box-sizing:border-box}
+#student-modal :is(.student-telegram-link-row input,#student-notification-settings select){border:1px solid #bcb0d0!important;border-radius:9px!important;background:transparent;color:inherit}
+#student-modal .student-settings-tabs button[data-student-settings-tab="telegram"]{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;min-width:0}
+#student-modal #student-telegram-tab-status{font-size:.75rem;line-height:1.2;font-weight:600;white-space:nowrap;color:#727080}
+#student-modal #student-telegram-tab-status[data-connected="true"]{color:#166534;background:#dcfce7;padding:2px 6px;border-radius:999px}
+#student-modal .student-settings-tabs button[aria-pressed="true"] #student-telegram-tab-status[data-connected="false"]{color:#ded4ed}
+html[data-theme="dark"] #student-modal #student-telegram-tab-status[data-connected="false"]{color:#a7a1b5}
+html[data-theme="dark"] #student-modal .student-settings-tabs button[aria-pressed="true"] #student-telegram-tab-status[data-connected="false"]{color:#e1d5ef}
 #student-modal .student-settings-tabs{display:flex;gap:6px;border-bottom:1px solid #d9d0e5;padding-bottom:8px}
 #student-modal .student-settings-tabs button{flex:1;padding:9px 12px;border-radius:8px;border:1px solid #d9d0e5;color:inherit}
 #student-modal .student-settings-tabs button[aria-pressed=true]{background:#4e2a84;color:white;border-color:#4e2a84}
@@ -846,7 +859,7 @@ html[data-theme="dark"] dialog.pp-homework-assign-dialog :is(select,textarea,inp
 /* Student settings: clear selected tab and Telegram connection action. */
 #student-modal .student-settings-tabs button{font-weight:600!important;background:transparent!important;color:#51465f!important;border:1px solid #cfc5dc!important}
 #student-modal .student-settings-tabs button[aria-pressed="true"]{background:#4e2a84!important;color:#fff!important;border-color:#4e2a84!important;box-shadow:inset 0 -3px 0 #d8c4f4!important}
-#student-modal #student-telegram-link-button{background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;font-weight:600!important;padding:10px 12px!important}
+#student-modal #student-telegram-link-button{background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;font-weight:600!important;padding:6px 8px!important;line-height:1.2;overflow-wrap:normal;white-space:normal}
 #student-modal #student-telegram-link-button:not(:disabled):hover{background:#623b99!important}
 html[data-theme="dark"] #student-modal .student-settings-tabs button{background:#24202e!important;color:#d7cfe2!important;border-color:#51465f!important}
 html[data-theme="dark"] #student-modal .student-settings-tabs button[aria-pressed="true"]{background:#70509e!important;color:#fff!important;border-color:#c8a9f0!important;box-shadow:inset 0 -3px 0 #d8c4f4!important}
@@ -2771,15 +2784,15 @@ html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-fo
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
 
 /* Teacher student lists use the same continuous surface and separators as Materials. */
-html[data-theme] #teacher-app #tab-students .native-divided-list:has(> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row)){
+html[data-theme] #teacher-app #tab-students .native-divided-list:has(> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row,.native-group-member)){
  border:1px solid var(--pp-shell-border,var(--border-color));border-radius:13px;
  background:var(--card-bg);padding:0;gap:0;box-sizing:border-box;
 }
-html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row),
+html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row,.native-group-member),
 html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{
  margin:0!important;border:0!important;border-radius:0!important;
 }
-html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row):not(:last-child){
+html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row,.native-group-member):not(:last-child){
  border-bottom:1px solid var(--pp-shell-border,var(--border-color))!important;
 }
 html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row:not(:last-child){
@@ -2821,7 +2834,8 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
 }
 #native-student-detail .native-history-more:is(:hover,:focus-visible){background:var(--accent-soft)}
 /* Count the separator inside the minimum height, including the homework wrapper. */
-#teacher-app #tab-students #students-list > .native-student-row,
+#teacher-app #tab-students :is(#students-list,#groups-list) > .native-student-row,
+#teacher-app #tab-students .native-group-roster > .native-group-member,
 #teacher-app #native-student-detail .native-history-scroll.native-divided-list > :is(.native-history-row,.pp-homework-list-row) {
  box-sizing:border-box;
  min-height:44px;
@@ -3390,4 +3404,55 @@ html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {margin
  #teacher-app #native-student-detail .native-lesson-toolbar {grid-template-columns:minmax(0,1fr) auto}
  #teacher-app #native-student-detail .native-lesson-filter-wrap {grid-column:2;grid-row:1}
  #teacher-app #native-student-detail .native-quick-report {grid-column:1/-1;justify-content:start;padding:0}
+}
+
+/* Student/group directory: stretch both panels to the available work area
+   without stretching list rows or forcing nested scroll areas on mobile. */
+@media(min-width:951px){
+ #teacher-app #tab-students .native-students-grid{min-height:var(--pp-students-min-height,0);align-items:stretch!important}
+ #teacher-app #tab-students .native-students-panel,#teacher-app #tab-students #native-student-detail{align-self:stretch!important}
+}
+#tab-students .native-groups-panel{padding:0!important;margin-top:0!important}
+#tab-students #groups-list{max-height:min(66vh,720px);overflow-y:auto;overscroll-behavior:contain;padding-right:5px}
+#tab-students #groups-list>.native-group-row{display:grid;margin:0!important}
+#tab-students .native-group-count{font-size:12px;line-height:18px;padding:3px 8px;border-radius:10px;background:var(--bg-color);color:var(--text-secondary);font-weight:600;flex:none}
+.native-group-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.native-group-avatar svg{display:block}
+#tab-students .native-group-delete{color:#b91c1c}
+html[data-theme="dark"] #tab-students .native-group-delete{color:#fca5a5}
+.native-group-summary{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding:10px 0 14px;border-bottom:1px solid var(--border-color)}
+.native-group-summary small,.native-group-detail-title>span,.native-group-member small{font-size:12px;color:var(--text-secondary)}
+.native-group-summary strong{font-size:18px;overflow-wrap:anywhere}
+.native-group-detail-title{display:flex;align-items:baseline;gap:8px;justify-content:space-between;flex-wrap:wrap;margin:16px 0 10px}
+.native-group-detail-title h3{font-size:15px;font-weight:650;margin:0}
+.native-group-detail-title>span{font-size:11px}
+.native-group-roster{max-height:min(58vh,560px);overflow-y:auto;min-width:0}
+.native-group-member,.native-group-roster-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,132px) minmax(86px,114px) minmax(60px,76px);align-items:center;gap:12px;padding:8px 10px;min-width:0}
+.native-group-roster-head{border-bottom:1px solid var(--pp-shell-border,var(--border-color));font-size:12px;color:var(--text-secondary);font-weight:600}
+.native-group-roster-head>span:nth-child(2),.native-group-roster-head>span:nth-child(3){text-align:right}
+@media(min-width:601px){.native-group-member small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.native-group-member-price,.native-group-member-balance{display:grid;gap:3px;white-space:nowrap;min-width:0;text-align:right}
+.native-group-member strong{font-size:13px;font-weight:650}
+.native-group-member-balance strong{padding:2px 6px;border-radius:8px;justify-self:end}
+.native-group-member-name{text-align:start;color:inherit;font-weight:650;min-width:0;overflow-wrap:anywhere}
+.native-group-member-name:hover{text-decoration:underline}
+.native-group-member-remove{font-size:12px;color:#b91c1c;border-radius:8px;padding:6px 8px;white-space:nowrap}
+.native-group-member-remove:hover{background:#fee2e2}
+html[data-theme="dark"] .native-group-member-remove{color:#fca5a5}
+html[data-theme="dark"] .native-group-member-remove:hover{background:#472833}
+#group-choice-modal .native-group-picker{max-height:min(52vh,340px);overflow-y:auto;display:grid;gap:3px;margin-top:8px}
+#group-choice-modal .native-group-picker-row{display:flex;gap:12px;justify-content:space-between;align-items:center;text-align:start;padding:9px 10px;border-radius:10px;color:inherit;border:1px solid var(--border-color);min-width:0}
+#group-choice-modal .native-group-picker-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+#group-choice-modal .native-group-picker-row small{display:block;font-size:12px;color:var(--text-secondary)}
+#group-choice-modal .native-group-picker-row>span:last-child{font-size:12px;flex:none;color:var(--primary-color)}
+#group-choice-modal .native-group-picker-row:hover{background:var(--accent-soft)}
+.student-group-timezone-fields>label,.student-group-timezone-fields select{min-width:0}
+@media(max-width:950px){#tab-students #groups-list,.native-group-roster{max-height:none;overflow-y:visible}}
+@media(max-width:600px){
+ .native-group-roster-head{display:none}
+ .native-group-member{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+ .native-group-member-name{grid-column:1;grid-row:1}
+ .native-group-member-remove{grid-column:2;grid-row:1;justify-self:end}
+ .native-group-member-price,.native-group-member-balance{grid-row:2;text-align:start}
+ .native-group-member-balance strong{justify-self:start}
 }

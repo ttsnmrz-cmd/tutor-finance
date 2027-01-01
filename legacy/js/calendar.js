@@ -125,7 +125,7 @@ function renderWeek(){
       const height=Math.max(48,Math.min(180,Number(l.duration||60)*pxPerHour/60-4));
       const comment=String(l.comment||'').trim();
       const cancelled=['rescheduled','cancelled_charge','cancelled_free'].includes(l.status);
-      return '<button type="button" style="top:'+top+'px;height:'+height+'px" onclick="openCalendarLessonSummary(\''+esc(l.id)+'\')" class="calendar-event-card native-timed-event '+(height<64?'is-short ':'')+(l.displayStatus==='conducted'?'is-completed ':'')+(cancelled?'is-cancelled':'')+'"><span class="native-event-time-row"><strong class="calendar-event-time">'+esc(displayTime(l.time))+'</strong><span class="calendar-event-source" hidden></span></span><strong class="calendar-event-title" title="'+esc(lessonTitle(l))+'">'+esc(lessonTitle(l))+'</strong><span class="native-event-row native-event-details"><span class="calendar-event-meta">'+money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))+'</span><span data-calendar-status-id="'+esc(l.id)+'" class="status '+teacherCalendarStatusClass(l.displayStatus)+'">'+teacherCalendarStatusLabel(l.displayStatus)+'</span></span>'+(comment?'<span class="native-event-comment" title="'+esc(comment)+'">'+esc(comment)+'</span>':'')+'</button>';
+      return '<button type="button" style="top:'+top+'px;height:'+height+'px" onclick="openCalendarLessonSummary(\''+esc(l.id)+'\')" class="calendar-event-card native-timed-event '+(height<64?'is-short ':'')+(l.displayStatus==='conducted'?'is-completed ':'')+(cancelled?'is-cancelled':'')+'"><span class="native-event-time-row"><strong class="calendar-event-time">'+esc(displayTime(l.time))+'</strong><span class="calendar-event-source" hidden></span></span><strong class="calendar-event-title" title="'+esc(lessonTitle(l))+'">'+esc(lessonTitle(l))+'</strong><span class="native-event-row native-event-details"><span class="calendar-event-meta">'+lessonMoney(l)+'</span><span data-calendar-status-id="'+esc(l.id)+'" class="status '+teacherCalendarStatusClass(l.displayStatus)+'">'+teacherCalendarStatusLabel(l.displayStatus)+'</span></span>'+(comment?'<span class="native-event-comment" title="'+esc(comment)+'">'+esc(comment)+'</span>':'')+'</button>';
     }).join('');
     return '<div class="native-day"><button type="button" class="calendar-day-heading '+(isToday?'is-today':'')+'" onclick="selectDay(\''+key+'\')"><span class="calendar-weekday">'+d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')+'</span><span class="calendar-day-number">'+d.getDate()+'</span></button><div class="native-day-track'+(isToday?' is-today-column':'')+'" data-date="'+key+'" onclick="createLessonFromCalendarSlot(event,this)" style="height:'+((hourEnd-hourStart)*pxPerHour)+'px">'+cards+'</div></div>';
   }).join('');
@@ -219,7 +219,7 @@ function renderDay(){
             </div>
 
             <div class="text-xs text-slate-500 ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'line-through opacity-60':''}">
-              ${l.duration||60} ${window.ppSharedMessage?.('calendar.minutes')??(window.getLanguage?.()==='en'?'min':'мин')} · ${money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))}
+              ${l.duration||60} ${window.ppSharedMessage?.('calendar.minutes')??(window.getLanguage?.()==='en'?'min':'мин')} · ${lessonMoney(l)}
             </div>
 
             ${l.comment
@@ -275,7 +275,7 @@ function openCalendarLessonSummary(id,context){
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',(window.ppSharedMessage?.('calendar.close')??tr('Close','Закрыть')));close.style.cssText='font-size:24px;padding:4px 8px';close.onclick=()=>{d.close();d.remove();};header.append(title,close);d.append(header);
  const meta=document.createElement('div');meta.style.cssText='display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding-bottom:12px;border-bottom:1px solid #827a9044';
  const status=document.createElement('span');status.dataset.calendarStatusId=String(l.id);status.className='status '+teacherCalendarStatusClass(teacherCalendarTimeStatus(l));status.textContent=teacherCalendarStatusLabel(teacherCalendarTimeStatus(l));
- const price=document.createElement('strong');price.textContent=money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l));meta.append(status,price);d.append(meta);
+ const price=document.createElement('strong');price.textContent=lessonMoney(l);meta.append(status,price);d.append(meta);
  const details=document.createElement('div');details.style.cssText='display:grid;gap:10px;margin-bottom:20px';
  function line(value){const p=document.createElement('div');p.textContent=value;details.append(p);}
  line('▦  '+dateAtLocalNoon(dt.date).toLocaleDateString(tr('en-US','ru-RU'),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));

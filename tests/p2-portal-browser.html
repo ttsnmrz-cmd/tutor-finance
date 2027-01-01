@@ -291,9 +291,9 @@ try{
      if(commonLeft===undefined)commonLeft=content.left;
      else check(Math.abs(content.left-commonLeft)<=2,theme+' content jumps between tabs');
      check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from Classroom: '+getComputedStyle(sidebar).backgroundColor+' / '+getComputedStyle(sidebar).backdropFilter);
-     const surfaces=tab===dashboard?[...metrics.children,calendar]:tab===students?[students]:[library.querySelector('.ml-workspace')];
+     const surfaces=tab===dashboard?[...metrics.children,calendar]:tab===students?[...students.querySelectorAll('.native-students-panel,.native-student-detail')]:[library.querySelector('.ml-workspace')];
      for(const panel of surfaces){const style=getComputedStyle(panel);check(style.backgroundColor===expectedGlass&&style.backdropFilter==='blur(1px)',theme+' mismatched workspace surface '+tab.id+': '+style.backgroundColor);check(style.borderTopLeftRadius==='12px',theme+' inconsistent workspace radius '+tab.id);}
-     if(tab===students){for(const panel of students.querySelectorAll('.native-students-panel,.native-student-detail'))check(getComputedStyle(panel).backgroundColor==='rgba(0, 0, 0, 0)',theme+' double layer in Students');}
+     if(tab===students){const shell=getComputedStyle(students);check(shell.backgroundColor==='rgba(0, 0, 0, 0)'&&shell.borderTopWidth==='0px'&&shell.paddingTop==='0px'&&shell.paddingLeft==='0px'&&shell.backdropFilter==='none',theme+' redundant outer layer in Students');check(surfaces.length===2,theme+' standalone Students panels missing');}
      if(tab===dashboard){
       const heights=[...metrics.children].map(el=>el.getBoundingClientRect().height);
       check(Math.max(...heights)-Math.min(...heights)<=2,theme+' unequal dashboard card heights');
