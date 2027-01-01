@@ -43,6 +43,7 @@ if(!/\/student-currency\/$|^http:\/\/127\.0\.0\.1:\d+\/$/.test(base))throw Error
  assert.ok(await page.locator('#native-tab-individual').evaluate(el=>el.classList.contains('is-active')));
  await page.locator('.student-menu-wrap button.native-student-edit').click();
  assert.equal(await page.locator('.student-menu-wrap button[onclick*="telegram"]').count(),0);
+assert.equal(await page.locator('.student-menu-wrap button[onclick*="addToGroup"]').count(),0);
  await page.locator('.student-menu-wrap button[onclick*="openStudentEdit"]').click();
  assert.equal(await page.locator('#student-edit-group').inputValue(),'demo-group');
  await page.locator('#student-edit-group').selectOption('');
