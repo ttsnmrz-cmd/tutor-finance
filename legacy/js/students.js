@@ -806,7 +806,7 @@ async function openStudentEdit(id,tab='general'){
   document.getElementById('student-edit-price').value=
     String(s.price??40);
   const timezoneSelect=document.getElementById('student-edit-timezone');
-  if(timezoneSelect)timezoneSelect.value=s.timezone||'Europe/Minsk';
+  populateTimezoneSelect(timezoneSelect,s.timezone||'Europe/Minsk');
 
   document.getElementById('student-notify-1h').checked=s.telegram_notify_1h!==false;
   document.getElementById('student-notify-10m').checked=s.telegram_notify_10m!==false;
@@ -1347,13 +1347,14 @@ function showAddForm(type){
             `<option value="${esc(g.id)}">${esc(g.name)}</option>`
           ).join('')}
         </select>
-      </label><label class="text-sm font-semibold"><span data-student-message="students.timeZone">${esc(window.ppSharedMessage?.('students.timeZone')??'Time zone')}</span><select id="add-student-timezone" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required>${Array.from(document.getElementById('student-edit-timezone').options).map(o=>'<option value="'+esc(o.value)+'"'+(o.value===getTeacherTimezone()?' selected':'')+'>'+esc(o.textContent.replace(/\s*\([^)]*\)$/,''))+'</option>').join('')}</select></label></div>
+      </label><label class="text-sm font-semibold"><span data-student-message="students.timeZone">${esc(window.ppSharedMessage?.('students.timeZone')??'Time zone')}</span><select id="add-student-timezone" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required></select></label></div>
 
       <button onclick="addStudent()" class="primary-btn w-full rounded-xl py-2 font-semibold">
         Добавить
       </button>
     </div>`;
     document.getElementById('add-student-currency').addEventListener('change',()=>{const price=document.getElementById('add-student-price');price.value='';price.focus();});
+    populateTimezoneSelect(document.getElementById('add-student-timezone'),getTeacherTimezone());
     const languages=document.createElement('div');languages.className='grid gap-3 items-end';languages.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
     languages.append(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'));
     c.querySelector('button[onclick="addStudent()"]').before(languages,studentNativeLanguageField('add-student-notification-language'));
