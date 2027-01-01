@@ -68,6 +68,9 @@ test('PL teacher, EN lesson: compare every captured student body with its single
     assert.deepEqual(teacherMessages(events),baseline);
     for(const [type,all] of Object.entries(events)){
       const student=all.filter(m=>m.chat_id===101);
+      if(!texts[lang] && type==='connected'){
+        assert.equal(student.length,1);assert.match(student[0].text,/Notifications are off until/);continue;
+      }
       if(!texts[lang] || ['in_progress','submitted'].includes(type)){
         assert.equal(student.length,0);continue;
       }
@@ -82,4 +85,14 @@ test('PL teacher, EN lesson: compare every captured student body with its single
   assert.deepEqual(await samples('pl','de'),texts.pl);
   assert.deepEqual(await samples('ru',null),texts.ru);
   assert.deepEqual(await samples('pl','en','xx'),await samples('pl','en','en'));
+});
+
+test('Direct Telegram connection confirms in client language without configuring background notifications',async()=>{
+  for(const [code,expected] of [['pl-PL',/Powiadomienia są wyłączone/],['ru',/Уведомления отключены/],['de',/Notifications are off until/]]){
+    const msgs=await simulate('telegram-student-bot',{message:{chat:{id:101},from:{language_code:code},text:'/start fixture'}},null);
+    assert.equal(msgs.length,1);assert.match(msgs[0].text,expected);
+    assert.ok(msgs[0].reply_markup.inline_keyboard.length===1);
+  }
+  const events=await samples(null);
+  for(const [key,msgs] of Object.entries(events))if(key!=='connected')assert.equal(msgs.filter(m=>m.chat_id===101).length,0,key);
 });

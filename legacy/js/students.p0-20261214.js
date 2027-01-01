@@ -742,10 +742,9 @@ function studentNativeLanguageField(id,value=''){
  const select=document.createElement('select');select.id=id;select.className='soft-input mt-1 w-full rounded-xl px-3 py-2';
  if(notifications){
    label.style.gridColumn='1 / -1';
-   select.required=id==='add-student-notification-language';
    if(!['ru','en','pl'].includes(value))value='';
  }
- for(const [code,key] of [['',notifications?'students.chooseNotificationLanguage':'students.nativeLanguageUnset'],['ru','students.nativeLanguageRu'],['pl','students.nativeLanguagePl'],['en','students.nativeLanguageEn']]){
+ for(const [code,key] of [['',notifications?'students.chooseNotificationLanguage':'students.nativeLanguageUnset'],['en','students.nativeLanguageEn'],['pl','students.nativeLanguagePl'],['ru','students.nativeLanguageRu']]){
   const option=document.createElement('option');if(learning&&(code==='ru'||(!code&&value)))continue;
   option.value=code;option.textContent=window.ppSharedMessage(key);select.append(option);
  }
@@ -779,6 +778,31 @@ function setStudentCurrencyControls(s){
  }else select.addEventListener('change',()=>{node.querySelector('input').value='';node.querySelector('input').focus();});
  return node;
 }
+function updateStudentTelegramConnection(s){
+ const connected=!!s.telegram_chat_id;
+ const label=window.ppSharedMessage(connected?'students.telegramConnected':'students.telegramDisconnected');
+ document.getElementById('student-notification-settings')?.classList.toggle('hidden',!connected);
+ const status=document.getElementById('student-telegram-status');
+ if(status){status.textContent=label;status.className='text-sm font-semibold '+(connected?'text-emerald-600':'text-amber-600');}
+ const tabStatus=document.getElementById('student-telegram-tab-status');
+ if(tabStatus)tabStatus.textContent=label;
+ document.getElementById('student-telegram-check')?.classList.toggle('hidden',connected);
+}
+async function checkStudentTelegramConnection(){
+ const id=document.getElementById('student-edit-id')?.value;
+ const s=students.find(x=>String(x.id)===id);
+ const button=document.getElementById('student-telegram-check');
+ if(!s||!button||button.disabled)return;
+ button.disabled=true;
+ try{
+  const result=await db('/students?select=telegram_chat_id,telegram_link_token&id=eq.'+encodeURIComponent(id));
+  if(!result?.[0]||document.getElementById('student-edit-id')?.value!==id)return;
+  s.telegram_chat_id=result[0].telegram_chat_id;s.telegram_link_token=result[0].telegram_link_token;
+  updateStudentTelegramConnection(s);
+  const linkButton=document.getElementById('student-telegram-link-button');
+  linkButton.disabled=!s.telegram_link_token;linkButton.classList.toggle('opacity-50',!s.telegram_link_token);
+ }catch(e){showError(e);}finally{button.disabled=false;}
+}
 async function openStudentEdit(id,tab='general'){
   const s=students.find(
     x=>String(x.id)===String(id)
@@ -796,10 +820,14 @@ async function openStudentEdit(id,tab='general'){
   document.getElementById('student-edit-notification-language')?.closest('label')?.remove();
   languages.replaceChildren(
     studentNativeLanguageField('student-edit-native-language',s.native_language),
-    studentNativeLanguageField('student-edit-learning-language',s.learning_language),
-    studentNativeLanguageField('student-edit-notification-language',s.notification_language)
+    studentNativeLanguageField('student-edit-learning-language',s.learning_language)
   );
-  if(tab==='telegram')document.getElementById('student-settings-telegram').prepend(languages.lastElementChild);
+  const notificationField=studentNativeLanguageField('student-edit-notification-language',s.notification_language);
+  const notificationSettings=document.getElementById('student-notification-settings');
+  notificationSettings.prepend(notificationField);
+  const notificationSelect=notificationField.querySelector('select');
+  const refreshLanguageHint=()=>document.getElementById('student-notification-language-hint').classList.toggle('hidden',!!notificationSelect.value);
+  notificationSelect.addEventListener('change',refreshLanguageHint);refreshLanguageHint();
   setStudentCurrencyControls(s).after(languages);
   document.getElementById('student-edit-meet').value=s.google_meet_url||'';
   document.getElementById('student-edit-telegram').value=s.telegram||'';
@@ -816,12 +844,7 @@ async function openStudentEdit(id,tab='general'){
   if(notifyHomework)notifyHomework.checked=s.telegram_notify_homework===true;
   document.getElementById('student-notify-balance').checked=s.telegram_notify_balance!==false;
 
-  const connected=!!s.telegram_chat_id;
-  const status=document.getElementById('student-telegram-status');
-  if(status){
-    status.textContent=connected?'Telegram подключён':'Telegram не подключён';
-    status.className='text-sm font-semibold '+(connected?'text-emerald-600':'text-amber-600');
-  }
+  updateStudentTelegramConnection(s);
 
   const linkButton=document.getElementById('student-telegram-link-button');
   if(linkButton){
@@ -831,10 +854,11 @@ async function openStudentEdit(id,tab='general'){
 
   switchStudentSettingsTab(tab);
   const modal=document.getElementById('student-modal');
-  modal?.querySelectorAll('[data-student-settings-tab]').forEach(button=>button.style.display='none');
-  const heading=modal?.querySelector('h2,h3');if(heading)heading.textContent=tab==='telegram'?'Edit Telegram settings':"Edit student's info";
+  modal?.querySelectorAll('[data-student-settings-tab]').forEach(button=>button.style.removeProperty('display'));
+  const heading=modal?.querySelector('h2,h3');if(heading)heading.textContent=window.ppSharedMessage('students.editStudentSettings');
   document.querySelectorAll('[id^="menu-"]').forEach(m=>m.classList.add('hidden'));
   showModal('student-modal');
+  if(tab==='telegram')void checkStudentTelegramConnection();
 }
 
 async function saveStudent(){
@@ -918,16 +942,10 @@ async function saveStudent(){
           ...(currency!==s.currency?{currency}:{}),
           telegram,
           google_meet_url,
-          notification_language:document.getElementById('student-edit-notification-language').value||null,
           native_language:document.getElementById('student-edit-native-language')?.value||null,
           learning_language:document.getElementById('student-edit-learning-language').value||null,
           english_variant:document.getElementById('student-edit-learning-language').value==='en'?(s.english_variant||'UK'):null,
-          telegram_notify_1h,
-          telegram_notify_10m,
-          telegram_notify_changes,
-          telegram_notify_payments,
-          telegram_notify_homework,
-          telegram_notify_balance,
+          ...(s.telegram_chat_id?{notification_language:document.getElementById('student-edit-notification-language').value||null,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_homework,telegram_notify_balance}:{}),
           timezone
         })
       }
@@ -1338,7 +1356,7 @@ function showAddForm(type){
 
       <input id="add-student-email" type="email" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Email (необязательно)">
 
-      <input id="add-student-telegram" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Telegram username (необязательно)">
+      <label class="text-sm font-semibold"><span class="flex justify-between gap-2 items-baseline"><span>Telegram</span><span class="text-xs font-normal text-slate-500" data-student-message="students.telegramAfterSave">${esc(window.ppSharedMessage('students.telegramAfterSave'))}</span></span><input id="add-student-telegram" class="soft-input mt-1 w-full rounded-xl px-3 py-2" placeholder="Telegram username (необязательно)"></label>
 
       <div class="grid gap-3 items-end" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="text-sm font-semibold">Группа
         <select id="add-student-group" class="soft-input mt-1 w-full rounded-xl px-3 py-2">
@@ -1357,7 +1375,7 @@ function showAddForm(type){
     populateTimezoneSelect(document.getElementById('add-student-timezone'),getTeacherTimezone());
     const languages=document.createElement('div');languages.className='grid gap-3 items-end';languages.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
     languages.append(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'));
-    c.querySelector('button[onclick="addStudent()"]').before(languages,studentNativeLanguageField('add-student-notification-language'));
+    c.querySelector('button[onclick="addStudent()"]').before(languages);
   }
 
   if(type==='group'){
@@ -1421,12 +1439,6 @@ async function addStudent(){
     if(!isCurrencyCode(currency)){document.getElementById('add-student-currency')?.reportValidity();return;}
     if(!priceField||priceField.value.trim()===''||!Number.isFinite(price)||price<0){priceField?.reportValidity();return;}
     if(!isValidTimezone(timezone)){timezoneField?.reportValidity();return;}
-    const notificationLanguage=document.getElementById('add-student-notification-language');
-    if(!['ru','en','pl'].includes(notificationLanguage.value)){
-      notificationLanguage.focus();
-      notificationLanguage.reportValidity();
-      return;
-    }
 
     const {
       data: { user },
@@ -1470,7 +1482,7 @@ async function addStudent(){
           timezone,
           group_id:gid||null,
           archived:false,
-          notification_language:notificationLanguage.value,
+          notification_language:null,
           native_language:document.getElementById('add-student-native-language')?.value||null,
           learning_language:document.getElementById('add-student-learning-language').value||null,
           english_variant:document.getElementById('add-student-learning-language').value==='en'?'UK':null,
@@ -1702,7 +1714,7 @@ async function saveStudentPayment(){return submitPayment('student');}
 async function saveInlinePayment(){return submitPayment('inline');}
 async function addPayment(){return submitPayment('add');}
 
-function switchStudentSettingsTab(tab){const modal=document.getElementById('student-modal');if(!modal)return;for(const name of ['general','telegram']){document.getElementById('student-settings-'+name)?.classList.toggle('hidden',name!==tab);modal.querySelector('[data-student-settings-tab="'+name+'"]')?.setAttribute('aria-pressed',String(name===tab));}}
+function switchStudentSettingsTab(tab){const modal=document.getElementById('student-modal');if(!modal)return;for(const name of ['general','telegram']){document.getElementById('student-settings-'+name)?.classList.toggle('hidden',name!==tab);modal.querySelector('[data-student-settings-tab="'+name+'"]')?.setAttribute('aria-pressed',String(name===tab));}if(tab==='telegram'&&!modal.classList.contains('hidden'))void checkStudentTelegramConnection();}
 
 function loadVisibleNativeStudentHomework(){
  const panel=document.querySelector('#tab-students:not(.hidden) #native-homework-panel[data-homework-pending]');

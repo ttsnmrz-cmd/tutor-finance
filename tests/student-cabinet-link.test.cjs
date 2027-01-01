@@ -11,7 +11,7 @@ const sampleToken='10000000-0000-4000-8000-000000000002';
 function fixture({issuerFails=false,copyFails=false,locale='en'}={}){
  const calls=[],clipboard=[],errors=[],prompts=[],alerts=[];
  const messages=JSON.parse(readFileSync(path.join(root,'localization',locale+'.json'),'utf8'));
- const fields={'add-student-name':{value:'Test fixture'},'add-student-group':{value:''},'add-student-learning-language':{value:'en'},'add-student-price':{value:'1200'},'add-student-currency':{value:'RUB'},'add-student-notification-language':{value:'ru'},'add-student-timezone':{value:'Europe/Moscow'}};
+ const fields={'add-student-name':{value:'Test fixture'},'add-student-group':{value:''},'add-student-learning-language':{value:'en'},'add-student-price':{value:'1200'},'add-student-currency':{value:'RUB'},'add-student-timezone':{value:'Europe/Moscow'}};
  const context={
   isCurrencyCode:v=>['BYN','RUB','USD','EUR','PLN'].includes(v),isValidTimezone:v=>v==='Europe/Moscow',window:{addEventListener(){},ppSharedMessage:id=>messages[id]},esc:value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),document:{addEventListener(){},documentElement:{lang:locale},getElementById:id=>fields[id],
    createElement:()=>({style:{},focus(){},select(){},remove(){}}),body:{append(){}},execCommand:()=>false},
@@ -62,7 +62,7 @@ test('new student gets token automatically after a successful insert',async()=>{
  await f.context.addStudent();
  assert.equal(f.calls[0][0],'insert');
  assert.equal(f.calls[0][1].id,sampleId);
- assert.equal(f.calls[0][1].price,1200);assert.equal(f.calls[0][1].currency,'RUB');assert.equal(f.calls[0][1].timezone,'Europe/Moscow');
+ assert.equal(f.calls[0][1].notification_language,null);assert.equal(f.calls[0][1].price,1200);assert.equal(f.calls[0][1].currency,'RUB');assert.equal(f.calls[0][1].timezone,'Europe/Moscow');
  assert.deepEqual(f.calls.slice(1),[['close'],['issue_student_portal_token',sampleId,false],['reload'],['render']]);
  assert.deepEqual(f.errors,[]);
 });
