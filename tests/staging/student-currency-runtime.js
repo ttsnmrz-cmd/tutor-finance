@@ -67,6 +67,7 @@ window.fetch=async (input,opts={})=>{
   saveDemo();return response(matching);
  }
  if(method==='DELETE'){
+  if(path==='groups'){const ids=new Set(matching.map(g=>String(g.id)));if(demo.lessons.some(l=>ids.has(String(l.group_id))))return response({code:'23503',message:'lessons_group_id_fkey'},409);for(const student of demo.students)if(ids.has(String(student.group_id)))student.group_id=null;}
   demo[path]=rows.filter(row=>!matching.includes(row));saveDemo();return response(matching);
  }
  return response({message:'Unsupported fixture request'},400);

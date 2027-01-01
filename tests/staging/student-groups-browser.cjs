@@ -20,6 +20,7 @@ if(!/\/student-currency\/$|^http:\/\/127\.0\.0\.1:\d+\/$/.test(base))throw Error
  const left=await page.locator('.native-students-panel').boundingBox(),right=await panel.boundingBox();
  assert.ok(Math.abs((left.y+left.height)-(right.y+right.height))<2,'panels share bottom edge');
  assert.ok(left.y+left.height>=710&&left.y+left.height<=768,'panels reach the viewport bottom');
+const outer=await page.locator('#tab-students').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,padding:getComputedStyle(el).paddingTop}));assert.deepEqual(outer,{bg:'rgba(0, 0, 0, 0)',border:'0px',padding:'0px'});const outerBounds=await page.locator('#tab-students').boundingBox();assert.ok(Math.abs(outerBounds.x-left.x)<1.1&&Math.abs(outerBounds.y-left.y)<1.1);
  await shot('students-stretched');
  const before=ledgers(await state());
  await page.locator('#native-tab-groups').click();
@@ -27,6 +28,7 @@ if(!/\/student-currency\/$|^http:\/\/127\.0\.0\.1:\d+\/$/.test(base))throw Error
  assert.equal(await panel.locator('.native-group-member').count(),2);
  assert.match(await txt('.native-group-summary'),/40 BYN · 1 200 ₽/);
  assert.equal(await page.locator('[id^="group-menu-"]').count(),0);
+await panel.locator('button[onclick^="deleteGroup"]').click();assert.match(await page.locator('dialog[open]').innerText(),/сохранить историю/);await page.locator('dialog[open] [data-choice="ok"]').click();assert.equal(ledgers(await state()),before);
  await shot('group-detail');
  await panel.locator('button[onclick^="addStudentToGroup"]').click();
  await page.locator('.native-group-picker-row').filter({hasText:'Mia'}).click();

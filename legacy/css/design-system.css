@@ -1222,9 +1222,10 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-buil
 }
 
 
-/* The teacher shell uses the same primary surface as Materials. Students has
-   one enclosing workspace, while Dashboard retains its standalone cards. */
-html[data-theme] #teacher-app #teacher-main :is(#tab-students,#tab-settings),
+/* Standalone Students and Dashboard panels use the same primary surface.
+   Settings retains its enclosing workspace. */
+html[data-theme] #teacher-app #teacher-main #tab-settings,
+html[data-theme] #teacher-app #teacher-main #tab-students :is(.native-students-panel,.native-student-detail),
 html[data-theme] #teacher-app #teacher-main #tab-dashboard :is(#dashboard-cards>*,#dashboard-calendar){
  background:var(--pp-classroom-surface,var(--pp-surface))!important;
  background-image:none!important;
@@ -1234,10 +1235,10 @@ html[data-theme] #teacher-app #teacher-main #tab-dashboard :is(#dashboard-cards>
  -webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
  box-shadow:none!important;
 }
-html[data-theme] #teacher-app #teacher-main :is(#tab-students,#tab-settings){
+html[data-theme] #teacher-app #teacher-main #tab-settings{
  padding:18px 20px 24px!important;box-sizing:border-box!important;
 }
-html[data-theme] #teacher-app #teacher-main #tab-students{margin:0!important;}
+html[data-theme] #teacher-app #teacher-main #tab-students{margin:0!important;padding:0!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 html[data-theme] #teacher-app #teacher-main #tab-students>.native-page-heading{
  padding:0!important;margin:0 0 14px!important;
 }
@@ -1248,15 +1249,13 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview .ml-title-ro
 }
 html[data-theme="dark"] #teacher-app #teacher-main #tab-students>.native-page-heading h1,
 html[data-theme="dark"] #teacher-app #classroom-materials-root .ml-preview .ml-title-row h1{color:#f0edf5!important;}
-/* No second glass layer inside Students or Settings. Individual rows/stats
-   retain their own readable card surfaces and selected/status styling. */
-html[data-theme] #teacher-app #teacher-main #tab-students :is(.native-students-panel,.native-student-detail),
+/* No second glass layer inside Settings. */
 html[data-theme] #teacher-app #teacher-main #tab-settings [role=tabpanel] > :is(.app-card,.profile-card){
  background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  border-color:var(--pp-shell-border)!important;
 }
 @media(max-width:900px){
- html[data-theme] #teacher-app #teacher-main :is(#tab-students,#tab-settings){padding:12px!important;}
+ html[data-theme] #teacher-app #teacher-main #tab-settings{padding:12px!important;}
 }
 
 /* Time and tariff occupy one row, aligned with the date/duration grid. */

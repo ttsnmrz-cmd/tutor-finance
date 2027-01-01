@@ -1429,43 +1429,21 @@ async function addStudent(){
 }
 
 async function deleteGroup(id){
-  const group=groups.find(g=>String(g.id)===String(id));
-  if(!group)return;
-
-  const members=students.filter(s=>String(s.group_id)===String(id));
+  const group=groups.find(g=>String(g.id)===String(id));if(!group)return;
+  const showBlocked=()=>ppAskDialog(groupText('deleteGroup'),groupText('groupHasLessons'),[{value:'ok',label:'OK',primary:true}],'ok');
+  if(lessons.some(l=>String(l.group_id)===String(id))){await showBlocked();return;}
   const answer=await ppAskDialog(groupText('deleteGroup'),group.name+' · '+groupText('deleteGroupExplanation'),[{value:'cancel',label:window.ppSharedMessage('common.cancel')},{value:'delete',label:groupText('deleteGroup'),primary:true}]);
   if(answer!=='delete')return;
-
   try{
-    if(members.length){
-      await db('/students?group_id=eq.'+encodeURIComponent(id),{
-        method:'PATCH',
-        headers:{...headers,Prefer:'return=minimal'},
-        body:JSON.stringify({group_id:null})
-      });
-    }
-
-    try{
-      await db('/groups?id=eq.'+encodeURIComponent(id),{
-        method:'DELETE',
-        headers:{...headers,Prefer:'return=minimal'}
-      });
-    }catch(deleteError){
-      // Restore memberships if deletion is blocked by a database relation.
-      for(const student of members){
-        await db('/students?id=eq.'+encodeURIComponent(student.id),{
-          method:'PATCH',
-          headers:{...headers,Prefer:'return=minimal'},
-          body:JSON.stringify({group_id:id})
-        });
-      }
-      throw deleteError;
-    }
-
-    await loadData();
-    renderStudents();
+    // One atomic DELETE: the existing student FK sets memberships to NULL.
+    // The lesson FK is RESTRICT, so no historical records are lost on a race.
+    await db('/groups?id=eq.'+encodeURIComponent(id),{
+      method:'DELETE',headers:{...headers,Prefer:'return=minimal'}
+    });
+    await loadData();renderStudents();
   }catch(e){
-    showError(e);
+    if(/23503|lessons_group_id_fkey/i.test(String(e?.message||''))){await loadData();renderStudents();await showBlocked();}
+    else showError(e);
   }
 }
 
