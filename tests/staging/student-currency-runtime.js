@@ -13,24 +13,24 @@ if(q.has('reset'))localStorage.removeItem(fixtureKey);
 const day=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.toISOString().slice(0,10)};
 const initial={
  students:[
-  {id:'demo-byn',name:'Anna',price:40,currency:null,group_id:'demo-group',notification_language:'ru'},
+  {id:'demo-byn',name:'Anna',price:40,currency:'BYN',group_id:'demo-group',notification_language:'ru'},
   {id:'demo-rub',name:'Alex',price:1200,currency:'RUB',group_id:'demo-group',notification_language:'ru'},
   {id:'demo-pln',name:'Mia',price:60,currency:'PLN',notification_language:'pl'},
  ],
  lessons:[
-  {id:1,student:'Anna',student_id:'demo-byn',date:day(0),time:'13:00',timezone:'Europe/Minsk',price:40,currency:null,status:'conducted',duration:60},
+  {id:1,student:'Anna',student_id:'demo-byn',date:day(0),time:'13:00',timezone:'Europe/Minsk',price:40,currency:'BYN',status:'conducted',duration:60},
   {id:2,student:'Alex',student_id:'demo-rub',date:day(0),time:'14:15',timezone:'Europe/Minsk',price:1200,currency:'RUB',status:'conducted',duration:60},
   {id:3,student:'Mixed group',group_id:'demo-group',date:day(0),time:'15:30',timezone:'Europe/Minsk',price:0,status:'conducted',duration:60},
   {id:4,student:'Mia',student_id:'demo-pln',date:day(1),time:'14:15',timezone:'Europe/Minsk',price:60,currency:'PLN',status:'pending',duration:60},
   {id:5,student:'Alex',student_id:'demo-rub',date:day(1),time:'15:30',timezone:'Europe/Minsk',price:1200,currency:'RUB',status:'pending',duration:60},
  ],
  payments:[
-  {id:1,student_id:'demo-byn',student:'Anna',amount:120,date:day(0),currency:null},
+  {id:1,student_id:'demo-byn',student:'Anna',amount:120,date:day(0),currency:'BYN'},
   {id:2,student_id:'demo-rub',student:'Alex',amount:3600,date:day(0),currency:'RUB'},
   {id:3,student_id:'demo-pln',student:'Mia',amount:120,date:day(0),currency:'PLN'}
  ],
  groups:[{id:'demo-group',name:'Mixed group'}],
- lesson_members:[{id:1,lesson_id:3,student_id:'demo-byn',price:40,currency:null,charged:true},{id:2,lesson_id:3,student_id:'demo-rub',price:1200,currency:'RUB',charged:true}],
+ lesson_members:[{id:1,lesson_id:3,student_id:'demo-byn',price:40,currency:'BYN',charged:true},{id:2,lesson_id:3,student_id:'demo-rub',price:1200,currency:'RUB',charged:true}],
  operations:{}
 };
 let demo=JSON.parse(localStorage.getItem(fixtureKey)||'null')||initial;

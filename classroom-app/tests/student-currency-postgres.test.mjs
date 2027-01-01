@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 const migration=readFileSync(new URL('../../legacy/supabase/migrations/20270101202204_student_currency.sql',import.meta.url),'utf8');
+const declaration=readFileSync(new URL('../../legacy/supabase/drafts/pp745_label_legacy_currency.sql',import.meta.url),'utf8');
 test('currency migration preserves legacy amounts and snapshots new student currencies',async()=>{
  const db=new PGlite();
  const teacher='10000000-0000-4000-8000-000000000001', other='10000000-0000-4000-8000-000000000002';
@@ -83,6 +84,18 @@ test('currency migration preserves legacy amounts and snapshots new student curr
    await assert.rejects(db.exec(`INSERT INTO payments(id,teacher_id,student_id,amount) VALUES(6,'${teacher}','${foreign}',30)`),/Student unavailable/);
    const legacyCab=(await one("select public.get_public_student_cabinet($1) v",[old])).v;
    assert.equal(legacyCab.student.currency,null);assert.equal(legacyCab.lessons[0].price,40);assert.equal(legacyCab.lessons[1].price,80);assert.equal(legacyCab.payments[0].amount,80);
+   await db.exec(`RESET ROLE; SET pp745.legacy_teacher='${teacher}'; SET pp745.legacy_currency='BYN';`);
+   await db.exec(declaration);
+   assert.deepEqual(await one('select price,currency from students where id=$1',[old]),{price:'40',currency:'BYN'});
+   assert.deepEqual(await one('select price,currency from lessons where id=1'),{price:'40',currency:'BYN'});
+   assert.deepEqual(await one('select amount,currency from payments where id=1'),{amount:'80',currency:'BYN'});
+   assert.deepEqual(await one('select price,currency from students where id=$1',[rub]),{price:'1200',currency:'RUB'});
+   const labelled=(await one('select public.get_public_student_cabinet($1) v',[old])).v;
+   assert.equal(labelled.student.currency,'BYN');assert.equal(labelled.lessons[1].price,80);
+   assert.equal((await one('select currency from students where id=$1',[foreign])).currency,'USD');
+   await db.exec('SET ROLE authenticated');
+   await assert.rejects(db.exec(`UPDATE students SET currency='USD' WHERE id='${old}'`),/Currency is fixed/);
+
    await db.exec(`INSERT INTO lesson_members(id,teacher_id,student_id,lesson_id,price) VALUES(10,'${teacher}','${rub}',9,1200)`);
    assert.equal((await one('SELECT group_currency_tracked FROM lessons WHERE id=9')).group_currency_tracked,true);
    const afterExplicit=(await one('select public.get_public_student_cabinet($1) v',[old])).v;

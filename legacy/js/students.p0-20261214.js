@@ -757,7 +757,7 @@ function studentHasFinancialRecords(s){
   return lessons.some(l=>String(l.student_id||'')===id)||lessonMembers.some(m=>String(m.student_id)===id)||payments.some(p=>String(p.student_id||'')===id);
 }
 function studentCurrencyOptions(selected){
-  return Object.keys(CURRENCY_SYMBOLS).map(code=>'<option value="'+code+'"'+(code===selected?' selected':'')+'>'+code+'</option>').join('');
+  return (selected?'':'<option value="" disabled selected>'+esc(window.ppSharedMessage?.('students.chooseCurrency')??'Choose currency')+'</option>')+Object.keys(CURRENCY_SYMBOLS).map(code=>'<option value="'+code+'"'+(code===selected?' selected':'')+'>'+code+'</option>').join('');
 }
 function studentCurrencyPriceFields(priceId,currencyId,price,selected){
   return '<div class="grid gap-3 items-end" style="grid-template-columns:minmax(0,1fr) minmax(88px,0.5fr)">'+
@@ -1334,20 +1334,20 @@ function showAddForm(type){
   if(type==='student'){
     c.innerHTML=`<div class="grid gap-3">
       <input id="add-student-name" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Имя">
-      ${studentCurrencyPriceFields('add-student-price','add-student-currency',40,appCurrency)}
+      ${studentCurrencyPriceFields('add-student-price','add-student-currency','','')}
 
       <input id="add-student-email" type="email" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Email (необязательно)">
 
       <input id="add-student-telegram" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Telegram username (необязательно)">
 
-      <label class="text-sm font-semibold">Группа
+      <div class="grid gap-3 items-end" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="text-sm font-semibold">Группа
         <select id="add-student-group" class="soft-input mt-1 w-full rounded-xl px-3 py-2">
           <option value="">без группы</option>
           ${groups.map(g=>
             `<option value="${esc(g.id)}">${esc(g.name)}</option>`
           ).join('')}
         </select>
-      </label>
+      </label><label class="text-sm font-semibold"><span data-student-message="students.timeZone">${esc(window.ppSharedMessage?.('students.timeZone')??'Time zone')}</span><select id="add-student-timezone" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required>${Array.from(document.getElementById('student-edit-timezone').options).map(o=>'<option value="'+esc(o.value)+'"'+(o.value===getTeacherTimezone()?' selected':'')+'>'+esc(o.textContent.replace(/\s*\([^)]*\)$/,''))+'</option>').join('')}</select></label></div>
 
       <button onclick="addStudent()" class="primary-btn w-full rounded-xl py-2 font-semibold">
         Добавить
@@ -1415,7 +1415,11 @@ async function addStudent(){
     const priceField=document.getElementById('add-student-price');
     const currency=document.getElementById('add-student-currency')?.value;
     const price=Number(priceField?.value);
-    if(!priceField||priceField.value.trim()===''||!Number.isFinite(price)||price<0||!isCurrencyCode(currency)){priceField?.reportValidity();return;}
+    const timezoneField=document.getElementById('add-student-timezone');
+    const timezone=timezoneField?.value||getTeacherTimezone();
+    if(!isCurrencyCode(currency)){document.getElementById('add-student-currency')?.reportValidity();return;}
+    if(!priceField||priceField.value.trim()===''||!Number.isFinite(price)||price<0){priceField?.reportValidity();return;}
+    if(!isValidTimezone(timezone)){timezoneField?.reportValidity();return;}
     const notificationLanguage=document.getElementById('add-student-notification-language');
     if(!['ru','en','pl'].includes(notificationLanguage.value)){
       notificationLanguage.focus();
@@ -1462,6 +1466,7 @@ async function addStudent(){
           name,
           price,
           currency,
+          timezone,
           group_id:gid||null,
           archived:false,
           notification_language:notificationLanguage.value,

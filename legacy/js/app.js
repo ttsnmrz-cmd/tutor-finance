@@ -273,7 +273,7 @@ function esc(v){
 }
 
 const CURRENCY_STORAGE_KEY='profiprofit-currency';
-const CURRENCY_SYMBOLS={BYN:'BYN',RUB:'₽',USD:'$',EUR:'€',PLN:'zł'};
+const CURRENCY_SYMBOLS={EUR:'€',USD:'$',PLN:'zł',BYN:'BYN',RUB:'₽'};
 let appCurrency='BYN';
 function initCurrency(){
   try{const saved=localStorage.getItem(CURRENCY_STORAGE_KEY);if(isCurrencyCode(saved))appCurrency=saved;}catch(e){}
@@ -471,7 +471,14 @@ function setCurrency(currency){
 }
 function updateCurrencyLabel(){
   const label=document.getElementById('currency-label');
-  if(label)label.textContent=window.ppSharedMessage?.('settings.currency')??(typeof getLanguage==='function'&&getLanguage()==='en'?'Default currency':'Валюта по умолчанию');
+  if(label)label.textContent=window.ppSharedMessage?.('settings.currency')??(typeof getLanguage==='function'&&getLanguage()==='en'?'Legacy currency':'Валюта старых записей');
+}
+function updateLegacyCurrencyVisibility(){
+  const old=students.some(s=>!isCurrencyCode(s.currency))||
+    payments.some(p=>!isCurrencyCode(p.currency)&&!isCurrencyCode(studentById(p.student_id)?.currency))||
+    lessons.some(l=>!l.group_id&&!isCurrencyCode(l.currency)&&!isCurrencyCode(studentById(l.student_id)?.currency))||
+    lessonMembers.some(m=>!isCurrencyCode(m.currency)&&!isCurrencyCode(studentById(m.student_id)?.currency));
+  document.getElementById('legacy-currency-setting')?.classList.toggle('hidden',!old);
 }
 // A currency belongs to the student and to new monetary snapshots. NULL is
 // the historical browser-selected denomination; do not relabel old records.
@@ -491,7 +498,8 @@ function moneyTotals(parts){
     totals.set(currency,(totals.get(currency)||0)+Number(part.amount||0));
   }
   if(!totals.size)return money(0);
-  return [...totals].sort(([a],[b])=>a===appCurrency?-1:b===appCurrency?1:a.localeCompare(b))
+  const order=Object.keys(CURRENCY_SYMBOLS);
+  return [...totals].sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))
     .map(([currency,amount])=>money(amount,currency)).join(' · ');
 }
 function lessonCurrencyParts(l,free=false){
@@ -660,6 +668,7 @@ async function loadData(){
   payments=payments||[];
   groups=groups||[];
   lessonMembers=lessonMembers||[];
+  updateLegacyCurrencyVisibility();
 
   archived.clear();
 

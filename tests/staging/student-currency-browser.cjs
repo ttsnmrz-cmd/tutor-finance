@@ -12,6 +12,8 @@ const txt=async sel=>(await page.locator(sel).innerText()).replace(/\s+/g,' ');
 assert.match(await txt('#students-list'),/Alex 1 200 ₽/);assert.match(await txt('#students-list'),/Anna 40 BYN/);assert.match(await txt('#students-list'),/Mia 120 zł/);
 await page.locator('.student-create').click();
 await page.locator('#add-student-name').fill('Nora');
+assert.deepEqual(await page.locator('#add-student-currency option').evaluateAll(options=>options.map(o=>o.value)),['','EUR','USD','PLN','BYN','RUB']);
+await page.locator('#add-student-timezone').selectOption('Europe/Moscow');
 await page.locator('#add-student-currency').selectOption('RUB');assert.equal(await page.locator('#add-student-price').inputValue(),'');
 await page.locator('#add-student-price').fill('1500');
 await page.locator('#add-student-notification-language').selectOption('ru');
@@ -19,7 +21,7 @@ await page.locator('#add-student-notification-language').selectOption('ru');
 await page.locator('#add-form button[onclick="addStudent()"]').click();
 await page.waitForFunction(()=>document.querySelector('#students-list').textContent.includes('Nora'),null,{timeout:10000});
 const newStudent=await page.evaluate(()=>JSON.parse(localStorage.getItem('pp-student-currency-demo-v1')).students.find(s=>s.name==='Nora'));
-assert.equal(newStudent.price,1500);assert.equal(newStudent.currency,'RUB');
+assert.equal(newStudent.price,1500);assert.equal(newStudent.currency,'RUB');assert.equal(newStudent.timezone,'Europe/Moscow');
 console.log('PASS new student',newStudent.price,newStudent.currency);
 await page.evaluate(id=>openStudentPayment(id),newStudent.id);
 assert.match(await page.locator('#student-payment-currency').innerText(),/RUB/);
@@ -49,7 +51,7 @@ assert.match(await txt('#group-price-breakdown'),/40 BYN/);assert.match(await tx
 assert.equal(await page.locator('#edit-price').isVisible(),false);
 console.log('PASS group price',await txt('#group-price-breakdown'));
 await page.evaluate(()=>closeLessonModal());
-assert.match(await txt('#dashboard-cards'),/80 BYN · 2 400 ₽/);
+assert.match(await txt('#dashboard-cards'),/80 BYN · 2 400 ₽/);assert.match(await txt('#dashboard-cards'),/120 zł · 120 BYN/);await page.evaluate(()=>switchTab('settings'));assert.equal(await page.locator('#legacy-currency-setting').isVisible(),false);await page.evaluate(()=>switchTab('dashboard'));
 
 await page.goto(base+'?lang=pl&theme=dark');await page.waitForFunction(()=>window.ppCurrencyFixtureReady===true);
 assert.match(await txt('#students-list'),/Nora 3 ?000 ₽/);await page.setViewportSize({width:390,height:844});
