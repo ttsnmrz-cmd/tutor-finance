@@ -122,6 +122,19 @@ function sortedActiveStudents(){
 }
 
 let nativeStudentListMode='students';
+let nativeSelectedGroupId=null;
+function sizeNativeStudentsWorkspace(){
+ const section=document.getElementById('tab-students'),grid=section?.querySelector('.native-students-grid');
+ if(!grid||section.classList.contains('hidden')||!grid.getClientRects().length)return;
+ if(window.innerWidth<=950){grid.style.removeProperty('--pp-students-min-height');return;}
+ const paddingBottom=element=>element?parseFloat(getComputedStyle(element).paddingBottom)||0:0;
+ const top=grid.getBoundingClientRect().top+window.scrollY;
+ const bottom=paddingBottom(section)+paddingBottom(section.closest('.native-layout'))+paddingBottom(section.closest('.native-workspace'))+4;
+ grid.style.setProperty('--pp-students-min-height',Math.max(0,Math.floor(window.innerHeight-top-bottom))+'px');
+}
+function queueNativeStudentsWorkspaceSize(){if(typeof requestAnimationFrame==='function')requestAnimationFrame(sizeNativeStudentsWorkspace);}
+window.addEventListener('resize',queueNativeStudentsWorkspaceSize);
+function openStudentListAdd(){openAdd(nativeStudentListMode==='groups'?'group':'student');}
 function switchNativeListTab(mode){
   nativeStudentListMode=mode==='groups'?'groups':'students';
   const studentsPanel=document.querySelector('#tab-students .native-students-panel');
@@ -133,6 +146,10 @@ function switchNativeListTab(mode){
   sort?.classList.toggle('hidden',nativeStudentListMode==='groups');
   document.getElementById('native-tab-individual')?.classList.toggle('is-active',nativeStudentListMode==='students');
   document.getElementById('native-tab-groups')?.classList.toggle('is-active',nativeStudentListMode==='groups');
+  const add=document.querySelector('#tab-students .student-create');
+  if(add){add.title=window.ppSharedMessage?.(nativeStudentListMode==='groups'?'students.addGroup':'students.addStudent')??'Add';add.setAttribute('aria-label',add.title);}
+  if(nativeStudentListMode==='groups')renderNativeGroupDetail();else renderNativeStudentDetail();
+  queueNativeStudentsWorkspaceSize();
 }
 let nativeSelectedStudentId=null;
 function renderStudents(){
@@ -180,7 +197,6 @@ function renderStudents(){
     ?active.map(s=>studentRow(s)).join('')
     :'<div class="py-8 text-center text-slate-400"><span data-student-message="students.empty">Учеников нет</span></div>';
   if(!active.some(s=>String(s.id)===String(nativeSelectedStudentId)))nativeSelectedStudentId=active[0]?.id||null;
-  renderNativeStudentDetail();
   switchNativeListTab(nativeStudentListMode);
 }
 
@@ -586,12 +602,13 @@ function nativeStudentPaymentRows(s,limit=Infinity){
 }
 let nativeDiagnosticProgressCleanup=null;
 function renderNativeStudentDetail({lessonFilterFocus=null}={}){
+  if(nativeStudentListMode==='groups')return renderNativeGroupDetail();
   nativeDiagnosticProgressCleanup?.();
   nativeDiagnosticProgressCleanup=null;
   const panel=document.getElementById('native-student-detail');
   if(!panel)return;
   const s=students.find(x=>String(x.id)===String(nativeSelectedStudentId));
-  document.querySelectorAll('.native-student-row').forEach(row=>{
+  document.querySelectorAll('.native-student-row[data-student-id]').forEach(row=>{
     const selected=row.dataset.studentId===String(nativeSelectedStudentId);
     row.classList.toggle('is-selected',selected);
     row.querySelector('.native-student-row-action')?.setAttribute('aria-pressed',String(selected));
@@ -606,7 +623,7 @@ function renderNativeStudentDetail({lessonFilterFocus=null}={}){
     '<button type="button" class="native-quick-report" data-quick-report>'+
     '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg>'+
     '<span data-student-message="students.lastLessonReport">Last lesson report</span> <time>'+esc(lastLesson.date)+'</time></button>':'';
-  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p><p class="native-student-balance '+balanceClass(st.bal)+'"><span class="student-sr" data-student-message="students.balance">Balance</span> <strong>'+money(st.bal,s.currency)+'</strong></p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
+  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p><p class="native-student-balance '+balanceClass(st.bal)+'"><span class="student-sr" data-student-message="students.balance">Balance</span> <strong>'+money(st.bal,s.currency)+'</strong></p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')"> <span data-student-message="students.changeGroup">Изменить группу</span></button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
   const nav='<div class="native-detail-tabs">'+tabs.map(([key,label,messageId])=>'<button type="button" class="'+(nativeStudentDetailTab===key?'is-active':'')+'" onclick="switchNativeStudentTab(\''+key+'\',this)">'+ '<span data-student-message="'+messageId+'">'+label+'</span></button>').join('')+'</div>';
   let content='';
   if(nativeStudentDetailTab==='lessons'){
@@ -699,7 +716,7 @@ function switchNativeStudentTab(tab){
 function toggleStudentDetail(id){
   nativeSelectedStudentId=id;
   nativeStudentDetailTab='homework';
-  renderNativeStudentDetail();
+  if(nativeStudentListMode==='groups')switchNativeListTab('students');else renderNativeStudentDetail();
 }
 
 // Close student/group action menus when clicking anywhere outside them.
@@ -754,6 +771,9 @@ function studentNativeLanguageField(id,value=''){
 function studentHasFinancialRecords(s){
   const id=String(s.id);
   return lessons.some(l=>String(l.student_id||'')===id)||lessonMembers.some(m=>String(m.student_id)===id)||payments.some(p=>String(p.student_id||'')===id);
+}
+function studentGroupOptions(selected){
+ return '<option value="">'+esc(window.ppSharedMessage?.('students.noGroup')??'No group')+'</option>'+groups.map(g=>'<option value="'+esc(g.id)+'"'+(String(g.id)===String(selected)?' selected':'')+'>'+esc(g.name)+'</option>').join('');
 }
 function studentCurrencyOptions(selected){
   return (selected?'':'<option value="" disabled selected>'+esc(window.ppSharedMessage?.('students.chooseCurrency')??'Choose currency')+'</option>')+Object.keys(CURRENCY_SYMBOLS).map(code=>'<option value="'+code+'"'+(code===selected?' selected':'')+'>'+code+'</option>').join('');
@@ -834,6 +854,8 @@ async function openStudentEdit(id,tab='general'){
     String(s.price??40);
   const timezoneSelect=document.getElementById('student-edit-timezone');
   populateTimezoneSelect(timezoneSelect,s.timezone||'Europe/Minsk');
+  const groupSelect=document.getElementById('student-edit-group');
+  groupSelect.innerHTML=studentGroupOptions(s.group_id);groupSelect.value=String(s.group_id??'');
 
   document.getElementById('student-notify-1h').checked=s.telegram_notify_1h!==false;
   document.getElementById('student-notify-10m').checked=s.telegram_notify_10m!==false;
@@ -883,6 +905,9 @@ async function saveStudent(){
         document.getElementById('student-edit-price').value
       );
     const timezone=document.getElementById('student-edit-timezone')?.value||'Europe/Minsk';
+    const groupField=document.getElementById('student-edit-group');
+    const groupId=groupField?(groupField.value||null):(s?.group_id??null);
+    if(groupId&&!groups.some(g=>String(g.id)===String(groupId)))return showError(new Error(window.ppSharedMessage('students.groupChanged')));
 
     const telegram_notify_1h=document.getElementById('student-notify-1h').checked;
     const telegram_notify_10m=document.getElementById('student-notify-10m').checked;
@@ -940,6 +965,7 @@ async function saveStudent(){
           name,
           price,
           ...(currency!==s.currency?{currency}:{}),
+          ...(String(groupId??'')!==String(s.group_id??'')?{group_id:groupId}:{}),
           telegram,
           google_meet_url,
           native_language:document.getElementById('student-edit-native-language')?.value||null,
@@ -1134,197 +1160,95 @@ async function removeStudent(id){
   }
 }
 
+function currentGroupMembers(groupId){
+ return students.filter(s=>!s.archived&&String(s.group_id)===String(groupId));
+}
+function groupText(key){return window.ppSharedMessage('students.'+key);}
+function groupCountText(count){return groupText('groupMembers')+': '+count;}
 function renderGroups(){
-  const c=document.getElementById('groups-list');
-
-  c.innerHTML=groups.length
-    ?groups.map(g=>{
-      const members=students.filter(
-        s=>!s.archived&&
-        String(s.group_id)===String(g.id)
-      );
-
-      const memberHtml=members.length
-        ?members.map(s=>{
-          const st=studentStats(s);
-
-          return '<div class="flex justify-between items-center py-2">'+
-            '<span class="font-medium">'+
-            esc(s.name)+
-            ' <span class="text-xs text-slate-500">'+
-            money(s.price??40,s.currency)+
-            ' ('+
-            money(st.bal,s.currency)+
-            ')</span></span>'+
-            '<button onclick="removeFromGroup(\''+
-            esc(g.id)+'\',\''+
-            esc(s.id)+
-            '\')" class="text-xs text-red-600">Убрать</button>'+
-            '</div>';
-        }).join('')
-
-        :'<div class="flex items-center justify-between gap-3">'+
-          '<span class="text-sm text-slate-400">Учеников в группе пока нет</span>'+
-          '<button onclick="event.stopPropagation();addStudentToGroup(\''+
-          esc(g.id)+
-          '\')" class="shrink-0 px-3 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-semibold hover:bg-purple-100">+ Добавить ученика</button>'+
-          '</div>';
-
-      return '<div class="group-card relative border rounded-2xl overflow-visible">'+
-        '<div class="pp-group-card-heading">'+
-        '<button onclick="toggleGroup(\''+
-        esc(g.id)+
-        '\')" class="pp-group-card-name">'+
-        esc(g.name)+
-        '</button>'+
-        '<div class="group-menu-wrap relative">'+
-        '<button onclick="event.stopPropagation();toggleGroupMenu(\''+esc(g.id)+'\')" class="w-9 h-9 rounded-xl bg-slate-100 text-xl" title="Действия с группой" aria-label="Действия с группой">⋮</button>'+
-        '<div id="group-menu-'+esc(g.id)+'" class="hidden absolute right-0 top-10 z-30 bg-white border rounded-2xl shadow-xl p-2 w-48">'+
-        '<button onclick="editGroup(\''+esc(g.id)+'\')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100">Изменить название</button>'+
-        '<button onclick="deleteGroup(\''+esc(g.id)+'\')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600">Удалить группу</button>'+
-        '</div>'+
-        '</div>'+
-        '</div>'+
-        '<div class="pp-group-card-summary">'+
-        '<span class="text-sm font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">'+
-        '<span class="block text-[10px] font-medium text-emerald-600 leading-tight">Ожидаемый платёж за занятие</span>'+
-        '<span>'+moneyTotals(members.map(s=>({amount:s.price,currency:s.currency})))+'</span>'+
-        '</span>'+
-        '</div>'+
-        '<div id="group-'+
-        esc(g.id)+
-        '" class="hidden border-t bg-slate-50 p-3">'+
-        memberHtml+
-        '</div>'+
-        '</div>';
-    }).join('')
-
-    :'<div class="text-sm text-slate-400">Групп пока нет</div>';
+ const list=document.getElementById('groups-list');if(!list)return;
+ if(!groups.some(g=>String(g.id)===String(nativeSelectedGroupId)))nativeSelectedGroupId=groups[0]?.id??null;
+ list.classList.add('native-divided-list');
+ list.innerHTML=groups.length?groups.map(g=>{
+   const selected=String(g.id)===String(nativeSelectedGroupId),id=esc(g.id);
+   const count=currentGroupMembers(g.id).length;
+   return '<div class="native-student-row native-group-row '+(selected?'is-selected':'')+'" data-group-id="'+id+'"><button type="button" class="native-student-row-action" aria-pressed="'+selected+'" onclick="selectNativeGroup(\''+id+'\')"><span class="native-student-row-name font-semibold" title="'+esc(g.name)+'">'+esc(g.name)+'</span><span class="native-group-count" aria-label="'+esc(groupCountText(count))+'">'+count+'</span></button></div>';
+ }).join(''):'<div class="py-8 text-center text-slate-400">'+esc(groupText('noGroups'))+'</div>';
 }
-
+function selectNativeGroup(id){
+ nativeSelectedGroupId=id;
+ renderNativeGroupDetail();
+}
+function renderNativeGroupDetail(){
+ nativeDiagnosticProgressCleanup?.();nativeDiagnosticProgressCleanup=null;
+ const panel=document.getElementById('native-student-detail');if(!panel)return;
+ const g=groups.find(row=>String(row.id)===String(nativeSelectedGroupId));
+ document.querySelectorAll('.native-group-row').forEach(row=>{
+   const selected=String(row.dataset.groupId)===String(nativeSelectedGroupId);
+   row.classList.toggle('is-selected',selected);row.querySelector('button')?.setAttribute('aria-pressed',String(selected));
+ });
+ if(!g){panel.innerHTML='<div class="native-student-empty">'+esc(groupText('noGroups'))+' <button type="button" class="native-add-button" onclick="openAdd(\'group\')">'+esc(groupText('addGroup'))+'</button></div>';return;}
+ const id=esc(g.id),members=currentGroupMembers(g.id);
+ const add=esc(groupText('addGroupMember')),rename=esc(groupText('renameGroup')),remove=esc(groupText('deleteGroup'));
+ const total=members.length?moneyTotals(members.map(s=>({amount:s.price,currency:s.currency}))):'—';
+ const heading='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar native-group-avatar" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M15 3.2a4 4 0 0 1 0 7.6"/><circle cx="9" cy="7" r="4"/></svg></span><div><h2>'+esc(g.name)+'</h2><p>'+esc(groupCountText(members.length))+'</p></div></div><div class="native-group-actions"><button type="button" class="native-add-button" onclick="addStudentToGroup(\''+id+'\')">+ '+add+'</button><button type="button" class="native-student-edit" onclick="editGroup(\''+id+'\')" title="'+rename+'" aria-label="'+rename+'">✎</button><button type="button" class="native-student-edit native-group-delete" title="'+remove+'" aria-label="'+remove+'" onclick="deleteGroup(\''+id+'\')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V3h6v3m-5 4v6m4-6v6"/></svg></button></div></div>';
+ const roster=members.length?'<div class="native-group-roster native-divided-list"><div class="native-group-roster-head" aria-hidden="true"><span>'+esc(groupText('groupMemberName'))+'</span><span>'+esc(groupText('lessonPrice'))+'</span><span>'+esc(groupText('balance'))+'</span><span></span></div>'+members.map(s=>{
+   const st=studentStats(s),sid=esc(s.id),removeLabel=esc(groupText('removeGroupMember')+' · '+s.name);
+   return '<div class="native-group-member"><button type="button" class="native-group-member-name" onclick="toggleStudentDetail(\''+sid+'\')">'+esc(s.name)+'</button><span class="native-group-member-price"><small>'+esc(groupText('lessonPrice'))+'</small><strong>'+esc(money(s.price??40,s.currency))+'</strong></span><span class="native-group-member-balance"><small>'+esc(groupText('balance'))+'</small><strong class="'+balanceClass(st.bal)+'">'+esc(money(st.bal,s.currency))+'</strong></span><button type="button" class="native-group-member-remove" aria-label="'+removeLabel+'" title="'+removeLabel+'" onclick="removeFromGroup(\''+id+'\',\''+sid+'\')">'+esc(groupText('removeGroupMember'))+'</button></div>';
+ }).join('')+'</div>':'<div class="native-history-empty">'+esc(groupText('noGroupMembers'))+'</div>';
+ panel.innerHTML=heading+'<div class="native-group-summary"><small>'+esc(groupText('expectedGroupPayment'))+'</small> <strong>'+esc(total)+'</strong></div><div class="native-group-detail-title"><h3>'+esc(groupText('groupMembers'))+'</h3><span>'+esc(groupText('newGroupLessonsOnly'))+'</span></div>'+roster;
+}
+function groupChoice(title,contents){
+ const modal=document.getElementById('group-choice-modal');modal.querySelector('h2').textContent=title;
+ document.getElementById('group-choice-form').innerHTML=contents;
+ showModal('group-choice-modal');
+}
 function addStudentToGroup(groupId){
-  const group=groups.find(
-    g=>String(g.id)===String(groupId)
-  );
-
-  if(!group)return;
-
-  const available=students
-    .filter(
-      s=>!s.archived&&
-      String(s.group_id)!==String(groupId)
-    )
-    .sort(
-      (a,b)=>String(a.name||'').localeCompare(
-        String(b.name||''),
-        'ru',
-        {sensitivity:'base'}
-      )
-    );
-
-  const f=document.getElementById(
-    'group-choice-form'
-  );
-
-  document.querySelector(
-    '#group-choice-modal h2'
-  ).textContent='Добавить ученика в группу';
-
-  f.innerHTML=available.length
-    ?'<div class="text-sm text-slate-500 mb-2">'+
-      esc(group.name)+
-      '</div>'+
-      '<div class="max-h-80 overflow-y-auto space-y-1">'+
-      available.map(s=>
-        '<button onclick="confirmStudentToGroup(\''+
-        esc(groupId)+'\',\''+
-        esc(s.id)+
-        '\')" class="w-full text-left px-3 py-3 rounded-xl hover:bg-purple-50 flex justify-between items-center">'+
-        '<span>'+
-        esc(s.name)+
-        '</span>'+
-        '<span class="text-xs text-slate-400">Добавить</span>'+
-        '</button>'
-      ).join('')+
-      '</div>'
-
-    :'<div class="text-sm text-slate-400 py-4 text-center">Нет доступных учеников</div>';
-
-  showModal('group-choice-modal');
+ const group=groups.find(g=>String(g.id)===String(groupId));if(!group)return;
+ const available=students.filter(s=>!s.archived&&String(s.group_id)!==String(groupId)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),document.documentElement.lang,{sensitivity:'base'}));
+ const list=available.length?'<div class="native-group-picker">'+available.map(s=>{
+   const current=studentGroup(s.id),action=groupText(current?'moveGroupMember':'addGroupMember');
+   return '<button type="button" class="native-group-picker-row" onclick="confirmStudentToGroup(\''+esc(groupId)+'\',\''+esc(s.id)+'\')"><span><strong>'+esc(s.name)+'</strong><small>'+esc(current?.name??groupText('noGroup'))+'</small></span><span>'+esc(action)+'</span></button>';
+ }).join('')+'</div>':'<div class="native-history-empty">'+esc(groupText('noAvailableGroupMembers'))+'</div>';
+ groupChoice(groupText('addGroupMember'),'<p class="text-sm text-slate-500">'+esc(group.name)+'</p>'+list);
 }
-
+let nativeGroupMembershipBusy=false;
+async function patchStudentGroupMembership(s,groupId){
+ const previous=s.group_id??null;
+ if(String(previous??'')===String(groupId??''))return;
+ if(groupId&&!groups.some(g=>String(g.id)===String(groupId)))throw new Error(groupText('groupChanged'));
+ const filter=previous==null?'is.null':'eq.'+encodeURIComponent(previous);
+ const result=await db('/students?id=eq.'+encodeURIComponent(s.id)+'&group_id='+filter,{
+   method:'PATCH',headers:{...headers,Prefer:'return=representation'},body:JSON.stringify({group_id:groupId})
+ });
+ if(!Array.isArray(result)||!result.length)throw new Error(groupText('groupChanged'));
+}
 async function confirmStudentToGroup(groupId,studentId){
-  try{
-    await db(
-      '/students?id=eq.'+
-      encodeURIComponent(studentId),
-      {
-        method:'PATCH',
-        headers:{
-          ...headers,
-          Prefer:'return=minimal'
-        },
-        body:JSON.stringify({
-          group_id:groupId
-        })
-      }
-    );
-
-    closeModal('group-choice-modal');
-
-    await loadData();
-    renderStudents();
-  }catch(e){
-    showError(e);
+ if(nativeGroupMembershipBusy)return;
+ const s=students.find(x=>String(x.id)===String(studentId)&&!x.archived);
+ const target=groups.find(g=>String(g.id)===String(groupId));
+ if(!s||!target||String(s.group_id)===String(groupId))return;
+ nativeGroupMembershipBusy=true;
+ try{
+  const previous=studentGroup(s.id);
+  if(previous){
+   const answer=await ppAskDialog(groupText('moveGroupMember'),s.name+': '+previous.name+' → '+target.name+'. '+groupText('newGroupLessonsOnly'),[{value:'cancel',label:window.ppSharedMessage('common.cancel')},{value:'move',label:groupText('moveGroupMember'),primary:true}]);
+   if(answer!=='move')return;
   }
+  await patchStudentGroupMembership(s,groupId);
+  closeModal('group-choice-modal');await loadData();renderStudents();
+ }catch(e){showError(e);}finally{nativeGroupMembershipBusy=false;}
 }
-
-function toggleGroup(id){
-  document
-    .getElementById('group-'+id)
-    ?.classList.toggle('hidden');
+function editGroup(id){
+ const group=groups.find(g=>String(g.id)===String(id));if(!group)return;
+ groupChoice(groupText('renameGroup'),'<label class="text-sm font-semibold">'+esc(groupText('groupName'))+'<input id="edit-group-name" class="soft-input mt-1 w-full rounded-xl px-3 py-2" value="'+esc(group.name)+'" required></label><div class="flex gap-2 mt-4"><button type="button" onclick="closeModal(\'group-choice-modal\')" class="flex-1 rounded-xl py-2 bg-slate-100">'+esc(window.ppSharedMessage('common.cancel'))+'</button><button type="button" onclick="saveGroupName(\''+esc(id)+'\')" class="flex-1 primary-btn rounded-xl py-2 font-semibold">'+esc(window.ppSharedMessage('settings.save'))+'</button></div>');
+ document.getElementById('edit-group-name')?.focus();
 }
-
-function toggleGroupMenu(id){
-  document.querySelectorAll('[id^="group-menu-"]').forEach(menu=>{
-    menu.classList.add('hidden');
-    menu.closest('.group-card')?.classList.remove('z-40');
-  });
-  document.querySelectorAll('[id^="menu-"]').forEach(menu=>menu.classList.add('hidden'));
-  const menu=document.getElementById('group-menu-'+id);
-  if(!menu)return;
-  const isOpening=menu.classList.contains('hidden');
-  menu.classList.toggle('hidden');
-  menu.closest('.group-card')?.classList.toggle('z-40',isOpening);
+async function saveGroupName(id){
+ const input=document.getElementById('edit-group-name'),name=input?.value.trim();
+ if(!name){input?.setCustomValidity(groupText('groupName'));input?.reportValidity();input?.addEventListener('input',()=>input.setCustomValidity(''),{once:true});return;}
+ try{await db('/groups?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{...headers,Prefer:'return=minimal'},body:JSON.stringify({name})});closeModal('group-choice-modal');await loadData();renderStudents();}catch(e){showError(e);}
 }
-
-async function editGroup(id){
-  const group=groups.find(g=>String(g.id)===String(id));
-  if(!group)return;
-
-  const name=prompt('Новое название группы:',group.name||'');
-  if(name===null)return;
-
-  const trimmed=name.trim();
-  if(!trimmed){
-    alert('Название группы не может быть пустым.');
-    return;
-  }
-  if(trimmed===group.name)return;
-
-  try{
-    await db('/groups?id=eq.'+encodeURIComponent(id),{
-      method:'PATCH',
-      headers:{...headers,Prefer:'return=minimal'},
-      body:JSON.stringify({name:trimmed})
-    });
-    await loadData();
-    renderStudents();
-  }catch(e){
-    showError(e);
-  }
-}
-
 function openAdd(type){
   if(type==='payment'&&Object.values(paymentSubmissions).some(state=>state.busy))return;
   showModal('add-modal');
@@ -1359,13 +1283,8 @@ function showAddForm(type){
 
       <label class="text-sm font-semibold"><span class="flex justify-between gap-2 items-baseline"><span>Telegram</span><span class="text-xs font-normal text-slate-500" data-student-message="students.telegramAfterSave">${esc(window.ppSharedMessage('students.telegramAfterSave'))}</span></span><input id="add-student-telegram" class="soft-input mt-1 w-full rounded-xl px-3 py-2" placeholder="Telegram username (необязательно)"></label>
 
-      <div class="grid gap-3 items-end" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="text-sm font-semibold">Группа
-        <select id="add-student-group" class="soft-input mt-1 w-full rounded-xl px-3 py-2">
-          <option value="">без группы</option>
-          ${groups.map(g=>
-            `<option value="${esc(g.id)}">${esc(g.name)}</option>`
-          ).join('')}
-        </select>
+      <div class="grid gap-3 items-end" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="text-sm font-semibold"><span>${esc(groupText('group'))}</span>
+        <select id="add-student-group" class="soft-input mt-1 w-full rounded-xl px-3 py-2">${studentGroupOptions('')}</select>
       </label><label class="text-sm font-semibold"><span data-student-message="students.timeZone">${esc(window.ppSharedMessage?.('students.timeZone')??'Time zone')}</span><select id="add-student-timezone" class="soft-input mt-1 w-full rounded-xl px-3 py-2" required></select></label></div>
 
       <button onclick="addStudent()" class="primary-btn w-full rounded-xl py-2 font-semibold">
@@ -1381,10 +1300,10 @@ function showAddForm(type){
 
   if(type==='group'){
     c.innerHTML=`<div class="space-y-3">
-      <input id="add-group-name" class="soft-input w-full rounded-xl px-3 py-2" placeholder="Название группы">
+      <input id="add-group-name" class="soft-input w-full rounded-xl px-3 py-2" placeholder="${esc(groupText('groupName'))}">
 
       <button onclick="addGroup()" class="primary-btn w-full rounded-xl py-2 font-semibold">
-        Создать группу
+        ${esc(groupText('addGroup'))}
       </button>
     </div>`;
   }
@@ -1514,7 +1433,8 @@ async function deleteGroup(id){
   if(!group)return;
 
   const members=students.filter(s=>String(s.group_id)===String(id));
-  if(!confirm('Удалить группу «'+group.name+'»?\n\nУченики останутся в ProfiProfit, но будут отвязаны от группы.'))return;
+  const answer=await ppAskDialog(groupText('deleteGroup'),group.name+' · '+groupText('deleteGroupExplanation'),[{value:'cancel',label:window.ppSharedMessage('common.cancel')},{value:'delete',label:groupText('deleteGroup'),primary:true}]);
+  if(answer!=='delete')return;
 
   try{
     if(members.length){
@@ -1564,13 +1484,13 @@ async function addGroup(){
     const user=session.user;
     headers.Authorization='Bearer '+session.access_token;
 
-    await db(
+    const created=await db(
       '/groups',
       {
         method:'POST',
         headers:{
           ...headers,
-          Prefer:'return=minimal'
+          Prefer:'return=representation'
         },
         body:JSON.stringify({name,teacher_id:user.id})
       }
@@ -1579,100 +1499,24 @@ async function addGroup(){
     closeModal('add-modal');
 
     await loadData();
+    if(created?.[0]?.id){nativeSelectedGroupId=created[0].id;nativeStudentListMode='groups';}
     renderStudents();
   }catch(e){
     showError(e);
   }
 }
 
-function addToGroup(id){
-  if(!groups.length){
-    return alert('Сначала создайте группу');
-  }
-
-  const f=document.getElementById(
-    'group-choice-form'
-  );
-
-  f.innerHTML=
-    '<label class="text-sm font-semibold">Группа'+
-    '<select id="choose-group" class="soft-input mt-1 w-full rounded-xl px-3 py-3">'+
-    groups.map(g=>
-      '<option value="'+
-      esc(g.id)+
-      '">'+
-      esc(g.name)+
-      '</option>'
-    ).join('')+
-    '</select></label>'+
-
-    '<div class="flex gap-2 mt-4">'+
-
-    '<button onclick="closeModal(\'group-choice-modal\')" class="flex-1 px-4 py-3 rounded-xl bg-slate-100">Отмена</button>'+
-
-    '<button onclick="confirmAddToGroup(\''+
-    id+
-    '\')" class="flex-1 primary-btn rounded-xl py-3 font-semibold">Добавить</button>'+
-
-    '</div>';
-
-  showModal('group-choice-modal');
+async function addToGroup(id){
+ await openStudentEdit(id,'general');
+ document.getElementById('student-edit-group')?.focus();
 }
-
-async function confirmAddToGroup(id){
-  const gid=document
-    .getElementById('choose-group')
-    ?.value;
-
-  if(!gid)return;
-
-  try{
-    await db(
-      '/students?id=eq.'+
-      encodeURIComponent(id),
-      {
-        method:'PATCH',
-        headers:{
-          ...headers,
-          Prefer:'return=minimal'
-        },
-        body:JSON.stringify({
-          group_id:gid
-        })
-      }
-    );
-
-    closeModal('group-choice-modal');
-
-    await loadData();
-    renderStudents();
-  }catch(e){
-    showError(e);
-  }
-}
-
 async function removeFromGroup(gid,sid){
-  try{
-    await db(
-      '/students?id=eq.'+
-      encodeURIComponent(sid),
-      {
-        method:'PATCH',
-        headers:{
-          ...headers,
-          Prefer:'return=minimal'
-        },
-        body:JSON.stringify({
-          group_id:null
-        })
-      }
-    );
-
-    await loadData();
-    renderStudents();
-  }catch(e){
-    showError(e);
-  }
+ if(nativeGroupMembershipBusy)return;
+ const s=students.find(x=>String(x.id)===String(sid)&&String(x.group_id)===String(gid));
+ if(!s)return;
+ nativeGroupMembershipBusy=true;
+ try{await patchStudentGroupMembership(s,null);await loadData();renderStudents();}
+ catch(e){showError(e);}finally{nativeGroupMembershipBusy=false;}
 }
 
 function openStudentPayment(id){

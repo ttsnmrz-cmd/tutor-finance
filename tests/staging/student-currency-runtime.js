@@ -54,7 +54,7 @@ window.fetch=async (input,opts={})=>{
  }
  const rows=demo[path];
  if(!Array.isArray(rows))return response([]);
- let matching=rows.filter(r=>[...url.searchParams].every(([key,v])=>!v.startsWith('eq.')||key==='teacher_id'||String(r[key])===v.slice(3)));
+ let matching=rows.filter(r=>[...url.searchParams].every(([key,v])=>v==='is.null'?r[key]==null:!v.startsWith('eq.')||key==='teacher_id'||String(r[key])===v.slice(3)));
  if(method==='GET')return response(matching);
  if(method==='POST'){
   const data=JSON.parse(opts.body),row={...data,id:data.id||Date.now()+rows.length};

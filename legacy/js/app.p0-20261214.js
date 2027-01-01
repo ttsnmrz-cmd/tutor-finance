@@ -1033,7 +1033,7 @@ function switchTab(t,options={}){
   if(t==='admin')return loadPlatformAdminDashboard();
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
-  if(t==='students'&&typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();
+  if(t==='students'){if(typeof queueNativeStudentsWorkspaceSize==='function')queueNativeStudentsWorkspaceSize();if(typeof loadVisibleNativeStudentHomework==='function')loadVisibleNativeStudentHomework();}
   if(t==='settings')openTeacherSettings?.(options.settingsPanel);
 }
 window.addEventListener('popstate',()=>{
