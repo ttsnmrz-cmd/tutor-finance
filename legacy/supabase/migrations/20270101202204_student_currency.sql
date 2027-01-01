@@ -84,6 +84,26 @@ CREATE TRIGGER zz_pp_snapshot_currency BEFORE INSERT OR UPDATE OF student_id,tea
 FOR EACH ROW EXECUTE FUNCTION pp_currency_private.snapshot_currency();
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA pp_currency_private FROM PUBLIC, anon, authenticated;
 
+-- Currency-aware entry point reuses the established single-operation contract.
+-- Lock the student before calling it so a price displayed by a stale tab cannot
+-- be recorded in a different denomination. Old clients retain their original
+-- signature and server-side snapshot behavior.
+CREATE FUNCTION public.create_payment_in_currency_once(p_operation_id uuid,p_student_id uuid,p_amount numeric,p_date date,p_expected_currency text)
+RETURNS public.payments LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_currency text;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+  SELECT s.currency INTO v_currency FROM public.students s
+    WHERE s.id=p_student_id AND s.teacher_id=auth.uid() FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Student unavailable' USING ERRCODE='42501'; END IF;
+  IF v_currency IS DISTINCT FROM p_expected_currency THEN
+    RAISE EXCEPTION 'Student currency changed; reopen the payment form' USING ERRCODE='23514';
+  END IF;
+  RETURN public.create_payment_once(p_operation_id,p_student_id,p_amount,p_date);
+END $$;
+REVOKE ALL ON FUNCTION public.create_payment_in_currency_once(uuid,uuid,numeric,date,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_payment_in_currency_once(uuid,uuid,numeric,date,text) TO authenticated, service_role;
+
 -- Preserve the existing cabinet whitelist, signatures, grants and token
 -- wrappers. A group participant's cabinet must receive their own charge, not
 -- a meaningless total of potentially different currencies.

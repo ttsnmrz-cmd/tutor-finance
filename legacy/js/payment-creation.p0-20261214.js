@@ -63,6 +63,13 @@ async function submitPayment(kind){
       }catch{
         throw new Error(paymentMessage('payments.recoveryUnsafe',"Cannot safely recover the payment. Keep this browser’s data and check the payment history before trying again.","Не удалось безопасно восстановить платёж. Сохраните данные браузера и проверьте историю платежей перед повтором."));
       }
+      if(pending){
+        const original=students.find(s=>String(s.id)===pending.details.p_student_id);
+        if(original&&(pending.currency??null)!==(original.currency??null)){
+          offerPaymentRecovery(pending,paymentMessage('payments.recoveryUnsafe',"Cannot safely recover the payment. Keep this browser’s data and check the payment history before trying again.","Не удалось безопасно восстановить платёж. Сохраните данные браузера и проверьте историю платежей перед повтором."));
+          return;
+        }
+      }
       if(pending&&(pending.details.p_student_id!==details.p_student_id||pending.details.p_amount!==details.p_amount||pending.details.p_date!==details.p_date)){
         const original=students.find(s=>String(s.id)===pending.details.p_student_id);
         if(!original){
@@ -73,9 +80,11 @@ async function submitPayment(kind){
           offerPaymentRecovery(pending,paymentMessage('payments.previousOtherStudent',"A payment for another student is unconfirmed. Check its result before adding this payment.","Не подтверждён платёж другого ученика. Проверьте его результат перед внесением этой оплаты."));
           return;
         }
+        const prefixed='student:'+pending.details.p_student_id;
+        studentField.value=kind==='add'&&Array.from(studentField.options||[]).some(o=>o.value===prefixed)?prefixed:pending.details.p_student_id;
+        if(typeof updatePaymentCurrency==='function')updatePaymentCurrency(kind,pending.details.p_student_id);
         amountField.value=String(pending.details.p_amount);
         dateField.value=pending.details.p_date;
-        studentField.value=pending.details.p_student_id;
         if(kind==='student')document.getElementById('student-payment-name').textContent=original.name;
         offerPaymentRecovery(pending,paymentMessage('payments.previousUnconfirmed',"A previous payment is unconfirmed. Its student, amount and date have been restored. Review them and press Save to check that payment.","Предыдущий платёж не подтверждён. Ученик, сумма и дата восстановлены. Проверьте их и нажмите «Сохранить», чтобы уточнить результат."));
         return null;
@@ -88,16 +97,17 @@ async function submitPayment(kind){
       if(!hasStudent||!Number.isFinite(details.p_amount)||details.p_amount===0||!details.p_date){
         throw new Error(paymentMessage('payments.requiredFields',"Select a student, a non-zero amount and a date.","Выберите ученика, ненулевую сумму и дату."));
       }
-      const operation=pending||{id:crypto.randomUUID(),details};
+      const operation=pending||{id:crypto.randomUUID(),details,currency:students.find(s=>String(s.id)===details.p_student_id)?.currency??null};
       if(!pending){
         try{localStorage.setItem(storageKey,JSON.stringify(operation));}
         catch{throw new Error(paymentMessage('payments.operationNotRetained',"Could not retain the payment operation. Nothing was sent.","Не удалось сохранить ключ операции. Платёж не отправлен."));}
       }
       let response;
       try{
-        response=await db('/rpc/create_payment_once',{
+        const currencyAware=Object.hasOwn(operation,'currency');
+        response=await db(currencyAware?'/rpc/create_payment_in_currency_once':'/rpc/create_payment_once',{
           method:'POST',headers:{...headers,Authorization:'Bearer '+session.access_token},
-          body:JSON.stringify({p_operation_id:operation.id,...operation.details})
+          body:JSON.stringify({p_operation_id:operation.id,...operation.details,...(currencyAware?{p_expected_currency:operation.currency}:{})})
         });
       }catch(error){
         let code;

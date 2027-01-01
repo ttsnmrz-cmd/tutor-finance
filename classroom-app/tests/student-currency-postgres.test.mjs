@@ -10,10 +10,12 @@ test('currency migration preserves legacy amounts and snapshots new student curr
  try {
    await db.exec(`
    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+   CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('test.teacher',true),'')::uuid$$; GRANT USAGE ON SCHEMA auth TO authenticated;
    CREATE TABLE students(id uuid primary key, teacher_id uuid, name text, price numeric, archived boolean default false, timezone text, google_meet_url text);
    CREATE TABLE lessons(id bigint primary key,teacher_id uuid,student_id uuid references students(id) on delete set null, group_id uuid,date date,time time,status text,price numeric);
    CREATE TABLE lesson_members(id bigint primary key, teacher_id uuid,student_id uuid references students(id),lesson_id bigint references lessons(id), price numeric,charged boolean default true);
    CREATE TABLE payments(id bigint primary key,teacher_id uuid,student_id uuid references students(id) on delete set null,amount numeric,date date);
+   CREATE FUNCTION public.create_payment_once(p_operation_id uuid,p_student_id uuid,p_amount numeric,p_date date) RETURNS public.payments LANGUAGE sql AS $$INSERT INTO public.payments(id,teacher_id,student_id,amount,date) VALUES(20,auth.uid(),p_student_id,p_amount,p_date) ON CONFLICT(id) DO UPDATE SET amount=excluded.amount RETURNING *$$;
    CREATE FUNCTION public.get_public_student_cabinet(p_student_id uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $$SELECT '{}'::jsonb$$;
    CREATE FUNCTION public.get_public_student_finances(p_student_id uuid,p_if_version text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $$SELECT '{}'::jsonb$$;
    CREATE FUNCTION public.get_secure_student_cabinet(p_access_token uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $$SELECT public.get_public_student_cabinet(p_access_token)$$;
@@ -60,6 +62,11 @@ test('currency migration preserves legacy amounts and snapshots new student curr
    const versionBefore=(await one("select public.get_public_student_finances($1,null) v",[fresh])).v.version;
    await db.exec(`UPDATE students SET price=50,currency='EUR' WHERE id='${fresh}'`);
    assert.deepEqual(await one('select price,currency from students where id=$1',[fresh]),{price:'50',currency:'EUR'});
+   await assert.rejects(db.query("SELECT public.create_payment_in_currency_once($1,$2,60,'2027-01-03','PLN')",['40000000-0000-4000-8000-000000000001',fresh]),/Student currency changed/);
+   assert.equal((await one('select count(*)::int count from payments where student_id=$1',[fresh])).count,0);
+   await db.query("SELECT public.create_payment_in_currency_once($1,$2,50,'2027-01-03','EUR')",['40000000-0000-4000-8000-000000000001',fresh]);
+   assert.deepEqual(await one('select amount,currency from payments where student_id=$1',[fresh]),{amount:'50',currency:'EUR'});
+
    const newer=(await one("select public.get_public_student_finances($1,$2) v",[fresh,versionBefore])).v;
    assert.equal(newer.student.currency,'EUR');assert.notEqual(newer.version,versionBefore);
    const rubCab=(await one("select public.get_secure_student_cabinet($1) v",[rub])).v;

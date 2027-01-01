@@ -42,8 +42,9 @@ window.fetch=async (input,opts={})=>{
  const path=url.pathname.slice('/rest/v1/'.length),method=opts.method||'GET';
  const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
  const getStudent=id=>demo.students.find(s=>String(s.id)===String(id));
- if(path==='rpc/create_payment_once'){
+ if(path==='rpc/create_payment_once'||path==='rpc/create_payment_in_currency_once'){
   const d=JSON.parse(opts.body);
+  if(path==='rpc/create_payment_in_currency_once'&&(getStudent(d.p_student_id)?.currency??null)!==d.p_expected_currency)return response({code:'23514',message:'Student currency changed; reopen the payment form'},400);
   if(!demo.operations[d.p_operation_id]){
     const s=getStudent(d.p_student_id);if(!s)return response({message:'Student unavailable'},400);
     const record={id:Date.now(),student_id:s.id,student:s.name,amount:d.p_amount,currency:s.currency??null,date:d.p_date};
