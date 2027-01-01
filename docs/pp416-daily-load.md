@@ -103,6 +103,25 @@ with the description `This endpoint is not available yet.` The status records
 the usage failure independently and the previous quota observations remain
 available. A new token alone does not establish access to those endpoints.
 
+## Verified snapshot from the Usage dashboard
+
+When the provider API is unavailable, an authorized database operator can record
+the current cycle from the official Organization → Usage dashboard. Keep the
+original screenshot internally. Use identical measurement and reset timestamps
+across the snapshot with the dashboard timezone confirmed. Use decimal bytes
+for byte meters and counts for count meters. Omit unknown metrics and use
+`null` for unknown allowances. Only enter disk or Storage usage if the dashboard
+shows a quantity compatible with that card.
+
+Use the shape in [the example](../tests/system-health-quotas.example.json) with
+fresh values and dates. Run `node scripts/system-health-usage-snapshot.mjs PATH`
+to produce one SQL statement for review. The script does not connect to a
+database. Verify the environment and execute through the existing operator path
+after approval. The statement preserves newer samples, skips expired inputs
+and lets the existing history trigger archive both snapshots. It leaves the
+automated collector status unchanged. Verify the returned metric names and the
+new dates in System Health.
+
 Local checks use Node fixtures, [isolated SQL](../tests/sql/pp416-request-day.sql)
 and the [browser fixture](../tests/system-health-browser.html).
 The combined #584/#585 release adds the private request writer and collector status
