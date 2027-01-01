@@ -115,7 +115,7 @@ jobs:
           node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs
           node --check legacy/js/i18n.js
           node scripts/generate-localization.cjs --check
-          node --test tests/shared-localization.test.cjs
+          node --test tests/shared-localization.test.cjs tests/time-zone-labels.test.cjs
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs tests/teacher-guide-locale.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
           python3 -m http.server 8781 --bind 127.0.0.1 >/tmp/mobile-fixture-server.log 2>&1 &

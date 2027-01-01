@@ -433,6 +433,7 @@
   "settings.city.moscow": "Moskwa",
   "settings.timeZonesCommon": "Najczęściej używane",
   "settings.timeZoneOffsets": "Stałe przesunięcia UTC",
+  "settings.timeZoneRelative": "{offset} h względem Twojej",
   "settings.city.minsk": "Mińsk",
   "settings.city.riga": "Ryga",
   "settings.city.warsaw": "Warszawa",

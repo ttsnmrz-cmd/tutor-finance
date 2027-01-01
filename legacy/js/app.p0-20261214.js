@@ -304,13 +304,26 @@ const PP_COMMON_ZONES=[
   ['Europe/Minsk','minsk','Minsk'],['Europe/Moscow','moscow','Moscow'],
   ['America/New_York','newYork','New York'],['America/Los_Angeles','losAngeles','Los Angeles'],['UTC',null,'UTC']
 ];
-function timeZoneLabel(zone){
+// Use the same instant for both sides of the comparison. The displayed offsets
+// are informational; the select still stores only the full IANA zone identifier.
+function timeZoneOffsetMinutes(zone,instant){
+  const parts=dateTimePartsInTimezone(instant,zone);
+  return (Date.parse(parts.date+'T'+parts.time+':00Z')-Math.floor(instant.getTime()/60000)*60000)/60000;
+}
+function formatTimeZoneOffset(minutes){
+  if(minutes===0)return '0';
+  const abs=Math.abs(minutes),hours=Math.floor(abs/60),rest=abs%60;
+  return (minutes<0?'−':'+')+hours+(rest?':'+String(rest).padStart(2,'0'):'');
+}
+function timeZoneLabel(zone,instant=new Date(),referenceMinutes=null){
+  const minutes=timeZoneOffsetMinutes(zone,instant);
+  const utc=minutes===0?'UTC':'UTC'+formatTimeZoneOffset(minutes);
   const common=PP_COMMON_ZONES.find(([value])=>value===zone);
-  if(common)return common[1]?(window.ppSharedMessage?.('settings.city.'+common[1])??common[2])+' ('+zone+')':common[2];
-  const fixed=zone.match(/^Etc\/GMT([+-])(\d+)$/);
-  if(fixed)return 'UTC'+(fixed[1]==='-'?'+':'−')+fixed[2].padStart(2,'0')+':00';
-  const city=zone.split('/').pop().replaceAll('_',' ');
-  return city+' ('+zone+')';
+  const city=zone==='UTC'||/^Etc\/GMT[+-]\d+$/.test(zone)?'':common
+    ?(common[1]?(window.ppSharedMessage?.('settings.city.'+common[1])??common[2]):common[2])
+    :zone.split('/').pop().replaceAll('_',' ');
+  const relative=referenceMinutes===null?'':' ('+(window.ppSharedMessage?.('settings.timeZoneRelative')??'{offset}h vs yours').replace('{offset}',formatTimeZoneOffset(minutes-referenceMinutes))+')';
+  return (city?city+' · ':'')+utc+relative;
 }
 const PP_RUSSIAN_EUROPE_ZONES=new Set(['Europe/Astrakhan','Europe/Kaliningrad','Europe/Kirov','Europe/Moscow','Europe/Samara','Europe/Saratov','Europe/Ulyanovsk','Europe/Volgograd']);
 let ppSupportedTimeZones=null;
@@ -321,11 +334,13 @@ function populateTimezoneSelect(select,current){
   const available=new Set(ppSupportedTimeZones);
   available.add(selected);
   const fragment=document.createDocumentFragment();
+  const instant=new Date();
+  const referenceMinutes=['add-student-timezone','student-edit-timezone'].includes(select.id)?timeZoneOffsetMinutes(getTeacherTimezone(),instant):null;
   function appendGroup(label,zones){
     if(!zones.length)return;
     const group=document.createElement('optgroup');group.label=label;
     for(const zone of zones){
-      const option=document.createElement('option');option.value=zone;option.textContent=timeZoneLabel(zone);group.append(option);
+      const option=document.createElement('option');option.value=zone;option.textContent=timeZoneLabel(zone,instant,referenceMinutes);option.title=zone;group.append(option);
       available.delete(zone);
     }
     fragment.append(group);

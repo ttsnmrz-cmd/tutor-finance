@@ -21,6 +21,9 @@ assert.deepEqual(await page.locator('#add-student-currency option').evaluateAll(
 assert.ok(await page.locator('#add-student-timezone option').count()>=400);
 assert.ok(await page.locator('#teacher-timezone-select option').count()>=400);
 assert.equal(await page.locator('#add-student-timezone option[value="Etc/GMT-14"]').count(),1);
+assert.equal(await page.locator('#add-student-timezone option[value="Asia/Irkutsk"]').textContent(),'Irkutsk · UTC+8 (+5 ч к вашему)');
+assert.equal(await page.locator('#teacher-timezone-select option[value="Asia/Irkutsk"]').textContent(),'Irkutsk · UTC+8');
+assert.equal(await page.locator('#add-student-timezone option[value="Asia/Kathmandu"]').textContent(),'Kathmandu · UTC+5:45 (+2:45 ч к вашему)');
 await page.locator('#add-student-timezone').selectOption('Asia/Yekaterinburg');
 await page.locator('#add-student-currency').selectOption('RUB');assert.equal(await page.locator('#add-student-price').inputValue(),'');
 await page.locator('#add-student-price').fill('1500');
@@ -46,6 +49,7 @@ await page.evaluate(id=>openStudentEdit(id),newStudent.id);
 assert.equal(await page.locator('#student-edit-currency').inputValue(),'RUB');
 assert.equal(await page.locator('#student-edit-currency').isDisabled(),true);
 assert.equal(await page.locator('#student-edit-price').inputValue(),'1500');assert.equal(await page.locator('#student-edit-timezone').inputValue(),'Asia/Yekaterinburg');
+assert.equal(await page.locator('#student-edit-timezone option:checked').textContent(),'Yekaterinburg · UTC+5 (+2 ч к вашему)');
 
 assert.equal(await page.locator('#student-edit-notification-language').isVisible(),false);
 assert.match(await txt('#student-telegram-tab-status'),/Не подключён/);
@@ -107,6 +111,7 @@ assert.match(await txt('#dashboard-cards'),/80 BYN · 2 400 ₽/);assert.match(a
 await page.goto(base+'?lang=pl&theme=dark');await page.waitForFunction(()=>window.ppCurrencyFixtureReady===true);
 assert.match(await txt('#students-list'),/Nora 3 ?000 ₽/);await page.setViewportSize({width:390,height:844});
 await page.evaluate(()=>openAdd('student'));
+assert.equal(await page.locator('#add-student-timezone option[value="Asia/Irkutsk"]').textContent(),'Irkutsk · UTC+8 (+5 h względem Twojej)');
 const measure=await page.locator('#add-student-price').boundingBox();const cur=await page.locator('#add-student-currency').boundingBox();assert.ok(measure.x+measure.width<=cur.x&&cur.x+cur.width<=390);assert.ok(Math.abs(measure.width-cur.width)<1.1);
 await page.evaluate(()=>closeModal('add-modal'));
 await page.evaluate(()=>openStudentEdit('demo-rub','telegram'));
