@@ -480,6 +480,10 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
  font:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;white-space:inherit!important;
  text-transform:none!important;text-align:inherit!important;vertical-align:baseline!important;
 }
+/* An inline button is an atomic box: its default baseline is the last
+   wrapped line. List markers must stay beside the first line of the answer.
+   Keep the inline baseline for spoilers outside authored lists. */
+.mb-builder li button.mb-text-spoiler{vertical-align:top!important;}
 /* Picture vocabulary cells have a consistent stack at every editor/preview
    width. Preserve image percentage width, authored breaks and other layouts. */
 .mb-builder table[data-table-borders] :is(td,th):has([data-spoiler="true"],button.mb-text-spoiler){white-space:pre-wrap!important}
