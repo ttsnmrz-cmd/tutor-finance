@@ -858,6 +858,23 @@ try{
   }
   apply('Remove callout');
   check(!field.querySelector('[data-callout]')&&!current.editorFormatting.content.html.includes('data-callout')&&field.textContent===original&&JSON.stringify(current.items)===answerKeys,mode+' remove callout failed');
+  // Select to the last character, rather than after the LI element. Native
+  // extraction must not leave an empty bullet outside a newly wrapped list.
+  const listPlain='Mowgli '+token+' in the jungle.\nUseful language\nFirst example\nSecond example';
+  current={...current,content:listPlain,editorFormatting:{content:{plain:listPlain,html:'Mowgli '+token+' in the jungle.<p><strong>Useful language</strong></p><ul><li>First example</li><li><em>Second example</em></li></ul>'}}};
+  mount(React.createElement(CalloutFixture,{key:'callout-list-parity-'+mode}));
+  if(mode==='optional')flushSync(()=>holder.querySelector('.mb-exercise-text-card button').click());
+  const listField=holder.querySelector('.mb-inline-editable,.mb-gap-editable,.mb-rich-input'),beforeList=listField.textContent,listAtoms=JSON.stringify([...listField.querySelectorAll('[data-choice],[data-gap]')].map(n=>n.outerHTML));
+  flushSync(()=>{
+   listField.focus();const start=listField.querySelector('strong').firstChild,end=listField.querySelector('li em').firstChild,range=document.createRange();range.setStart(start,0);range.setEnd(end,end.length);getSelection().removeAllRanges();getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));
+   holder.querySelector('.mb-format-toolbar [aria-label="Callout"]').click();
+  });
+  flushSync(()=>[...holder.querySelectorAll('.mb-callout-menu button')].find(b=>b.textContent.trim()==='Tip').click());
+  const callout=listField.querySelector('[data-callout="tip"]');
+  check(callout&&callout.querySelectorAll('li').length===2&&listField.querySelectorAll('li').length===2&&!listField.querySelector('li:not([data-callout] li)')&&callout.querySelector('li em')?.textContent==='Second example',mode+' callout left an extra list marker or lost emphasis: '+listField.innerHTML);
+  check(listField.textContent===beforeList&&JSON.stringify(current.items)===answerKeys&&JSON.stringify([...listField.querySelectorAll('[data-choice],[data-gap]')].map(n=>n.outerHTML))===listAtoms,mode+' wrapping a list changed text or answers');
+  const savedList=document.createElement('div');savedList.innerHTML=current.editorFormatting.content.html;
+  check(savedList.querySelectorAll('li').length===2&&savedList.querySelector('[data-callout="tip"] ul'),mode+' saved an extra bullet');
  }
  // Manual formatting must preserve choice keys and move label formatting with bulk edits.
  {
