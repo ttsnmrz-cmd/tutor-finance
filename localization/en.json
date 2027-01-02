@@ -104,6 +104,8 @@
   "exchange.audioUrl": "Or paste a link to audio",
   "exchange.audioUrlError": "Use a direct HTTPS audio link or a Google Drive file link shared with your students. Temporary signed links aren’t supported.",
   "exchange.attachHint": "Attach the remaining files or choose them later.",
+  "exchange.pasteImageHint": "Click this row and paste an image (Ctrl+V / ⌘V).",
+  "exchange.pasteImageTarget": "Select the image row you want to fill, then paste again.",
   "exchange.inPackage": "Included in package",
   "trash.title": "Trash",
   "trash.move": "Move to trash",

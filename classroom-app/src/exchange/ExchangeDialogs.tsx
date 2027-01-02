@@ -2,8 +2,8 @@ import {materialTips} from '../ui/materialTips';
 import {CoverSlide} from '../builder/LessonCover';
 import {mediaRequestAccept} from './model';
 import {importAudioLink,type MediaLink} from '../builder/mediaStorage';
-import {MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {IMAGE_MIME_TYPES,MAX_IMAGE_BYTES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
+import {useEffect,useMemo,useRef,useState,type ClipboardEvent,type MouseEvent} from 'react';
 import {getLanguage,t,useLanguage} from '../i18n';
 import type {Block,Plan} from '../planning/model';
 import {sectionChoices,sectionGuidance,localized} from '../planning/methodology';
@@ -73,6 +73,8 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
  const [files,setFiles]=useState<Record<string,File|undefined>>({});
  const [audioUrls,setAudioUrls]=useState<Record<string,string>>({});
  const mediaInputs=useRef(new Map<string,HTMLInputElement>());
+ const [pasteError,setPasteError]=useState('');
+ const [pasteFallback,setPasteFallback]=useState<Record<string,string>>({});
  const [chooseLater,setChooseLater]=useState(false);
  const [error,setError]=useState<ImportFailure>();
  const [progress,setProgress]=useState('');
@@ -105,12 +107,57 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
  // Keep media controls visible after attaching a previously missing file, so it can be replaced.
  const showMedia=!value||!!coverImage||requests.some(({block,request})=>!packaged(block,request));
  const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater)&&!requests.some(({key})=>invalidUrl(key));
+ const imageSlots=[...(coverImage?[{key:coverKey,missing:!coverFile}]:[]),...requests.filter(({request})=>request.kind==='image').map(({block,request,key})=>({key,missing:!attached(block,request)}))];
+ function inputRef(key:string,node:HTMLInputElement|null){
+  if(node)mediaInputs.current.set(key,node);else mediaInputs.current.delete(key);
+ }
+ function selectFile(key:string,file:File|undefined){
+  setFiles(old=>({...old,[key]:file}));
+  setAudioUrls(old=>({...old,[key]:''}));
+  setPasteFallback(old=>({...old,[key]:''}));
+  setPasteError('');
+ }
+ function focusImageSlot(event:MouseEvent<HTMLElement>){
+  if(!lock.current&&!prepared.current&&event.target instanceof Element&&!event.target.closest('input,button,a,select,textarea'))event.currentTarget.focus({preventScroll:true});
+ }
+ function pasteImage(event:ClipboardEvent<HTMLDialogElement>){
+  if(!value||report||lock.current||prepared.current||!imageSlots.length||event.defaultPrevented)return;
+  const target=event.target instanceof Element?event.target:null;
+  // Leave the JSON, section name and audio URL text inputs alone, even if a
+  // clipboard offers both text and an image. An audio/video file row is not an image target.
+  if(target?.closest('textarea,input:not([type=file]),[contenteditable=true]'))return;
+  const row=target?.closest<HTMLElement>('.pp-exchange-request');
+  if(row&&!row.hasAttribute('data-import-image-key'))return;
+  const items=Array.from(event.clipboardData.items).filter(item=>item.kind==='file'&&item.type.startsWith('image/')).map(item=>item.getAsFile()).filter((file):file is File=>!!file);
+  const pictures=items.length?items:Array.from(event.clipboardData.files).filter(file=>file.type.startsWith('image/'));
+  if(!pictures.length)return;
+  event.preventDefault();event.stopPropagation();
+  const explicit=row?.dataset.importImageKey;
+  const missing=imageSlots.filter(slot=>slot.missing);
+  const slot=explicit?imageSlots.find(slot=>slot.key===explicit):missing.length===1?missing[0]:undefined;
+  if(!slot){setPasteError(t('exchange.pasteImageTarget'));return;}
+  if(pictures.length!==1){setPasteError(t('gallery.maxSelection').replace('{count}','1'));return;}
+  const file=pictures[0];
+  if(!IMAGE_MIME_TYPES.has(file.type)||!file.size||file.size>MAX_IMAGE_BYTES){setPasteError(t('gallery.singleHint'));return;}
+  selectFile(slot.key,file);
+  // Keep the native chooser visibly in sync where its FileList setter is
+  // supported. Otherwise show a selected filename while retaining the same File.
+  const input=mediaInputs.current.get(slot.key);
+  try{
+   if(!input)throw Error();
+   const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;
+   if(input.files?.[0]!==file&&input.files?.[0]?.name!==file.name)throw Error();
+  }catch{if(input)input.value='';setPasteFallback(old=>({...old,[slot.key]:file.name}));}
+ }
+
  function check(){
   prepared.current=undefined;
   decoded.current.clear();
   setValue(undefined);
   setFiles({});
   setAudioUrls({});
+  setPasteFallback({});
+  setPasteError('');
   setChooseLater(false);
   setError(undefined);
   try{
@@ -183,7 +230,7 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
   try{await uploads.cancel();onClose();}catch(error){setError({phase:'close',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
  }
- return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{
+ return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onPaste={pasteImage} onCancel={event=>{
   // Native file inputs emit a bubbling cancel event too. Only Escape/dismiss
   // on the dialog itself should close the import and discard its state.
   if(event.target!==event.currentTarget)return;
@@ -195,10 +242,10 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
    <label>{t('exchange.file')}<input type="file" accept=".json,application/json" onChange={async event=>{
     const file=event.target.files?.[0];
     if(!file)return;
-    setValue(undefined);setChooseLater(false);setError(undefined);
+    setValue(undefined);setChooseLater(false);setError(undefined);setPasteError('');
     try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());}catch(error){setText('');setError({phase:'read',message:(error as Error).message});}
    }}/></label>
-   <label>{t('exchange.paste')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
+   <label>{t('exchange.paste')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);setPasteError('');}}/></label>
    <ImportStep number={2}>{steps[1]}</ImportStep>
    <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{steps[1]}</button>
    {error?.phase==='kind'&&<ImportError failure={error}/>}
@@ -211,22 +258,21 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
    {showMedia&&<>
    <ImportStep number={3}>{steps[2]}</ImportStep>
    {!value&&error?.phase!=='kind'&&<small className="pp-import-hint">{mediaHint}</small>}
-   {coverImage&&<label className="pp-exchange-request">
+   {pasteError&&<small className="pp-exchange-link-error" role="alert">{pasteError}</small>}
+   {coverImage&&<div className="pp-exchange-request" data-import-image-key={coverKey} tabIndex={0} role="group" aria-label={coverImage.name} onClick={focusImageSlot}>
     <strong>{t('cover.image')} · {coverImage.name}</strong><small>{coverImage.alt}</small>
-    <input aria-label={coverImage.name} type="file" accept="image/*" onChange={event=>{
-     const file=event.target.files?.[0];
-     setFiles(old=>({...old,[coverKey]:file}));
-    }}/>
-   </label>}
-   {requests.map(({block,key,request})=><div key={key} className="pp-exchange-request">
+    <input aria-label={coverImage.name} type="file" accept="image/*" ref={node=>inputRef(coverKey,node)} onChange={event=>selectFile(coverKey,event.target.files?.[0])}/>
+    <small className="pp-exchange-paste-hint">{t('exchange.pasteImageHint')}</small>
+    {pasteFallback[coverKey]&&<small role="status">✓ {pasteFallback[coverKey]}</small>}
+   </div>}
+   {requests.map(({block,key,request})=><div key={key} className="pp-exchange-request" data-import-image-key={request.kind==='image'?key:undefined} tabIndex={request.kind==='image'?0:undefined} role={request.kind==='image'?'group':undefined} aria-label={request.kind==='image'?request.name:undefined} onClick={request.kind==='image'?focusImageSlot:undefined}>
     <strong>{request.name}{!files[key]&&!audioUrl(key)&&(packaged(block,request)||findAsset?.(request))?' · '+t(packaged(block,request)?'exchange.inPackage':'exchange.reusedFile'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
-    <input aria-label={request.name} type="file" accept={mediaRequestAccept(request)} ref={node=>{if(node)mediaInputs.current.set(key,node);else mediaInputs.current.delete(key);}} onChange={event=>{
-     const file=event.target.files?.[0];
-     if(!file)return;
-     setFiles(old=>({...old,[key]:file}));
-     setAudioUrls(old=>({...old,[key]:''}));
+    <input aria-label={request.name} type="file" accept={mediaRequestAccept(request)} ref={node=>inputRef(key,node)} onChange={event=>{
+     const file=event.target.files?.[0];if(file)selectFile(key,file);
     }}/>
+    {request.kind==='image'&&<small className="pp-exchange-paste-hint">{t('exchange.pasteImageHint')}</small>}
+    {pasteFallback[key]&&<small role="status">✓ {pasteFallback[key]}</small>}
     {request.target==='media'&&request.kind==='audio'&&<>
      <label className="pp-exchange-audio-link">{t('exchange.audioUrl')}<input type="url" aria-label={t('exchange.audioUrl')+': '+request.name} placeholder="https://" value={audioUrls[key]||''} aria-invalid={invalidUrl(key)||undefined} onChange={event=>{
       const raw=event.target.value;
