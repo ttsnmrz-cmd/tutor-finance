@@ -309,6 +309,11 @@ body.local-materials-preview:has(.mb-student-preview) .card.account{overflow:cli
 .mb-media-card audio,.mb-media-card video{display:block;width:100%;max-width:100%;margin-bottom:10px}
 .mb-media-card video{max-height:450px;background:#14121a;border-radius:10px}
 .mb-media-card input{font-size:14px;padding:8px;margin:8px 0}
+/* Source URL stays in the authoring card; long media links never widen it. */
+.mb-media-editor .mb-media-source{display:flex;align-items:baseline;gap:8px;min-width:0;margin:6px 0 2px;font-size:13px;line-height:1.45;color:var(--muted);}
+.mb-media-editor .mb-media-source>span{flex:none;}
+.mb-media-editor .mb-media-source>a{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--purple);text-decoration:underline;text-underline-offset:2px;user-select:text;}
+
 .mb-youtube iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:11px}
 .mb-youtube small{display:block;margin-top:8px;color:var(--muted);font-size:12px}
 .mb-media-card p{white-space:pre-wrap;overflow-wrap:anywhere}
