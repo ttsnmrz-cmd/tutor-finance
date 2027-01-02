@@ -126,3 +126,12 @@ test('waiting artwork and call errors use dedicated dark palette rather than bri
  assert.doesNotMatch(css,/filter:brightness\(1.8\)/);
  assert.match(css,/html\[data-theme="dark"\] \.pp149-panel \.pp149-error\{background:var\(--pp-dark-surface-raised/);
 });
+
+test('student self-view is a direct local-only video control, not a camera action',()=>{
+ const panel=read('../src/live/video/LessonVideoPanel.tsx');
+ const toolbar=panel.slice(panel.indexOf('<div className="pp149-tools">'),panel.indexOf('{settingsOpen&&'));
+ assert.match(toolbar,/role==='student'&&<VideoTooltipButton[^>]*className="pp149-self-toggle"[^>]*aria-label=\{selfHidden\?l\.show:l\.hide\}[^>]*onClick=\{\(\)=>hideSelf\(v=>!v\)\}[^>]*><Icon kind="eye" off=\{selfHidden\}/);
+ assert.match(panel,/!selfHidden&&<div className="pp149-tile pp149-self">/);
+ assert.match(panel,/role==='teacher'&&<button type="button" className="pp149-eye"/);
+ assert.doesNotMatch(toolbar.match(/className="pp149-self-toggle"[^>]*>/)?.[0]||'',/toggle\('cam'\)|setLocalVideo|disconnect/);
+});

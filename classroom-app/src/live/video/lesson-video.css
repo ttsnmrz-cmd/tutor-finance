@@ -89,7 +89,12 @@ html[data-theme=dark] .pp149-video-placeholder .pp149-snail-dark{display:block;}
 .pp149-student-call .pp149-panel[data-video-role=student] .pp149-self{height:34%;aspect-ratio:auto;min-height:0;max-height:none;}
 .pp149-student-rail>.pp149-student-call>.pp149-video-placeholder{min-height:110px;padding:8px;}
 .pp149-student-rail>.pp149-student-call>.pp149-video-placeholder img{max-height:88px;}
-.pp149-student-call .pp149-panel[data-video-role=student] .pp149-tiles{min-height:0;}
+/* The student's fifth control must not stretch the remote frame or move its
+   local overlay outside the video. Keep the existing single-column tools. */
+.pp149-student-call .pp149-panel[data-video-role=student]>.pp149-tiles{
+ align-self:center;flex:1 1 0;aspect-ratio:16/9;max-width:calc(170px * 16 / 9);margin-inline:auto;min-height:0;
+}
+.pp149-student-call .pp149-panel[data-video-role=student]>.pp149-tools{grid-auto-rows:32px;gap:2px;}
 
 /* Camera controls belong to the same neutral theme as the lesson rail.
    Keep the actual stream untouched and use semantic UI colors for camera-off tiles. */

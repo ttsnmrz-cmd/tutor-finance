@@ -4,6 +4,7 @@ import {LessonHeader} from '../../src/builder/LessonHeader';
 import {LessonVideoPanel} from '../../src/live/video/LessonVideoPanel';
 import {setLanguage,t} from '../../src/i18n';
 import './classroom-video.fixture.css';
+import {installClassroomTooltips} from '../../src/ui/classroomTooltips';
 
 import {action,live,useSession} from './videoSession';
 const copy={
@@ -28,9 +29,11 @@ function TimeLeft({expires,now}:{expires:number;now:number}){
  return <time>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</time>;
 }
 function Fixture(){
- const [lang,setLang]=useState<'ru'|'en'|'pl'>('ru'),[dark,setDark]=useState(false),[mockStudent,setStudent]=useState(false),[height,setHeight]=useState(112),[step,setStep]=useState(0),[mockFinished,setFinished]=useState(false),[notes,setNotes]=useState('');
+ const [lang,setLang]=useState<'ru'|'en'|'pl'>('ru'),[dark,setDark]=useState(false),[mockStudent,setStudent]=useState(()=>new URLSearchParams(location.search).get('role')==='student'),[height,setHeight]=useState(112),[step,setStep]=useState(0),[mockFinished,setFinished]=useState(false),[notes,setNotes]=useState('');
  const {session,open}=useSession();
  useEffect(()=>setLanguage(lang),[lang]);
+ useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';},[dark]);
+ useEffect(()=>installClassroomTooltips(),[]);
  const [retry,setRetry]=useState(false);
  const l={ru,en,pl}[lang],c=copy[lang];
  if(live&&!session)return <p role="status">{c[6]}</p>;
