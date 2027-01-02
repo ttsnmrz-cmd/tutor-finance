@@ -35,6 +35,9 @@ with sync_playwright() as pw:
    for dark in [True,False]:
     a=link('https://drive.google.com/file/d/synthetic-example/view?resourcekey=demo')
     assert p.locator('.mb-media-source span').inner_text()==labels
+    colors=p.locator('.mb-media-kind button').first.evaluate("e=>({bg:getComputedStyle(e).backgroundColor,ink:getComputedStyle(e).color})")
+    if dark:
+     assert colors['bg']=='rgb(57, 49, 71)' and colors['ink']=='rgb(238, 234, 247)',colors
     box=a.bounding_box();card=p.locator('.mb-media-card').bounding_box()
     assert box['x']+box['width']<=card['x']+card['width']+1,(w,lang,box,card)
     if dark:p.get_by_role('button',name='Theme',exact=True).click()

@@ -1,5 +1,9 @@
 import {createRoot} from 'react-dom/client';
 import {useState} from 'react';
+// Load the same global theme contract as the production teacher shell.
+import '../../../legacy/css/style.p0-20261214.css';
+import '../../../legacy/css/classroom-redesign.css';
+import '../../../legacy/css/design-system.css';
 import {MaterialBuilder} from '../../src/builder/MaterialBuilder';
 import {blankPlan,type Block} from '../../src/planning/model';
 import type {PlanRow} from '../../src/planning/api';
@@ -36,9 +40,9 @@ const repository:StudioRepository={recoveryKey:scope,library:async()=>({drafts:[
 function Fixture(){
  const [dark,setDark]=useState(true),[lang,setLang]=useState(initialLanguage);
  function theme(){const next=!dark;document.documentElement.dataset.theme=next?'dark':'light';setDark(next);}
- return <div className="local-materials-preview ml-preview" data-theme={dark?'dark':'light'} style={{minHeight:'100vh',padding:12,boxSizing:'border-box'}}>
+ return <div id="teacher-app"><div id="tab-materials"><div id="classroom-materials-root"><div className="ml-preview local-materials-preview ml-builder-host" data-theme={dark?'dark':'light'} style={{minHeight:'100vh',padding:12,boxSizing:'border-box'}}>
  <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:8,flexWrap:'wrap'}}><strong>Demo · Synthetic links</strong><button type="button" onClick={theme}>Theme</button><select aria-label="RU / EN / PL" value={lang} onChange={e=>{const value=e.target.value as Language;setLang(value);setLanguage(value);}}><option value="en">EN</option><option value="pl">PL</option><option value="ru">RU</option></select></div>
  <MaterialBuilder row={saved} repository={repository} folderTitle="Demo" onBack={()=>{}} onLegacy={()=>{}} navigation={{folder:null,material:saved.id,exercise:query.get('exercise')||'drive-audio',preview:query.get('preview')==='1'}}/>
- </div>;
+ </div></div></div></div>;
 }
 void seedFile().then(()=>createRoot(document.getElementById('root')!).render(<Fixture/>));
