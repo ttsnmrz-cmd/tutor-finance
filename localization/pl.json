@@ -104,6 +104,8 @@
   "exchange.audioUrl": "Lub wklej link do nagrania",
   "exchange.audioUrlError": "Użyj bezpośredniego linku HTTPS do nagrania lub linku do pliku na Dysku Google dostępnego dla uczniów. Tymczasowe linki podpisane nie są obsługiwane.",
   "exchange.attachHint": "Dodaj pozostałe pliki lub wybierz je później.",
+  "exchange.pasteImageHint": "Kliknij ten blok i wklej obraz (Ctrl+V / ⌘V).",
+  "exchange.pasteImageTarget": "Wybierz blok obrazu, który chcesz uzupełnić, i wklej ponownie.",
   "exchange.inPackage": "W pakiecie",
   "trash.title": "Kosz",
   "trash.move": "Przenieś do kosza",

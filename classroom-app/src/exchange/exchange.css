@@ -69,6 +69,9 @@ html[data-theme=dark] .pp-exchange-dialog{--pp-import-accent:#ad89e3;--pp-import
 .pp-exchange-dialog .pp-import-warnings li{display:grid;gap:2px;border-inline-start:3px solid #d99b26;background:var(--pp-import-warn-bg);color:var(--pp-import-warn);border-radius:5px;padding:7px 10px;overflow-wrap:anywhere;}
 .pp-exchange-dialog .pp-import-hint{opacity:.75;font-size:12px;}
 .pp-exchange-dialog .pp-exchange-request{border:1px solid var(--pp-shell-border,#d9d4df);padding:9px;border-radius:9px;gap:6px;}
+/* Pasting is scoped to the focused image request; the file chooser remains available. */
+.pp-exchange-dialog .pp-exchange-request[data-import-image-key]:focus-within{border-color:var(--pp-import-accent);outline:1px solid var(--pp-import-accent);outline-offset:0;}
+.pp-exchange-dialog .pp-exchange-paste-hint{font-size:12px;color:var(--muted,var(--text-secondary,#6B7280));}
 .pp-exchange-dialog .pp-exchange-request input[type=file],
 .pp-exchange-dialog .pp-exchange-audio-link input{display:block;box-sizing:border-box;width:100%;min-width:0;}
 .pp-exchange-audio-link,.pp-exchange-link-error{font-size:13px;}
