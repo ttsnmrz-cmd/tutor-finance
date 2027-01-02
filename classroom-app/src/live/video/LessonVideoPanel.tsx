@@ -246,12 +246,13 @@ export function LessonVideoPanel({accountId,admit,ownName,peerName,displayOwnNam
    </div><div className="pp149-tools">
     <VideoTooltipButton type="button" aria-label={l.mic} aria-pressed={snapshot.mic} onClick={()=>void toggle('mic')}><Icon kind="mic" off={!snapshot.mic}/></VideoTooltipButton>
     <VideoTooltipButton type="button" aria-label={l.cam} disabled={backgroundBusy||loading} aria-pressed={snapshot.camera} onClick={()=>void toggle('cam')}><Icon kind="cam" off={!snapshot.camera}/></VideoTooltipButton>
+    {role==='student'&&<VideoTooltipButton type="button" className="pp149-self-toggle" aria-label={selfHidden?l.show:l.hide} onClick={()=>hideSelf(v=>!v)}><Icon kind="eye" off={selfHidden}/></VideoTooltipButton>}
     <VideoTooltipButton type="button" aria-label={t('video.settings')} aria-expanded={settingsOpen} aria-controls={settingsOpen?settingsId:undefined} onClick={()=>setSettingsOpen(v=>!v)}><Icon kind="settings"/></VideoTooltipButton>
     {!demo&&<VideoTooltipButton type="button" className="pp149-leave" aria-label={l.leave} onClick={disconnect}><Icon kind="leave"/></VideoTooltipButton>}
    </div></>}
   {settingsOpen&&<div id={settingsId} className="pp149-settings" role="group" aria-label={t('video.settings')}>
    {active&&<div className="pp149-view-actions">
-    <button type="button" className="pp149-eye" onClick={()=>{hideSelf(v=>!v);closeSettings();}}><Icon kind="eye" off={!selfHidden}/>{selfHidden?l.show:l.hide}</button>
+    {role==='teacher'&&<button type="button" className="pp149-eye" onClick={()=>{hideSelf(v=>!v);closeSettings();}}><Icon kind="eye" off={!selfHidden}/>{selfHidden?l.show:l.hide}</button>}
     <button type="button" onClick={()=>{fold(true);setSettingsOpen(false);}}><Icon kind="size"/>{l.fold}</button>
    </div>}
    {!loading&&<BackgroundPicker current={background} desktop={desktop} busy={backgroundBusy}

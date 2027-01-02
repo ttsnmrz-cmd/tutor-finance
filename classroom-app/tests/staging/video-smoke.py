@@ -123,18 +123,25 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
         join(s)
         for p in (t,s):
             buttons = p.locator(".pp149-tools button")
-            assert buttons.count() == 4
+            assert buttons.count() == (4 if p is t else 5)
             height=p.locator('.pp149-panel').bounding_box()['height']
             print('active panel',p.viewport_size['width'],height)
-            assert height <= 140
+            assert height <= 184
             assert not p.locator(".pp149-self").count()
-            click(p,'Настройки видео')
-            p.locator(".pp149-eye").click()
+            if p is t:
+                click(p,'Настройки видео')
+                p.locator(".pp149-eye").click()
+                assert not p.locator('.pp149-settings').count()
+                p.locator(".pp149-self").wait_for()
+                click(p,'Настройки видео')
+                p.locator(".pp149-eye").click()
+            else:
+                click(p,'Показать своё видео')
+                p.locator(".pp149-self").wait_for()
+                assert p.evaluate('!calls[0].localVideo() && calls.length===1 && !calls[0].closed')
+                click(p,'Скрыть своё видео')
             assert not p.locator('.pp149-settings').count()
-            p.locator(".pp149-self").wait_for()
-            click(p,'Настройки видео')
-            p.locator(".pp149-eye").click()
-            assert not p.locator('.pp149-settings').count()
+            assert not p.locator(".pp149-self").count()
             boxes = [b.bounding_box() for b in buttons.all()]
             assert all(b["x"] == boxes[0]["x"] for b in boxes)
             assert all(a["y"] + a["height"] <= b["y"] for a,b in zip(boxes, boxes[1:]))
@@ -151,6 +158,18 @@ navigator.mediaDevices.getUserMedia=async constraints=>{
                 assert t.evaluate("document.activeElement.matches('.pp149-tools [aria-expanded=false]')")
             else:
                 assert p.evaluate('!calls[0].effect')
+                # The eye controls only the local overlay; the exact camera track stays live.
+                p.evaluate("window.beforeEye=calls[0].participants().self.tracks.video.track; window.beforeMic=calls[0].participants().self.tracks.audio.track")
+                frame=p.locator('.pp149-tiles>.pp149-tile:first-child').bounding_box()
+                click(p,'Показать своё видео')
+                p.wait_for_selector('.pp149-self video:not([hidden])')
+                assert p.evaluate("document.querySelector('.pp149-self video').srcObject.getVideoTracks()[0]===beforeEye")
+                overlay=p.locator('.pp149-self').bounding_box()
+                assert overlay['y'] >= frame['y'] and overlay['y']+overlay['height'] <= frame['y']+frame['height']
+                assert p.locator('.pp149-tiles>.pp149-tile:first-child').bounding_box()==frame
+                click(p,'Скрыть своё видео')
+                assert not p.locator('.pp149-self').count()
+                assert p.evaluate("calls[0].localVideo() && beforeEye.readyState==='live' && calls[0].participants().self.tracks.video.track===beforeEye && calls[0].participants().self.tracks.audio.track===beforeMic && calls.length===1 && !calls[0].closed")
             click(p,'Настройки видео')
             click(p,'Свернуть видео')
             click(p,'Дальше')
